@@ -199,8 +199,10 @@ routes (`discord_routes`, null webhook = explicitly off), `DiscordFeedService` b
 from the log ingest and panel commands into embeds, and `DiscordIntegrationsController` is the
 admin-only API behind each server's Integrations tab. Resolution rule: a saved route wins; an
 operational event with no route keeps the legacy instance-wide webhook, an activity event with no
-route is off. Shared webhooks must prefix the server name; feed messages must never carry a
-mention. The instance-wide Discord webhook and notification policies stay on
+route is off, and `command` (player-issued) + `console` are explicit-route only even in shared
+mode because their text can carry secrets. Feed lines escape Discord markdown and mask the
+arguments of common auth/private-message commands. Shared webhooks must prefix the server name;
+feed messages must never carry a mention. The instance-wide Discord webhook and notification policies stay on
 Settings > Integrations > Discord (its own page).
 
 Opt-in disk/backup notification probes run once a minute in `backend/src/notifications/notification-monitor.service.ts`. Recovery requires an observed incident and a valid healthy reading; raw backup logs must never be forwarded.

@@ -62,6 +62,10 @@ describe('Notification settings validation', () => {
 
     expect(await validateWebhook('https://discord.com/api/webhooks/123456789012345678/abcDEF-_123')).toEqual([]);
     expect(await validateWebhook('https://discordapp.com/api/webhooks/123456789012345678/abcDEF-_123')).toEqual([]);
+    expect(await validateWebhook('https://ptb.discord.com/api/webhooks/123456789012345678/abcDEF-_123')).toEqual([]);
+    expect(await validateWebhook('https://canary.discord.com/api/webhooks/123456789012345678/abcDEF-_123')).toEqual([]);
+    expect(await validateWebhook('https://discord.com/api/v10/webhooks/123456789012345678/abcDEF-_123')).toEqual([]);
+    expect(await validateWebhook('https://discord.com/api/webhooks/123456789012345678/abcDEF-_123?thread_id=987654321098765432')).toEqual([]);
     expect(await validateWebhook('')).toEqual([]);
 
     for (const value of [
@@ -72,6 +76,9 @@ describe('Notification settings validation', () => {
       'https://user:pass@discord.com/api/webhooks/123456789012345678/abcDEF-_123',
       'https://discord.com/api/webhooks/123456789012345678/abcDEF-_123#fragment',
       'https://discord.com/api/webhooks/123456789012345678/abc/extra',
+      'https://canary.discord.com.evil/api/webhooks/123456789012345678/abcDEF-_123',
+      'https://discord.com/api/webhooks/123456789012345678/abcDEF-_123?',
+      'https://discord.com/api/v/webhooks/123456789012345678/abcDEF-_123',
       'not a url',
     ]) {
       expect((await validateWebhook(value)).length).toBeGreaterThan(0);

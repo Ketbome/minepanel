@@ -622,7 +622,12 @@ feed, so one busy world does not have to share a channel with every other server
   server lifecycle events (created, started, stopped, deleted and operation errors). Assign each
   one to a webhook, turn it off, or leave panel alerts on **Minepanel alerts
   channel** to keep the instance-wide behaviour. Disk-space alerts watch the whole server-data
-  filesystem, so they stay on the instance-wide channel and have no per-server route.
+  filesystem, so they stay on the instance-wide channel and have no per-server route. Player
+  commands and panel commands are the exception: they are only ever sent to a webhook you pick,
+  never to the shared channel, because their arguments can carry secrets. Common auth and
+  private-message commands (`/login`, `/register`, `/msg`, …) keep their name and show
+  `(arguments hidden)`. Routing panel commands still sends the whole command text, so keep
+  credentials out of them.
 - **Deleting a server** removes the webhooks it created and every route saved for it, so a server
   reusing the same ID never posts to the previous channel. Shared webhooks stay available to the
   other servers.
@@ -638,7 +643,8 @@ feed, so one busy world does not have to share a channel with every other server
   rotating `JWT_SECRET` makes them unreadable and they must be re-entered. Adding or routing a
   webhook is admin-only because it is a secret and moves server data off the host. Feed messages
   never mention anyone and keep player text in the embed description, where it cannot ping or
-  break the message formatting.
+  break the message formatting; Discord markdown is escaped, so a player cannot post a masked
+  phishing link.
 
 **Save changes before testing.** Every channel's test button (email, Telegram, Discord, ntfy and Slack) uses the saved
 destination and works even when automatic delivery is disabled.

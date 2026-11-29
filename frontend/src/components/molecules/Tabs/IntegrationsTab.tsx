@@ -23,7 +23,7 @@ import {
   testDiscordWebhook,
 } from "@/services/discord/discord.service";
 
-const DISCORD_WEBHOOK_PATTERN = /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]+$/;
+const DISCORD_WEBHOOK_PATTERN = /^https:\/\/(?:ptb\.|canary\.)?(?:discord|discordapp)\.com\/api(?:\/v\d+)?\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]+(?:\?[A-Za-z0-9_=&%.-]+)?$/;
 
 const ACTIVITY_LABELS: Record<(typeof DISCORD_ACTIVITY_EVENTS)[number], TranslationKey> = {
   chat: "eventChat",

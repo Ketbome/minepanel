@@ -492,7 +492,8 @@ the host. Webhook URLs are encrypted at rest and never returned; the response on
 - `GET /servers/:serverId/discord` — `{ webhooks, routes }`. `routes` only contains explicitly
   saved events: a webhook id, or `null` for off.
 - `POST /servers/:serverId/discord/webhooks` — body `{ name, url, shared? }`. A Discord webhook
-  URL is required (`discord.com` or `discordapp.com`). `shared: true` makes the webhook usable
+  URL is required (`discord.com`/`discordapp.com`, including the `ptb.`/`canary.` hosts, an
+  optional `/vN` API path and a `?thread_id=` query). `shared: true` makes the webhook usable
   from every server and prefixes its messages with the server name.
 - `PATCH /servers/:serverId/discord/webhooks/:id` — `{ name?, url?, shared? }`; only the owning
   server can change a server-owned webhook.
@@ -503,7 +504,12 @@ the host. Webhook URLs are encrypted at rest and never returned; the response on
   `cpu`, `memory`, `backup`, `task`, `game`, `stale`, `recovery`, `lifecycle`. `null` turns the event
   off; `'instance'` removes the route so panel alerts keep using the Minepanel-wide Discord
   webhook. Activity defaults to off, panel alerts default to the instance webhook. Disk-space
-  alerts are instance-wide and have no per-server route.
+  alerts are instance-wide and have no per-server route. `command` (player-issued) and `console`
+  (panel-issued) are explicit-route only: without a saved webhook they are never sent, not even
+  in shared delivery mode, because their text can hold secrets. Arguments of common auth and
+  private-message commands (`login`, `register`, `msg`, …) become `(arguments hidden)`, and
+  player text is markdown-escaped. Routing `console` still sends the whole command, so keep
+  credentials out of panel commands.
 
 ### Alerts
 

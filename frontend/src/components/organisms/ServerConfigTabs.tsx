@@ -11,6 +11,7 @@ import { useConfigMode } from "@/lib/hooks/useConfigMode";
 import { advancedTabIsInUse, jvmOptionsInUse } from "@/lib/server-config/advanced-tabs";
 import { ConfigModeToggle } from "../molecules/ConfigModeToggle";
 import { resolveSpawnPoint } from "../molecules/players/player-format";
+import { getCurrentUser } from "@/services/users/users.service";
 
 const LogsTab = dynamic(() => import("../molecules/Tabs/LogsTab").then(mod => mod.LogsTab));
 const CommandsTab = dynamic(() => import("../molecules/Tabs/CommandsTab").then(mod => mod.CommandsTab));
@@ -61,6 +62,9 @@ interface ServerConfigTabsProps {
 export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, updateConfig, saveConfig, serverStatus, isSaving, refreshToken = 0 }) => {
   const { t } = useLanguage();
   const { mode: configMode, setMode: setConfigMode } = useConfigMode();
+  // Webhooks are secrets and move server data off the host, so only an admin
+  // gets the tab; everyone else must not see it in the nav or the palette.
+  const [isAdmin, setIsAdmin] = useState(false);
   const setNav = useServerNavStore((state) => state.setNav);
   const setActiveNav = useServerNavStore((state) => state.setActive);
   const clearNav = useServerNavStore((state) => state.clear);
@@ -107,7 +111,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "metrics", label: t("metrics"), icon: Activity, group: "monitoring", show: true, disabled: false, keywords: "metricas metrics tps mspt cpu ram memoria memory spark rendimiento performance lag" },
     { value: "activity", label: t("activity"), icon: History, group: "monitoring", show: showActivityTab, disabled: false, keywords: "actividad activity eventos events muertes deaths chat historial history" },
     { value: "tasks", label: t("tasks"), icon: Clock, group: "monitoring", show: true, disabled: false, keywords: "tareas tasks programadas scheduled cron reinicio restart automatico automatic" },
-    { value: "integrations", label: t("serverIntegrations"), icon: Webhook, group: "monitoring", show: true, disabled: false, keywords: "integraciones integrations discord webhook notificaciones notifications avisos alerts" },
+    { value: "integrations", label: t("serverIntegrations"), icon: Webhook, group: "monitoring", show: isAdmin, disabled: false, keywords: "integraciones integrations discord webhook notificaciones notifications avisos alerts" },
   ];
 
   // Two different reasons a tab can be missing: it does not apply to this server
@@ -260,6 +264,16 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser()
+      .then((user) => active && setIsAdmin(user.role === "ADMIN"))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Publish the tab list to the global sidebar (drill-in nav). navSignature is a

@@ -115,7 +115,7 @@ export default function DiscordSettingsPage() {
     }
   };
 
-  const discordWebhookInvalid = discordWebhook.trim() !== '' && !/^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]+$/.test(discordWebhook.trim());
+  const discordWebhookInvalid = discordWebhook.trim() !== '' && !/^https:\/\/(?:ptb\.|canary\.)?(?:discord|discordapp)\.com\/api(?:\/v\d+)?\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]+(?:\?[A-Za-z0-9_=&%.-]+)?$/.test(discordWebhook.trim());
   // Descriptions below the picker must describe the mode that is actually in
   // effect, not the one the admin has selected but not saved yet.
   const sharedMode = savedMode === 'shared';

@@ -107,6 +107,45 @@ describe('DiscordFeedService', () => {
     expect(discord.sendActivity).toHaveBeenCalledWith('https://shared', 'Survival', true, ['💬 Steve: hello']);
   });
 
+  it('does not deliver unrouted player commands to the shared channel', async () => {
+    routing.channelMode.mockResolvedValue('shared');
+    routing.sharedChannel.mockResolvedValue({ url: 'https://shared', shared: true });
+    routing.resolve.mockResolvedValue(null);
+    routing.listFor.mockResolvedValue({ webhooks: [], routes: {} });
+
+    service.publishActivity('srv', [{ type: 'command', name: 'Steve', message: 'login hunter2' }]);
+    await service.flush('srv');
+
+    expect(discord.sendActivity).not.toHaveBeenCalled();
+  });
+
+  it('hides the arguments of player auth and private-message commands', async () => {
+    routing.resolve.mockResolvedValue([{ url: 'https://hook', shared: false }]);
+
+    service.publishActivity('srv', [
+      { type: 'command', name: 'Steve', message: 'login hunter2' },
+      { type: 'command', name: 'Alex', message: 'msg Bob the password is hunter2' },
+      { type: 'command', name: 'Steve', message: 'gamemode creative' },
+    ]);
+    await service.flush('srv');
+
+    expect(discord.sendActivity).toHaveBeenCalledWith('https://hook', 'Survival', false, [
+      '⚙️ Steve: /login (arguments hidden)',
+      '⚙️ Alex: /msg (arguments hidden)',
+      '⚙️ Steve: gamemode creative',
+    ]);
+  });
+
+  it('escapes Discord markdown so player text cannot render a masked link', async () => {
+    service.publishActivity('srv', [{ type: 'chat', name: 'Steve', message: 'join [free nitro](https://evil.example)' }]);
+
+    await service.flush('srv');
+
+    expect(discord.sendActivity).toHaveBeenCalledWith('https://hook', 'Survival', false, [
+      '💬 Steve: join \\[free nitro\\]\\(https://evil.example\\)',
+    ]);
+  });
+
   it('does not deliver unrouted console entries to the shared channel', async () => {
     routing.channelMode.mockResolvedValue('shared');
     routing.sharedChannel.mockResolvedValue({ url: 'https://shared', shared: true });

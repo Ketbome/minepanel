@@ -1,5 +1,6 @@
 import { IsOptional, IsString, IsBoolean, IsEnum, IsIn, ValidateNested, IsInt, Matches, Max, MaxLength, Min } from 'class-validator';
 import { Type } from 'class-transformer';
+import { DISCORD_WEBHOOK_INVALID_MESSAGE, DISCORD_WEBHOOK_URL_PATTERN } from 'src/discord/discord-webhook-url';
 
 // mc-router container settings. The panel generates the router's compose file,
 // so these replaced the MC_PROXY_* variables that used to live in .env.
@@ -157,9 +158,8 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsString()
   @MaxLength(512)
-  @Matches(/^$|^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]+$/, {
-    message: 'Discord webhook must be a URL like https://discord.com/api/webhooks/<id>/<token>',
-  })
+  // Built from the shared rule so this field cannot drift from the per-server one.
+  @Matches(new RegExp(`^$|${DISCORD_WEBHOOK_URL_PATTERN.source}`), { message: DISCORD_WEBHOOK_INVALID_MESSAGE })
   discordWebhook?: string;
 
   @IsOptional()
