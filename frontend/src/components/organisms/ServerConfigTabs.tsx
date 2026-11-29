@@ -65,6 +65,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   // Webhooks are secrets and move server data off the host, so only an admin
   // gets the tab; everyone else must not see it in the nav or the palette.
   const [isAdmin, setIsAdmin] = useState(false);
+  const [roleReady, setRoleReady] = useState(false);
   const setNav = useServerNavStore((state) => state.setNav);
   const setActiveNav = useServerNavStore((state) => state.setActive);
   const clearNav = useServerNavStore((state) => state.clear);
@@ -241,13 +242,24 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     setHasUnsavedChanges(configChanged);
   }, [config, savedConfig]);
 
+  // The tab from the URL hash is applied after mount, not during render: the
+  // server always renders "type", so reading window here would hydrate a
+  // different subtree and crash React. It waits for the role because the
+  // Integrations tab is admin-only and must stay unreachable for everyone else.
   useEffect(() => {
-    const target = resolveTab(window.location.hash.slice(1));
-    if (target) {
-      setActiveTab(target);
-    }
+    if (!roleReady) return;
+    const applyHash = () => {
+      const target = resolveTab(window.location.hash.slice(1));
+      if (target && (target !== "integrations" || isAdmin)) {
+        setActiveTab(target);
+      }
+    };
+
+    applyHash();
     setHashApplied(true);
-  }, []);
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, [roleReady, isAdmin]);
 
   useEffect(() => {
     if (!hashApplied) return;
@@ -255,22 +267,15 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   }, [activeTab, hashApplied]);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      const target = resolveTab(window.location.hash.slice(1));
-      if (target) {
-        setActiveTab(target);
-      }
-    };
-
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
-  }, []);
-
-  useEffect(() => {
     let active = true;
     getCurrentUser()
-      .then((user) => active && setIsAdmin(user.role === "ADMIN"))
-      .catch(() => undefined);
+      .then((user) => {
+        if (active) setIsAdmin(user.role === "ADMIN");
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setRoleReady(true);
+      });
     return () => {
       active = false;
     };
@@ -480,9 +485,11 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
                 <ScheduledTasksTab serverId={serverId} />
               </TabsContent>
 
-              <TabsContent value="integrations" className="space-y-4 mt-0">
-                <IntegrationsTab serverId={serverId} />
-              </TabsContent>
+              {isAdmin && (
+                <TabsContent value="integrations" className="space-y-4 mt-0">
+                  <IntegrationsTab serverId={serverId} />
+                </TabsContent>
+              )}
           </div>
         </Tabs>
       </form>
