@@ -2457,6 +2457,7 @@ export const en = {
   discordWebhookAdded: "Webhook added",
   discordWebhookRemoved: "Webhook deleted",
   discordWebhookSaveFailed: "Could not save the Discord settings",
+  discordWebhookLoadFailed: "Could not load the Discord settings",
   discordNoWebhooks: "No webhooks yet. Add one to start sending notifications.",
   discordRoutesTitle: "Where each notification goes",
   discordRoutesDesc: "Pick a webhook for each event. Activity stays off until routed; panel alerts fall back to the Minepanel channel.",

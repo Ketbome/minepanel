@@ -2458,6 +2458,7 @@ export const ru: Record<TranslationKey, string> = {
   discordWebhookAdded: "Вебхук добавлен",
   discordWebhookRemoved: "Вебхук удалён",
   discordWebhookSaveFailed: "Не удалось сохранить настройки Discord",
+  discordWebhookLoadFailed: "Не удалось загрузить настройки Discord",
   discordNoWebhooks: "Вебхуков пока нет. Добавьте один, чтобы начать отправлять уведомления.",
   discordRoutesTitle: "Куда идёт каждое уведомление",
   discordRoutesDesc: "Выберите вебхук для каждого события. Активность остаётся выключенной, пока для неё не задан маршрут; оповещения панели по умолчанию идут в канал Minepanel.",

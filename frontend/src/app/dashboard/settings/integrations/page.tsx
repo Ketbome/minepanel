@@ -120,7 +120,7 @@ export default function IntegrationsSettingsPage() {
     );
   }
 
-  /** Saves the typed CurseForge key and Discord webhook; blank fields keep what is stored. */
+  /** Saves the typed CurseForge key; a blank field keeps what is stored. */
   const saveBasic = async () => {
     setSavingBasic(true);
     const edit = cfKeyEdits.current;

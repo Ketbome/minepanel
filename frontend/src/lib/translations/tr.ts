@@ -2533,6 +2533,7 @@ export const tr: Record<TranslationKey, string> = {
   discordWebhookAdded: "Webhook eklendi",
   discordWebhookRemoved: "Webhook silindi",
   discordWebhookSaveFailed: "Discord ayarları kaydedilemedi",
+  discordWebhookLoadFailed: "Discord ayarları yüklenemedi",
   discordNoWebhooks: "Henüz webhook yok. Bildirim göndermeye başlamak için bir tane ekleyin.",
   discordRoutesTitle: "Her bildirimin gideceği yer",
   discordRoutesDesc: "Her olay için bir webhook seçin. Etkinlik bir rota atanana kadar kapalı kalır; panel uyarıları varsayılan olarak Minepanel kanalını kullanır.",

@@ -95,7 +95,7 @@ export const IntegrationsTab: FC<IntegrationsTabProps> = ({ serverId }) => {
         setRoutes(choicesFor(integration));
         getActivitySettings(serverId).then((settings) => active && setTracking(settings.enabled)).catch(() => active && setTracking(null));
       } catch {
-        if (active) mcToast.error(t("discordWebhookSaveFailed"));
+        if (active) mcToast.error(t("discordWebhookLoadFailed"));
       } finally {
         if (active) setLoading(false);
       }

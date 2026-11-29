@@ -2483,6 +2483,7 @@ export const es: Record<TranslationKey, string> = {
   discordWebhookAdded: "Webhook añadido",
   discordWebhookRemoved: "Webhook eliminado",
   discordWebhookSaveFailed: "No se pudo guardar la configuración de Discord",
+  discordWebhookLoadFailed: "No se pudo cargar la configuración de Discord",
   discordNoWebhooks: "Todavía no hay webhooks. Añade uno para empezar a enviar avisos.",
   discordRoutesTitle: "Destino de cada aviso",
   discordRoutesDesc: "Elige un webhook para cada evento. La actividad queda desactivada hasta que la asignes; los avisos del panel usan el canal de Minepanel por defecto.",

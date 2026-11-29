@@ -2492,6 +2492,7 @@ export const nl: Record<TranslationKey, string> = {
   discordWebhookAdded: "Webhook toegevoegd",
   discordWebhookRemoved: "Webhook verwijderd",
   discordWebhookSaveFailed: "Kan de Discord-instellingen niet opslaan",
+  discordWebhookLoadFailed: "Kan de Discord-instellingen niet laden",
   discordNoWebhooks: "Nog geen webhooks. Voeg er een toe om meldingen te versturen.",
   discordRoutesTitle: "Waar elke melding naartoe gaat",
   discordRoutesDesc: "Kies per gebeurtenis een webhook. Activiteit blijft uit tot je die routeert; paneelwaarschuwingen vallen terug op het Minepanel-kanaal.",
