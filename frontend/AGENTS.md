@@ -180,6 +180,9 @@ Tooling / build (Next.js 16):
   workspace root (`..`), where the lockfile and hoisted `node_modules` live. Because of
   that the standalone output keeps the `frontend/` prefix (`.next/standalone/frontend/server.js`
   next to a root `node_modules`); `frontend/Dockerfile` and the root `Dockerfile` rely on it.
+- `next.config.ts` sends the frame/nosniff/referrer headers for every route, and
+  `images.remotePatterns` only allows the Modrinth and CurseForge CDNs: `/_next/image` is
+  public, so a wider pattern is an open image proxy. Other remote images need `unoptimized`.
 - The React Compiler `react-hooks/*` rules shipped by eslint-config-next 16 are
   disabled in `eslint.config.mjs` to preserve the pre-upgrade baseline; revisit as a
   dedicated cleanup, not inside unrelated changes.
