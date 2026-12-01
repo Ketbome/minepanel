@@ -1,12 +1,13 @@
 import { BeforeApplicationShutdown, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { open, rename } from 'node:fs/promises';
 import { DataSource } from 'typeorm';
 
 export const DATABASE_SAVE_INTERVAL_MS = 5_000;
 
 // The parts of TypeORM's SqljsDriver used here; the class is not exported by the package.
 type SqljsDriver = {
-  save(): Promise<void>;
-  databaseConnection: { exec(sql: string): unknown };
+  options: { location: string };
+  databaseConnection: { exec(sql: string): unknown; export(): Uint8Array };
   queryRunner?: { isTransactionActive: boolean };
 };
 
@@ -47,15 +48,29 @@ export class DatabasePersistenceService implements OnApplicationBootstrap, Befor
       const [{ changes }] = await this.dataSource.query('SELECT total_changes() AS changes');
       // export() ends an open transaction, so never save in the middle of one.
       if (changes === this.savedChanges || driver.queryRunner?.isTransactionActive) return;
-      // export() runs synchronously inside save() and reopens the database, which resets
-      // total_changes() to 0 and turns foreign keys off; restore them before any query runs.
-      const pending = driver.save();
+      // export() reopens the database, which resets total_changes() to 0 and turns foreign
+      // keys off; restore them before any query runs.
+      const data = driver.databaseConnection.export();
       driver.databaseConnection.exec('PRAGMA foreign_keys = ON');
       this.savedChanges = 0;
-      await pending;
+      await writeAtomic(driver.options.location, data);
     } catch (error) {
       this.savedChanges = null;
       this.logger.error('Could not save the database', error);
     }
   }
+}
+
+// TypeORM's driver.save() truncates the file and rewrites it in place, so a crash mid-write
+// leaves a partial database. A rename over it is atomic: the file is either old or new.
+async function writeAtomic(path: string, data: Uint8Array) {
+  const tmp = `${path}.tmp`;
+  const file = await open(tmp, 'w');
+  try {
+    await file.writeFile(data);
+    await file.sync();
+  } finally {
+    await file.close();
+  }
+  await rename(tmp, path);
 }
