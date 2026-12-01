@@ -19,3 +19,7 @@ updates:
     directories: [/, /backend, /frontend]
     schedule:
       interval: weekly
+    # Node moves between LTS lines on purpose; odd majors are never LTS.
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
