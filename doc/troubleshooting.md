@@ -210,6 +210,13 @@ sudo firewall-cmd --reload
 docker compose up -d
 ```
 
+### Panel does not load inside an iframe
+
+The panel only allows being framed by its own origin (`X-Frame-Options: SAMEORIGIN` and
+`frame-ancestors 'self'`), so another site cannot overlay it to trick an admin into clicking
+actions. Dashboards that embed pages in an iframe (Home Assistant, Organizr, Homarr) show a
+blank frame; open the panel in its own tab or link to it instead.
+
 ### CORS Errors
 
 **Symptoms:** Console shows CORS policy errors, API calls fail
@@ -633,7 +640,13 @@ docker compose up -d
 
 ### Corrupted Database
 
-**Symptoms:** Errors loading servers, UI broken
+**Symptoms:** Errors loading servers, UI broken, `database disk image is malformed`
+
+Saves are atomic (written to `minepanel.db.tmp`, then renamed over the database), so a host
+crash leaves the previous or the new file, never a partial one. A leftover `minepanel.db.tmp`
+is harmless. Versions before this change rewrote the file in place and could truncate it if
+the host died mid-save; [issue #381](https://github.com/Ketbome/minepanel/issues/381)
+describes how to recover the rows that survived.
 
 **Solutions:**
 
