@@ -72,15 +72,15 @@ export function BackupActions({ serverId, running, enabled, restic }: BackupActi
     {snapshots && restic && <div>
       <h3 className="font-medium">{t('backupSnapshots')}</h3>
       {snapshots.length === 0 && <p>{t('noSnapshotsYet')}</p>}
-      {snapshots.length > 0 && running && canRestore && <p className="text-sm text-gray-300">{t('backupStopToRestore')}</p>}
+      {snapshots.length > 0 && running && canRestore && <p id="restore-stop-hint" className="text-sm text-gray-300">{t('backupStopToRestore')}</p>}
       <ul className="max-h-64 overflow-auto divide-y divide-gray-700">
         {snapshots.map(snapshot => <li key={snapshot.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
           <time dateTime={snapshot.time}>{new Date(snapshot.time).toLocaleString()}</time>
           <code>{snapshot.shortId}</code>
           <span className="break-all text-gray-300">{snapshot.tags.join(', ')}</span>
-          {!running && canRestore && <AlertDialog>
+          {canRestore && <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button type="button" size="sm" variant="minepanelOutline" disabled={busy}
+              <Button type="button" size="sm" variant="minepanelOutline" disabled={busy || running} aria-describedby={running ? "restore-stop-hint" : undefined}
                 aria-label={t('propertiesRestore') + ' ' + snapshot.shortId}>{t('propertiesRestore')}</Button>
             </AlertDialogTrigger>
             <AlertDialogContent className="max-h-[90dvh] overflow-auto border-gray-700 bg-gray-900 text-gray-100">
@@ -95,7 +95,7 @@ export function BackupActions({ serverId, running, enabled, restic }: BackupActi
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-                <AlertDialogAction className="bg-red-700 text-white hover:bg-red-800" onClick={() => perform('restore', snapshot)}>
+                <AlertDialogAction disabled={busy || running} className="bg-red-700 text-white hover:bg-red-800" onClick={() => perform('restore', snapshot)}>
                   {t('propertiesRestore')}
                 </AlertDialogAction>
               </AlertDialogFooter>

@@ -433,6 +433,9 @@ Operational notes:
 
 ## Backups
 
+Each Restic snapshot has a restore button for users with restore access. Stop the server to enable it.
+
+
 Backups run the `itzg/mc-backup` sidecar next to the server; the
 [backup guide](/guides/minecraft-server-backup-docker) explains how it works under the hood.
 
