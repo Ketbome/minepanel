@@ -67,6 +67,8 @@ Availability history refreshes every 60 seconds and distinguishes request failur
 unobserved periods. Its daily bars show dates and percentages on hover, keyboard focus or
 tap; narrow screens can scroll through the days.
 
+The Java **Players** workspace pairs a searchable roster with the selected profile. On narrow screens it opens one pane at a time.
+
 **Players** shows persistent player profiles and paginated sessions for both editions,
 including offline players: on Java inside each profile's Sessions tab (`PlayerSessions`), on
 Bedrock as the session list itself (`player-activity.tsx`). Saved Java world statistics are shown separately
@@ -81,6 +83,9 @@ Integrations show each channel’s last accepted/failed/unknown attempt and expo
 The Java Commands tab uses `components/molecules/commands/command-workbench.tsx` for
 searchable presets, keyboard suggestions and a timestamped command/response history.
 Selecting a preset or reusing a history entry fills the input; sending is explicit.
+On Java, **Create item** in Commands or a player’s current Inventory offers sword, pickaxe, axe, bow and armor templates with item-specific enchantments. On Java 1.21.5+, supported swords and axes can override base main-hand damage and attacks per second. Pick an enchantment with +, edit its level or remove it with ×. The item preview reflects each edit; expand the command to inspect it. Online players receive items immediately. For an offline player, choose **Deliver on login**. The Java backend checks queued recipients every 10 seconds, including when the panel is closed. Reopen the creator for that player to see their latest 30 queued deliveries. An unconfirmed delivery requires checking the player’s inventory before sending again. Saved inventory updates when Minecraft saves the player. Commands suggests online names and includes chat, action bar, stronghold, spawn point, XP query and world clock presets.
+
+Argument suggestions for `give` and `gamemode` preserve previously typed arguments and player names.
 `useServerCommands` keeps at most 50 entries in memory, prevents concurrent submissions,
 and discards late replies after changing servers. History survives the Commands/World
 switch within the tab, but clears when leaving the tab, refreshing or changing servers.

@@ -485,3 +485,5 @@ start disabled, reject HTTP redirects and reuse bounded explicit-429 retry and d
 Lifecycle operations dispatch notifications in the background; delivery failures must not delay
 stop, force-stop, delete or start-error responses. Backup freshness uses the backup sidecar
 StartedAt, since restarting only Minecraft does not reset the backup schedule.
+
+Offline Java item deliveries live in `src/item-deliveries/`. Persist the dispatch claim before issuing one RCON give. Only a confirmed missing player returns a claim to pending. Server deletion drains workers and removes deliveries in its cleanup transaction.
