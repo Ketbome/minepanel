@@ -209,3 +209,5 @@ file per season) into an `art.json` committed in both apps (the docs build canno
 `doc/`); edit the models, never the JSON. Everything loads lazily, so out of season it costs one
 store check. Easter eggs only start on a user action, never on their own, and
 `NEXT_PUBLIC_SEASONAL_THEME=false` turns every season off.
+
+Java backup operations use the Backups tab and the Compose `backup` service. A UTC `backupCron` overrides interval scheduling. Restic restore requires a stopped stack and server-file write permission. It verifies staged files before replacing `mc-data` and retains the previous directory.

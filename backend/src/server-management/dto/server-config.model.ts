@@ -1,4 +1,5 @@
 import { IsString, IsOptional, IsBoolean, IsEnum, IsNotEmpty, IsObject, Matches, IsInt, IsNumber, Min, Max, IsArray, ValidateNested, MaxLength, ValidateBy, buildMessage, IsIn, ArrayMaxSize } from 'class-validator';
+import { validBackupCron } from 'src/common/compose/backup-cron';
 import { Type } from 'class-transformer';
 import { isValidPortMapping } from 'src/common/compose/port-mapping';
 import { PartialType } from '@nestjs/mapped-types';
@@ -287,6 +288,10 @@ export class ServerConfigDto {
   @IsString()
   @IsOptional()
   backupInterval?: string;
+
+  @IsOptional()
+  @ValidateBy({ name: 'backupCron', validator: { validate: validBackupCron, defaultMessage: () => 'Use a numeric five-field backup cron expression' } })
+  backupCron?: string;
 
   @IsString()
   @IsOptional()

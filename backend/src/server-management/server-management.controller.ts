@@ -990,6 +990,23 @@ export class ServerManagementController {
     return { ...serverInfo, config: withoutSecrets(config) || undefined };
   }
 
+  @Post(':id/backups/run')
+  async runBackup(@Request() req, @Param('id') id: string) {
+    const user = await this.requireServerAccess(req, id);
+    await this.managementService.runBackupAction(id);
+    await this.recordServerAudit(user, 'create_backup', id, `Created backup for ${id}`);
+    return { success: true };
+  }
+
+  @Post(':id/backups/snapshots/:snapshotId/restore')
+  async restoreBackup(@Request() req, @Param('id') id: string, @Param('snapshotId') snapshotId: string) {
+    const user = await this.requireServerAccess(req, id);
+    this.accessControlService.assertServerFiles(user, id, true);
+    await this.managementService.runBackupAction(id, snapshotId);
+    await this.recordServerAudit(user, 'restore_backup', id, `Restored snapshot ${snapshotId}`);
+    return { success: true };
+  }
+
   @Get(':id/backups/snapshots')
   async getBackupSnapshots(@Request() req, @Param('id') id: string) {
     await this.requireServerAccess(req, id);
@@ -997,7 +1014,7 @@ export class ServerManagementController {
     if (!config?.serverExists) {
       throw new NotFoundException(`Server with ID "${id}" not found`);
     }
-    if (config.backupMethod !== 'restic') {
+    if (!config.enableBackup || config.edition === 'BEDROCK' || config.backupMethod !== 'restic') {
       throw new BadRequestException('Snapshots are only available for the restic backup method');
     }
     return this.managementService.getBackupSnapshots(id);

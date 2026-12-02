@@ -1,6 +1,6 @@
 import { NotificationsService } from 'src/notifications/notifications.service';
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { exec, spawn } from 'node:child_process';
+import { BadRequestException, ConflictException, ServiceUnavailableException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { exec, execFile, spawn } from 'node:child_process';
 import type { ExecOptions, SpawnOptionsWithoutStdio } from 'node:child_process';
 import { promisify } from 'node:util';
 import * as path from 'node:path';
@@ -29,8 +29,10 @@ import { MinecraftStatusProbe, parseMinecraftStatus } from './minecraft-status.u
 import { assertContained } from 'src/common/fs/contained-path';
 import { isVelocityBackend } from 'src/proxy/velocity-backend';
 import { containerMemoryLimit } from 'src/common/compose/container-memory';
+import { installRestore, recoverRestore } from './restore-directory';
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 // Read-only docker calls behind the polls get a deadline, so a hung daemon cannot pile up
 // one stuck process per poll. Commands that change state (compose up/down) have none:
@@ -57,7 +59,6 @@ const DOCKER_COMMANDS = {
   EXEC_BEDROCK: (_containerId: string, _command: string) => {
     return `echo "Commands not supported for Bedrock servers yet"`;
   },
-  RESTIC_SNAPSHOTS: (serverId: string) => `docker exec ${serverId}-backup restic snapshots --json`,
   // `name=` matches substrings, so it would also catch other stacks' volumes.
   VOLUME_LIST: (project: string) => `docker volume ls --filter "label=com.docker.compose.project=${project}" --format "{{.Name}}"`,
   VOLUME_REMOVE: (volume: string) => `docker volume rm ${volume}`,
@@ -159,7 +160,7 @@ const REGISTRY_GAMERULES = [
 @Injectable()
 export class ServerManagementService {
   private readonly deletionGuards = new Set<ServerDeletionGuard>();
-  private readonly deletingServers = new Set<string>();
+  private readonly runtimeChanges = new Set<string>();
 
   registerDeletionGuard(guard: ServerDeletionGuard): () => void {
     this.deletionGuards.add(guard);
@@ -977,6 +978,8 @@ export class ServerManagementService {
   }
 
   async restartServer(serverId: string, notifyFailure = true): Promise<boolean> {
+    if (this.runtimeChanges.has(serverId)) return false;
+    this.runtimeChanges.add(serverId);
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -997,6 +1000,7 @@ export class ServerManagementService {
       // of trusting whatever was written the last time someone pressed save. This
       // covers every way a server runs: the UI, the scheduler, and the mc-router
       // wake-up webhook.
+      await recoverRestore(path.dirname(dockerComposePath));
       await this.refreshComposeFile(serverId);
 
       this.alertsService.markExpectedStop(serverId);
@@ -1011,10 +1015,14 @@ export class ServerManagementService {
       this.logger.error(`Failed to restart server ${serverId}`, error);
       if (notifyFailure) void this.sendServerNotification('error', serverId, { reason: 'Failed to restart server' });
       return false;
+    } finally {
+      this.runtimeChanges.delete(serverId);
     }
   }
 
   async clearServerData(serverId: string): Promise<boolean> {
+    if (this.runtimeChanges.has(serverId)) return false;
+    this.runtimeChanges.add(serverId);
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -1042,6 +1050,8 @@ export class ServerManagementService {
     } catch (error) {
       this.logger.error(`Failed to clear data for server "${serverId}"`, error);
       return false;
+    } finally {
+      this.runtimeChanges.delete(serverId);
     }
   }
 
@@ -1240,16 +1250,13 @@ export class ServerManagementService {
 
   async deleteServer(serverId: string): Promise<boolean> {
     const releases: Array<() => void> = [];
-    let ownsDeletion = false;
+    if (this.runtimeChanges.has(serverId)) return false;
+    this.runtimeChanges.add(serverId);
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
         return false;
       }
-
-      if (this.deletingServers.has(serverId)) return false;
-      this.deletingServers.add(serverId);
-      ownsDeletion = true;
 
       const serverDir = path.join(this.SERVERS_DIR, serverId);
       const dockerComposePath = this.getDockerComposePath(serverId);
@@ -1313,8 +1320,8 @@ export class ServerManagementService {
       void this.sendServerNotification('error', serverId, { reason: 'Failed to delete server' });
       return false;
     } finally {
+      this.runtimeChanges.delete(serverId);
       for (const release of releases.reverse()) release();
-      if (ownsDeletion) this.deletingServers.delete(serverId);
     }
   }
 
@@ -1966,23 +1973,90 @@ export class ServerManagementService {
       return { success: false, snapshots: [], error: 'Invalid server ID' };
     }
 
+    if (!this.hostDirIsKnown(serverId) || this.runtimeChanges.has(serverId)) {
+      return { success: false, snapshots: [], error: 'Backup service unavailable or busy' };
+    }
+    this.runtimeChanges.add(serverId);
     try {
-      const { stdout } = await execAsync(DOCKER_COMMANDS.RESTIC_SNAPSHOTS(serverId), { maxBuffer: 10 * 1024 * 1024 });
-      const parsed = JSON.parse(stdout) as Array<Record<string, any>>;
-      const snapshots = parsed.map((snapshot) => ({
-        id: snapshot.id ?? '',
-        shortId: snapshot.short_id ?? String(snapshot.id ?? '').slice(0, 8),
-        time: snapshot.time ?? '',
-        paths: Array.isArray(snapshot.paths) ? snapshot.paths : [],
-        tags: Array.isArray(snapshot.tags) ? snapshot.tags : [],
-        hostname: snapshot.hostname ?? '',
-      }));
+      return await this.listResticSnapshots(serverId);
+    } finally {
+      this.runtimeChanges.delete(serverId);
+    }
+  }
+
+  private async listResticSnapshots(serverId: string): Promise<BackupSnapshotsResponse> {
+    try {
+      await recoverRestore(path.dirname(this.getDockerComposePath(serverId)));
+      const { stdout } = await execFileAsync('docker', [
+        'compose', 'run', '--rm', '--no-deps', '-T', '--entrypoint', 'restic', 'backup',
+        'snapshots', '--json', '--host', serverId,
+      ], { ...this.getComposeExecOptions(serverId), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+      const parsed = JSON.parse(stdout) as Array<Partial<ResticSnapshot> & { short_id?: string }> | null;
+      const snapshots: ResticSnapshot[] = [];
+      for (const item of parsed ?? []) {
+        if (item.hostname !== serverId || !item.id || !Array.isArray(item.paths) || !item.paths.length) continue;
+        if (!item.paths.every(p => p === '/data' || p.startsWith('/data/'))) continue;
+        snapshots.push({
+          id: item.id, shortId: item.short_id || item.id.slice(0, 8), time: item.time ?? '',
+          hostname: serverId, paths: item.paths, tags: item.tags ?? [],
+        });
+      }
       return { success: true, snapshots };
+    } catch {
+      this.logger.warn(`Failed to list restic snapshots for server ${serverId}`);
+      return { success: false, snapshots: [], error: 'Could not list snapshots from the restic repository' };
+    }
+  }
+
+  private async assertStoppedForRestore(compose: ExecOptions): Promise<void> {
+    const containers = await execRead('docker compose ps --all --quiet mc backup', compose);
+    if (containers.stdout.trim()) throw new ConflictException('Stop the server from the panel before restoring');
+  }
+
+  async runBackupAction(serverId: string, snapshotId?: string): Promise<void> {
+    if (!this.validateServerId(serverId) || (snapshotId !== undefined && !/^[a-f0-9]{64}$/.test(snapshotId))) {
+      throw new BadRequestException('Invalid server or snapshot ID');
+    }
+    if (this.runtimeChanges.has(serverId)) throw new ConflictException('Server operation in progress');
+    this.runtimeChanges.add(serverId);
+    const serverDir = path.dirname(this.getDockerComposePath(serverId));
+    try {
+      const config = await this.store.readConfig(serverId);
+      if (!config?.enableBackup || config.edition === 'BEDROCK') throw new BadRequestException('Enable Java backups first');
+      const compose = this.getComposeExecOptions(serverId);
+      if (!snapshotId) {
+        const { stdout, stderr } = await execAsync('docker compose exec -T backup backup now', { ...compose, maxBuffer: 10 * 1024 * 1024 });
+        if (/^\S+\s+(?:ERROR|WARN)\s+Backup failed with exit code [1-9]\d*\s*$/m.test(stdout + '\n' + stderr)) {
+          throw new ServiceUnavailableException('Backup failed. Check the backup sidecar logs.');
+        }
+        return;
+      }
+      if (config.backupMethod !== 'restic' || !this.hostDirIsKnown(serverId)) throw new BadRequestException('Restic restore unavailable');
+      // Require compose down. Even an exited container retains its original bind
+      // mount and could be restarted outside the panel during the directory swap.
+      await this.assertStoppedForRestore(compose);
+      const list = await this.listResticSnapshots(serverId);
+      if (!list.success) throw new ServiceUnavailableException('Snapshot repository unavailable');
+      const snapshot = list.snapshots.find(item => item.id === snapshotId);
+      if (!snapshot) throw new BadRequestException('Snapshot does not belong to this server');
+      const stage = await fs.mkdtemp(path.join(serverDir, '.restore-'));
+      try {
+        const hostStage = path.join(this.SERVERS_HOST_DIR, serverId, path.basename(stage));
+        const { exitCode } = await this.executeProcess('docker', [
+          'compose', 'run', '--rm', '--no-deps', '-T', '--volume', hostStage + ':/restore',
+          '--entrypoint', 'restic', 'backup', 'restore', snapshotId, '--target', '/restore', '--verify',
+        ], { cwd: serverDir, env: compose.env });
+        if (exitCode !== 0) throw new ServiceUnavailableException('Restic restore failed');
+        await this.assertStoppedForRestore(compose);
+        await installRestore(serverDir, stage, snapshot.paths);
+      } finally {
+        await fs.remove(stage);
+      }
     } catch (error) {
-      const message = (error as Error).message ?? '';
-      this.logger.warn(`Failed to list restic snapshots for server ${serverId}: ${message}`);
-      const friendly = message.includes('No such container') ? 'Backup container is not running' : 'Could not list snapshots from the restic repository';
-      return { success: false, snapshots: [], error: friendly };
+      if (error instanceof BadRequestException || error instanceof ConflictException || error instanceof ServiceUnavailableException) throw error;
+      throw new ServiceUnavailableException('Backup operation failed. Check the backup configuration and sidecar logs.');
+    } finally {
+      this.runtimeChanges.delete(serverId);
     }
   }
 
@@ -2142,6 +2216,8 @@ export class ServerManagementService {
   }
 
   async startServer(serverId: string): Promise<boolean> {
+    if (this.runtimeChanges.has(serverId)) return false;
+    this.runtimeChanges.add(serverId);
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2162,6 +2238,7 @@ export class ServerManagementService {
       // of trusting whatever was written the last time someone pressed save. This
       // covers every way a server runs: the UI, the scheduler, and the mc-router
       // wake-up webhook.
+      await recoverRestore(path.dirname(dockerComposePath));
       await this.refreshComposeFile(serverId);
 
       const mcDataPath = this.getMcDataPath(serverId);
@@ -2192,6 +2269,8 @@ export class ServerManagementService {
       this.logger.error(`Failed to start server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to start server' });
       return false;
+    } finally {
+      this.runtimeChanges.delete(serverId);
     }
   }
 
@@ -2237,6 +2316,8 @@ export class ServerManagementService {
   // chat and waits STOP_SERVER_ANNOUNCE_DELAY (60s by default) before stopping.
   // RCON "stop" skips the announcement and still saves the world.
   async forceStopServer(serverId: string): Promise<boolean> {
+    if (this.runtimeChanges.has(serverId)) return false;
+    this.runtimeChanges.add(serverId);
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2268,6 +2349,8 @@ export class ServerManagementService {
       this.logger.error(`Failed to force stop server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to force stop server' });
       return false;
+    } finally {
+      this.runtimeChanges.delete(serverId);
     }
   }
 
@@ -2298,6 +2381,8 @@ export class ServerManagementService {
   }
 
   async stopServer(serverId: string): Promise<boolean> {
+    if (this.runtimeChanges.has(serverId)) return false;
+    this.runtimeChanges.add(serverId);
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2322,6 +2407,8 @@ export class ServerManagementService {
       this.logger.error(`Failed to stop server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to stop server' });
       return false;
+    } finally {
+      this.runtimeChanges.delete(serverId);
     }
   }
 

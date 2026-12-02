@@ -808,6 +808,7 @@ describe('DockerComposeService', () => {
       config.backupMethod = 'restic';
       config.resticRepository = 's3:https://s3.amazonaws.com/my-bucket/minecraft';
       config.resticPassword = 'secret-pass';
+      config.backupCron = '0 4 * * 1-5';
       config.resticS3AccessKeyId = 'AKIA123';
       config.resticS3SecretAccessKey = 's3cr3t';
 
@@ -819,6 +820,8 @@ describe('DockerComposeService', () => {
       const backupEnv = parsed.services.backup.environment;
 
       expect(backupEnv.RESTIC_REPOSITORY).toBe('s3:https://s3.amazonaws.com/my-bucket/minecraft');
+      expect(backupEnv.CRON_SCHEDULE).toBe('0 4 * * 1-5');
+      expect(backupEnv.SKIP_LOCKING).toBe('false');
       expect(backupEnv.RESTIC_PASSWORD).toBe('secret-pass');
       expect(backupEnv.PRUNE_RESTIC_RETENTION).toBe('--keep-within 7d');
       expect(backupEnv.RESTIC_HOSTNAME).toBe('restic-server');

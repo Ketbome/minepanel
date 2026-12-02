@@ -103,6 +103,7 @@ describe('ServerManagementController', () => {
     const mockAccessControlService = {
       assertCreateServers: jest.fn(),
       assertServerAccess: jest.fn(),
+      assertServerFiles: jest.fn(),
       assertViewLogs: jest.fn(),
       assertUseConsole: jest.fn(),
       getVisibleServerIds: jest.fn((_, ids) => ids),
@@ -1265,6 +1266,18 @@ describe('ServerManagementController', () => {
       expect(await controller.selectServerWorld(req, 'a', { worldLevelName: 'x', worldSource: '' } as any)).toEqual({ success: true, restarted: true, config: { id: 'a' } });
     });
 
+    it('checks file-write permission before restoring and audits completed backup actions', async () => {
+      mgmt.runBackupAction = jest.fn().mockResolvedValue(undefined);
+      expect(await controller.runBackup(req, 'a')).toEqual({ success: true });
+      const id = 'f'.repeat(64);
+      accessControlService.assertServerFiles.mockImplementationOnce(() => { throw new ForbiddenException(); });
+      await expect(controller.restoreBackup(req, 'a', id)).rejects.toThrow(ForbiddenException);
+      expect(mgmt.runBackupAction).toHaveBeenCalledTimes(1);
+      expect(await controller.restoreBackup(req, 'a', id)).toEqual({ success: true });
+      expect(mgmt.runBackupAction).toHaveBeenCalledWith('a', id);
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'restore_backup' }));
+    });
+
     it('serves info, snapshots, status and player lists', async () => {
       serverService.getServerInfo.mockResolvedValueOnce({ exists: false, status: 'not_found' });
       await expect(controller.getServerInfo(req, 'a')).rejects.toThrow(NotFoundException);
@@ -1276,7 +1289,7 @@ describe('ServerManagementController', () => {
       await expect(controller.getBackupSnapshots(req, 'a')).rejects.toThrow(NotFoundException);
       dockerComposeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, backupMethod: 'tar' } as any);
       await expect(controller.getBackupSnapshots(req, 'a')).rejects.toThrow(BadRequestException);
-      dockerComposeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, backupMethod: 'restic' } as any);
+      dockerComposeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, enableBackup: true, backupMethod: 'restic' } as any);
       expect(await controller.getBackupSnapshots(req, 'a')).toEqual({ success: true, snapshots: [] });
 
       dockerComposeService.getServerConfig.mockResolvedValueOnce(null);

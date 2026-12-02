@@ -97,7 +97,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "mods", label: t("mods"), icon: Package, group: "config", show: showModsTab, disabled: isServerRunning, keywords: "mods modpack curseforge modrinth ftb gtnh forge fabric neoforge api key" },
     { value: "modwatch", label: t("modWatch"), icon: Eye, group: "monitoring", show: showModsTab, disabled: false, keywords: "mod watch actualizaciones updates changelog versiones versions notas notes" },
     { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: isServerRunning, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
-    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: isServerRunning },
+    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: false },
     { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: isServerRunning, advanced: true },
     { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: true, disabled: false, keywords: "logs registros consola console errores errors crash" },
     { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: showCommandsTab, disabled: !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
@@ -296,7 +296,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     // Only config tabs save through this form; buttons without a type in the other tabs submit it too.
-    if (tabsMeta.find((tab) => tab.value === activeTab)?.group !== "config") return;
+    if (isServerRunning || tabsMeta.find((tab) => tab.value === activeTab)?.group !== "config") return;
     const success = await saveConfig();
     if (success) {
       setSavedConfig(config);
@@ -330,13 +330,13 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   }, [applicableSignature, visibleSignature, activeTab, setConfigMode]);
 
   useEffect(() => {
-    if (isServerRunning) {
-      const disabledTabs = ["type", "game", "worlds", "access", "network", "resources", "lifecycle", "addons", "mods", "plugins", "backups", "advanced"];
+    if (hashApplied && isServerRunning) {
+      const disabledTabs = ["type", "game", "worlds", "access", "network", "resources", "lifecycle", "addons", "mods", "plugins", "advanced"];
       if (disabledTabs.includes(activeTab)) {
         setActiveTab("logs");
       }
     }
-  }, [isServerRunning, activeTab]);
+  }, [hashApplied, isServerRunning, activeTab]);
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
@@ -419,7 +419,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
               {showBackupsTab && (
                 <TabsContent value="backups" className="space-y-4 mt-0">
-                  <BackupsTab config={config} updateConfig={updateConfig} />
+                  <BackupsTab key={serverId} serverId={serverId} running={isServerRunning} config={config} updateConfig={updateConfig} />
                 </TabsContent>
               )}
 

@@ -218,6 +218,8 @@ timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything el
   RCON; needs the **console** permission. Bedrock answers `supported: false`. `complete: false`
   means the list is the vanilla one and modded rules may be missing (1.21.11+ no longer lists
   rules in `help gamerule`)
+- `POST /servers/:id/backups/run` runs the configured Java backup sidecar on demand. Requires server access and a running backup service.
+- `POST /servers/:id/backups/snapshots/:snapshotId/restore` restores a full-length restic snapshot ID belonging to this server. Requires server-file write permission and a stopped stack. A busy stack returns `409`. Both actions return `{ success: true }` after completion.
 - `GET /servers/:id/backups/snapshots` — restic snapshots of the server's backups; `400` unless
   the backup method is `restic`. Failures come back as `{ success: false, error }`
 - `GET /servers/:id/players/whitelist`, `GET /servers/:id/players/ops`,

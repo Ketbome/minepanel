@@ -1,5 +1,5 @@
-import { FC, useState } from 'react';
-import { getBackupSnapshots, ResticSnapshot } from '@/services/docker/fetchs';
+import { FC } from 'react';
+import { BackupActions } from './backup-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { BookOpen, HelpCircle, RefreshCw } from 'lucide-react';
+import { BookOpen, HelpCircle } from 'lucide-react';
 import { ServerConfig } from '@/lib/types/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useLanguage } from '@/lib/hooks/useLanguage';
@@ -20,40 +20,20 @@ import { Switch } from '@/components/ui/switch';
 import { LINK_BACKUPS_SETTINGS } from '@/lib/providers/constants';
 
 interface BackupsTabProps {
+  serverId: string;
+  running: boolean;
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
 }
 
 // Java only: mc-backup drives the world save over RCON, which Bedrock has no
 // equivalent for, so the tab is hidden rather than shown empty.
-export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
+export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, updateConfig }) => {
   const { t } = useLanguage();
-  const [snapshots, setSnapshots] = useState<ResticSnapshot[]>([]);
-  const [snapshotsError, setSnapshotsError] = useState('');
-  const [snapshotsLoading, setSnapshotsLoading] = useState(false);
-  const [snapshotsLoaded, setSnapshotsLoaded] = useState(false);
-
-  const loadSnapshots = async () => {
-    setSnapshotsLoading(true);
-    setSnapshotsError('');
-    try {
-      const result = await getBackupSnapshots(config.id);
-      setSnapshots(result.snapshots || []);
-      if (!result.success) {
-        setSnapshotsError(result.error || t('snapshotsUnavailable'));
-      }
-    } catch {
-      setSnapshotsError(t('snapshotsUnavailable'));
-    } finally {
-      setSnapshotsLoading(false);
-      setSnapshotsLoaded(true);
-    }
-  };
-
   return (
     <Card className="bg-gray-900/60 border-gray-700/50 shadow-lg">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="text-xl text-emerald-400 font-minecraft flex items-center gap-2">
               <Image
@@ -79,14 +59,16 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
-        <div className="space-y-4 p-5 rounded-md bg-gray-800/70 border border-gray-700/50">
+      <CardContent className="min-w-0 space-y-6 px-3 sm:px-6">
+        {config.enableBackup && <BackupActions serverId={serverId} running={running} restic={config.backupMethod === 'restic'} />}
+        {(!running || !config.enableBackup) && <div className="space-y-4 p-5 rounded-md bg-gray-800/70 border border-gray-700/50">
           <div className="flex items-center justify-between">
             <Label htmlFor="enableBackup" className="text-emerald-400 font-minecraft text-md">
               {t('enableBackup')}
             </Label>
             <Switch
               id="enableBackup"
+              disabled={running}
               checked={config.enableBackup || false}
               onCheckedChange={(checked: boolean) => updateConfig('enableBackup', checked)}
               className="data-[state=checked]:bg-emerald-500"
@@ -265,42 +247,16 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                     <p className="text-amber-300 text-xs">{t('resticCredentialsHint')}</p>
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-gray-200 font-minecraft text-sm">{t('backupSnapshots')}</Label>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={loadSnapshots}
-                        disabled={snapshotsLoading}
-                        className="bg-gray-800/70 text-gray-200 border-gray-700/50 hover:bg-gray-700/50"
-                      >
-                        <RefreshCw className={`h-4 w-4 mr-1 ${snapshotsLoading ? 'animate-spin' : ''}`} />
-                        {t('refreshSnapshots')}
-                      </Button>
-                    </div>
-                    {snapshotsError && <p className="text-xs text-amber-400">{snapshotsError}</p>}
-                    {snapshotsLoaded && !snapshotsError && snapshots.length === 0 && (
-                      <p className="text-xs text-gray-400">{t('noSnapshotsYet')}</p>
-                    )}
-                    {snapshots.length > 0 && (
-                      <div className="max-h-48 overflow-y-auto space-y-1">
-                        {snapshots.map((snapshot) => (
-                          <div
-                            key={snapshot.id}
-                            className="flex items-center justify-between text-xs bg-gray-800/70 border border-gray-700/50 rounded px-2 py-1.5"
-                          >
-                            <span className="text-gray-200 font-mono">{snapshot.shortId}</span>
-                            <span className="text-gray-400">{snapshot.time ? new Date(snapshot.time).toLocaleString() : ''}</span>
-                            <span className="text-gray-500">{snapshot.tags.join(', ')}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+
                 </div>
               )}
+
+              <div className="space-y-2">
+                <Label htmlFor="backupCron">{t('tasksCron')} (UTC)</Label>
+                <Input id="backupCron" value={config.backupCron ?? ''} placeholder="0 4 * * *"
+                  aria-describedby="backup-cron-help" onChange={(e) => updateConfig('backupCron', e.target.value)} />
+                <p id="backup-cron-help" className="text-xs text-gray-400">{t('backupCronHelp')}</p>
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
@@ -332,6 +288,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                   </div>
                   <Input
                     id="backupInterval"
+                    disabled={Boolean(config.backupCron)}
                     value={config.backupInterval || '24h'}
                     onChange={(e) => updateConfig('backupInterval', e.target.value)}
                     placeholder="24h"
@@ -368,6 +325,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                   </div>
                   <Input
                     id="backupInitialDelay"
+                    disabled={Boolean(config.backupCron)}
                     value={config.backupInitialDelay || '2m'}
                     onChange={(e) => updateConfig('backupInitialDelay', e.target.value)}
                     placeholder="2m"
@@ -530,6 +488,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                 <div className="flex items-center gap-3">
                   <Switch
                     id="backupOnStartup"
+                    disabled={Boolean(config.backupCron)}
                     checked={config.backupOnStartup !== false}
                     onCheckedChange={(checked) => updateConfig('backupOnStartup', checked)}
                     className="data-[state=checked]:bg-emerald-500"
@@ -559,6 +518,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                 <div className="flex items-center gap-3">
                   <Switch
                     id="pauseIfNoPlayers"
+                    disabled={Boolean(config.backupCron)}
                     checked={config.pauseIfNoPlayers || false}
                     onCheckedChange={(checked) => updateConfig('pauseIfNoPlayers', checked)}
                     className="data-[state=checked]:bg-emerald-500"
@@ -617,6 +577,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                     </div>
                     <Input
                       id="playersOnlineCheckInterval"
+                      disabled={Boolean(config.backupCron)}
                       value={config.playersOnlineCheckInterval || '5m'}
                       onChange={(e) => updateConfig('playersOnlineCheckInterval', e.target.value)}
                       placeholder="5m"
@@ -740,7 +701,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
               )}
             </div>
           )}
-        </div>
+        </div>}
       </CardContent>
     </Card>
   );

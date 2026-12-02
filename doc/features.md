@@ -461,7 +461,7 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Backups run on the interval; there is no one-click backup or restore button yet. Archives land
+Choose **Back up now** on a running Java server. For scheduled backups, leave the cron field empty to use the existing interval, or enter a numeric five-field UTC schedule such as `0 4 * * 1-5` for weekdays at 04:00. Cron overrides the interval, initial delay, startup backup and no-player pause. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
 it is the default `servers/<id>/backups`.
 
@@ -486,7 +486,7 @@ remote destination. Any S3-compatible provider works:
 | **Repository password** | Encrypts the repository. Store it somewhere safe — without it snapshots cannot be restored |
 | **Retention policy** | `restic forget` flags applied after each backup (default `--keep-within 7d`, e.g. `--keep-daily 7 --keep-weekly 4`) |
 
-The panel lists existing **snapshots** in the same section (the backup sidecar must be running).
+**Refresh snapshots** lists snapshots belonging to this server, including while it is stopped.
 
 ::: warning Credentials on disk
 Restic credentials are written to the server's generated `docker-compose.yml` under
@@ -494,27 +494,7 @@ Restic credentials are written to the server's generated `docker-compose.yml` un
 access keys scoped to it.
 :::
 
-Manual restore (until one-click restore ships):
-
-```bash
-# 1. List snapshots
-docker exec <serverId>-backup restic snapshots
-
-# 2. Stop the server from the panel, then restore into the data volume
-docker exec <serverId>-backup restic restore latest --target /data
-```
-
-`/data` inside the backup container is the server's `mc-data` directory. Note the default
-`/data` mount is read-only (`:ro`); for a restore, run a one-off container with the same
-repository env vars and a writable mount instead:
-
-```bash
-docker run --rm \
-  -e RESTIC_REPOSITORY=... -e RESTIC_PASSWORD=... \
-  -e AWS_ACCESS_KEY_ID=... -e AWS_SECRET_ACCESS_KEY=... \
-  -v ${BASE_DIR}/servers/<serverId>/mc-data:/data \
-  restic/restic restore latest --target /
-```
+To restore, stop the server from the panel, refresh the snapshots, select **Restore** beside the desired timestamp and confirm. This requires permission to manage the server’s files. Minepanel verifies the restored data in a separate directory before replacing `mc-data`. The server stays stopped. Excluded files, such as mod jars, may need copying from the retained `mc-data-before-restore-*` directory before startup. Allow disk space for both copies and remove the previous copy once satisfied.
 
 ## Configuration
 
@@ -648,7 +628,7 @@ Three additional rules are available, disabled by default:
   the container-local game endpoint, not external port/DNS reachability.
 - **Overdue backups:** Java/restic only, checked at most every five minutes. Snapshot queries
   are filtered by server hostname and `/data`; grace follows `backupInitialDelay`,
-  `backupOnStartup`, `backupInterval` and a configurable tolerance (default 60 minutes).
+  `backupOnStartup`, `backupInterval` and a configurable tolerance (default 60 minutes). With cron, the next scheduled UTC run determines when a backup is due.
   Stopped servers, servers configured for no-player pauses, unknown durations and custom compose snippets
   are excluded. Unknown repository reads never mean a missing backup or recovery. A valid
   fresh snapshot can close an existing incident; this does not verify its file contents.
@@ -738,8 +718,6 @@ The Files tab opens `server.properties` as searchable settings grouped by catego
 
 - API tokens and an MCP server for automations and AI agents (in development)
 - Bedrock console commands in the Commands tab
-- One-click backup and restore from a backup snapshot
-- More flexible backup scheduling (beyond the current interval)
 
 **→ Full roadmap:** [Roadmap](/roadmap)
 
