@@ -19,6 +19,7 @@ interface Props {
   rconPort: string;
   rconPassword: string;
   version: string;
+  textureVersion?: string;
   players: string[];
   recipient?: string;
   disabled: boolean;
@@ -28,12 +29,13 @@ const art = ["diamond-sword", "diamond-pickaxe", "diamond_axe", "bow", "diamond_
 const items = ["diamond_sword", "netherite_sword", "iron_sword", "diamond_pickaxe", "diamond_axe", "diamond_shovel", "netherite_pickaxe", "netherite_axe", "netherite_shovel", "bow", "diamond_chestplate", "diamond_boots", "diamond", "golden_apple"] as const;
 type DeliveryReply = { kind: "delivered"; player: string; count: number; itemName: string; item?: (typeof items)[number] } | { kind: "server"; text: string };
 
-export function ItemCreator({ serverId, rconPort, rconPassword, version, players, recipient, disabled }: Props) {
+export function ItemCreator({ serverId, rconPort, rconPassword, version, textureVersion = version, players, recipient, disabled }: Props) {
   const { t, language } = useLanguage();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState("");
   const [item, setItem] = useState<string>(presets[0].item);
+  const [draftItem, setDraftItem] = useState(item);
   const [count, setCount] = useState("1");
   const [levels, setLevels] = useState<Levels>(presets[0].levels);
   const [stats, setStats] = useState<{ damage?: string; speed?: string }>({});
@@ -44,6 +46,8 @@ export function ItemCreator({ serverId, rconPort, rconPassword, version, players
   const attack = combat && (damage === "" || speed === "" || Number(damage) !== base.damage || Number(speed) !== base.speed)
     ? { damage: damage.trim() ? Number(damage) : NaN, speed: speed.trim() ? Number(speed) : NaN } : undefined;
   const selectItem = (value: string, defaults?: Levels) => {
+    setDraftItem(value);
+    if (!defaults && value.replace(/^minecraft:/, "") === item.replace(/^minecraft:/, "")) return;
     setItem(value);
     setStats({});
     const allowed = choices(value);
@@ -129,7 +133,7 @@ export function ItemCreator({ serverId, rconPort, rconPassword, version, players
               <aside className={styles.specimen} aria-label={t("preview")}>
                 <div className={styles.stage}>
                   <div className={styles.sprite}>
-                    <InventorySlot key={itemId} version={/^\d/.test(version) ? version : null} item={{ slot: 0, id: itemId, count: 1, enchantments: enchantments.length ? enchantments : undefined }} />
+                    <InventorySlot key={itemId} version={/^\d/.test(textureVersion) ? textureVersion : null} item={{ slot: 0, id: itemId, count: 1, enchantments: enchantments.length ? enchantments : undefined }} />
                   </div>
                   <Image className={styles.anvil} src="/images/anvil.webp" alt="" width={84} height={84} unoptimized />
                 </div>
@@ -141,7 +145,8 @@ export function ItemCreator({ serverId, rconPort, rconPassword, version, players
               </aside>
               <div className={styles.controls}>
                 <div className={styles.itemFields}>
-                  <label>{t("itemIdentifier")}<Input maxLength={180} value={item} list={id + "-items"} onChange={(e) => selectItem(e.target.value)} className="font-mono" /></label>
+                  <label>{t("itemIdentifier")}<Input maxLength={180} value={draftItem} list={id + "-items"} onChange={(e) => setDraftItem(e.target.value)}
+                    onBlur={() => selectItem(draftItem.trim())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} className="font-mono" /></label>
                   <datalist id={id + "-items"}>{items.map((key) => <option key={key} value={key} />)}</datalist>
                   <label>{t("itemQuantity")}<Input type="number" min={1} max={64} value={count} onChange={(e) => setCount(e.target.value)} /></label>
                 </div>

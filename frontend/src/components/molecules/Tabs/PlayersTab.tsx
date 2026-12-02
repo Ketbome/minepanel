@@ -99,11 +99,11 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
     return Boolean(row.summary?.[filter]);
   });
 
-  const selectedRow = rows.find((row) => row.key === selected) ?? visible.find((row) => row.summary);
-  const uuid = selectedRow?.summary?.uuid;
+  const selectedRow = selected ? rows.find((row) => row.key === selected) : visible.find((row) => row.summary);
+  const uuid = selected ?? selectedRow?.summary?.uuid;
   useEffect(() => {
     let current = true;
-    setProfile(null);
+    setProfile(previous => previous?.uuid === uuid ? previous : null);
     setLoadingProfile(Boolean(uuid));
     if (uuid) getPlayerProfile(serverId, uuid)
       .then((next) => { if (current) setProfile(next); })
@@ -261,13 +261,13 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
               serverId={serverId}
               key={uuid}
               profile={profile?.uuid === uuid ? profile : null}
-              loading={loadingProfile}
+              loading={loadingProfile && profile?.uuid !== uuid}
               online={Boolean(selectedRow?.online)}
-              inventoryAction={profile?.name && profile.uuid === selectedRow?.key && (
-                <ItemCreator key={serverId + profile.uuid} serverId={serverId} rconPort={rconPort} rconPassword={rconPassword} recipient={profile.name} players={onlineNames} version={profile.textureVersion ?? version} disabled={!rconPort} />
+              inventoryAction={profile?.name && profile.uuid === uuid && (
+                <ItemCreator key={serverId + profile.uuid} serverId={serverId} rconPort={rconPort} rconPassword={rconPassword} recipient={profile.name} players={onlineNames} version={version} textureVersion={profile.textureVersion ?? version} disabled={!rconPort} />
               )}
               actions={
-                profile && (
+                profile && profile.uuid === uuid && (
                   <PlayerActions
                     name={profile.name ?? profile.uuid}
                     online={Boolean(selectedRow?.online)}

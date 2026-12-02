@@ -12,6 +12,7 @@ describe('offline item deliveries', () => {
   let service: ItemDeliveriesService;
   const online = jest.fn();
   const give = jest.fn();
+  const sender = jest.fn();
   const permission = jest.fn();
   const id = 'a'.repeat(32);
   const command = 'give Steve minecraft:diamond_axe[minecraft:enchantments={efficiency:10}] 1';
@@ -21,12 +22,13 @@ describe('offline item deliveries', () => {
     const rows = db.getRepository(ItemDelivery);
     service = new ItemDeliveriesService(rows, { readConfig: async () => ({ edition: 'JAVA', rconPort: '25575' }) } as any,
       { getOnlinePlayers: online, runJavaCommandOnce: give } as any, new DatabasePersistenceService(db),
-      { getUserById: async () => ({ id: 1 }) } as any, { canAccessServer: permission, canUsePermission: permission } as any);
+      { getUserById: sender } as any, { canAccessServer: permission, canUsePermission: permission } as any);
   };
   beforeEach(async () => {
     directory = await fs.mkdtemp(path.join(os.tmpdir(), 'minepanel-deliveries-'));
     online.mockReset().mockResolvedValue({ players: [] });
     give.mockReset().mockResolvedValue({ success: true, output: 'Gave 1 [Diamond Axe] to Steve' });
+    sender.mockReset().mockResolvedValue({ id: 1, isActive: true });
     permission.mockReset().mockReturnValue(true);
     await open();
   });
@@ -72,6 +74,31 @@ describe('offline item deliveries', () => {
     await collect();
     expect((await service.list('s', 'Steve'))[0].status).toBe('blocked');
     expect(give).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks a queued delivery after account deactivation', async () => {
+    await service.enqueue('s', 1, id, command);
+    online.mockResolvedValue({ players: ['Steve'] });
+    sender.mockResolvedValue({ id: 1, isActive: false });
+    await collect();
+    expect(give).not.toHaveBeenCalled();
+    expect((await service.list('s', 'Steve'))[0].status).toBe('blocked');
+  });
+
+  it('skips dispatch when a concurrent transaction rolls back the claim before persistence', async () => {
+    await service.enqueue('s', 1, id, command);
+    online.mockResolvedValue({ players: ['Steve'] });
+    const runner = db.createQueryRunner();
+    await runner.startTransaction();
+    const persistence = service['persistence'];
+    const flush = persistence.flushRequired.bind(persistence);
+    jest.spyOn(persistence, 'flushRequired').mockImplementationOnce(async () => {
+      await runner.rollbackTransaction();
+      await flush();
+    });
+    await collect();
+    expect(give).not.toHaveBeenCalled();
+    expect((await service.list('s', 'Steve'))[0].status).toBe('pending');
   });
 
   it('rejects arbitrary commands, selectors and invalid server ids', async () => {

@@ -101,7 +101,7 @@ export class ItemDeliveriesService implements OnModuleInit, OnModuleDestroy {
     for (const row of await this.rows.find({ where: { serverId, status: 'pending' }, order: { createdAt: 'ASC' } })) {
       if (!online.has(row.player.toLowerCase())) continue;
       const user = await this.users.getUserById(row.userId);
-      if (!user || !this.access.canAccessServer(user, serverId) || !this.access.canUsePermission(user, 'useConsole')) {
+      if (!user?.isActive || !this.access.canAccessServer(user, serverId) || !this.access.canUsePermission(user, 'useConsole')) {
         await this.rows.update(row.id, { status: 'blocked' });
         continue;
       }
@@ -110,6 +110,8 @@ export class ItemDeliveriesService implements OnModuleInit, OnModuleDestroy {
       if (!claim.affected) continue;
       try { await this.persistence.flushRequired(); }
       catch (error) { await this.rows.update(row.id, { status: 'pending' }); throw error; }
+      // A concurrent sql.js transaction may have rolled back our claim before the flush.
+      if (!await this.rows.existsBy({ id: row.id, status: 'unconfirmed' })) continue;
       const result = await this.management.runJavaCommandOnce(serverId, row.command, rconPort, rconPassword);
       if (!result.success) continue;
       const output = result.output.trim();

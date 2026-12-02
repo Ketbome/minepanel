@@ -43,7 +43,7 @@ export class DatabasePersistenceService implements OnApplicationBootstrap, Befor
 
   // A command with game-side effects may only run after its claim has reached disk.
   async flushRequired(): Promise<void> {
-    while (this.saving) await this.saving;
+    while (this.saving) await this.saving.catch(() => undefined);
     this.saving = this.save(true).finally(() => (this.saving = undefined));
     await this.saving;
   }

@@ -33,12 +33,13 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
   const outputRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState("");
   const [suggesting, setSuggesting] = useState(false);
-  const [selected, setSelected] = useState(-1);
+  const [requestedIndex, setSelected] = useState(-1);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const draft = useRef("");
   const available = isServerRunning && Boolean(rconPort);
   const [atEnd, setAtEnd] = useState(true);
   const suggestions = commandSuggestions(command, commands, players);
+  const selected = Math.min(requestedIndex, suggestions.length - 1);
   const showSuggestions = atEnd && suggesting && suggestions.length > 0 && available && !executing;
   const matches = commands.filter((entry) => `${entry.label} ${entry.command}`.toLowerCase().includes(search.trim().toLowerCase()));
 
@@ -82,7 +83,7 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
       setSelected(-1);
     } else if (showSuggestions && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
-      setSelected((current) => event.key === "ArrowDown" ? (current + 1) % suggestions.length : (current <= 0 ? suggestions.length - 1 : current - 1));
+      setSelected(event.key === "ArrowDown" ? (selected + 1) % suggestions.length : (selected <= 0 ? suggestions.length - 1 : selected - 1));
     } else if (showSuggestions && (event.key === "Tab" && !event.shiftKey || event.key === "Enter" && selected >= 0)) {
       event.preventDefault();
       insert(suggestions[Math.max(0, selected)].command, true);

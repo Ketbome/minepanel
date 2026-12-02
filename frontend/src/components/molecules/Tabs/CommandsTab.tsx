@@ -118,6 +118,9 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
   const handleTpToCoords = (name: string) => runCommand(`tp ${name} ${tpCoords.x} ${tpCoords.y} ${tpCoords.z}`, t("playerTeleported"));
   const handleGiveEffect = (name: string, effect: string, duration: number, level: number) => runCommand(`effect give ${name} minecraft:${effect} ${duration} ${level}`, t("effectGiven"));
 
+  const release = /^(\d+)\.(\d+)/.exec(config.minecraftVersion);
+  const worldClocks = /^(LATEST|SNAPSHOT)$/i.test(config.minecraftVersion) ||
+    (release && (Number(release[1]) > 26 || (Number(release[1]) === 26 && Number(release[2]) >= 1)));
   const allCommands = useMemo(
     () => [
       { label: t("chatAnnouncement"), command: `tellraw @a ${JSON.stringify({ text: t("welcome"), color: "gold" })}`, category: "players" },
@@ -125,8 +128,10 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
       { label: t("findStronghold"), command: "execute at @p run locate structure minecraft:stronghold", category: "world" },
       { label: t("personalSpawn"), command: "execute as @p at @s run spawnpoint @s ~ ~ ~", category: "players" },
       { label: t("playerXpLevel"), command: "experience query @p levels", category: "players" },
-      { label: t("pauseWorldClock"), command: "time pause", category: "world" },
-      { label: t("resumeWorldClock"), command: "time resume", category: "world" },
+      ...(worldClocks ? [
+        { label: t("pauseWorldClock"), command: "time pause", category: "world" },
+        { label: t("resumeWorldClock"), command: "time resume", category: "world" },
+      ] : []),
       // Players
       { label: t("cmdListPlayers"), command: "list", category: "players" },
       { label: t("cmdTeleportPlayer"), command: "tp @p ~ ~ ~", category: "players" },
@@ -179,7 +184,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
       { label: t("cmdStopServer"), command: "stop", category: "admin" },
       { label: t("cmdReloadServer"), command: "reload", category: "admin" },
     ],
-    [t]
+    [t, worldClocks]
   );
 
   return (

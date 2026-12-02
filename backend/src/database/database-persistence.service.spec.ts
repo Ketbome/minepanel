@@ -66,6 +66,13 @@ describe('DatabasePersistenceService', () => {
     expect(driver.save).toHaveBeenCalledTimes(1);
   });
 
+  it('lets a waiting required flush retry after another required flush rejects', async () => {
+    driver.save.mockRejectedValueOnce(new Error('disk full'));
+    const results = await Promise.allSettled([service.flushRequired(), service.flushRequired()]);
+    expect(results.map(result => result.status)).toEqual(['rejected', 'fulfilled']);
+    expect(driver.save).toHaveBeenCalledTimes(2);
+  });
+
   it('shares a save in progress and retries after a failure', async () => {
     await Promise.all([service.flush(), service.flush()]);
     expect(driver.save).toHaveBeenCalledTimes(1);
