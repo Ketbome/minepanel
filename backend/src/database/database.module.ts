@@ -22,6 +22,6 @@ import { DatabasePersistenceService } from './database-persistence.service';
     }),
   ],
   providers: [DatabasePersistenceService],
-  exports: [TypeOrmModule],
+  exports: [TypeOrmModule, DatabasePersistenceService],
 })
 export class DatabaseModule {}

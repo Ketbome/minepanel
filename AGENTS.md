@@ -194,9 +194,10 @@ Opt-in disk/backup notification probes run once a minute in `backend/src/notific
 
 Account email and notifications share the `AuthMailService` exported by `SettingsModule`; do not redeclare it in consumer modules. Resolve backup targets through Compose service IDs and keep empty-sample/decryption failures isolated from other notifications.
 The Java Commands tab uses `frontend/src/components/molecules/commands/command-workbench.tsx`
-for presets and keyboard input. `useServerCommands.tsx` retains at most 50 command/reply
+for presets and keyboard input. The console completes command names and common arguments for `give` and `gamemode`. `useServerCommands.tsx` retains at most 50 command/reply
 pairs in memory; history is local to the open tab and clears on server changes. Preset
 and history selection only prepare a command; execution requires Send or Enter.
+On Java, **Create item** in Commands or a player’s current Inventory offers sword, pickaxe, axe, bow and armor templates with item-specific enchantments. On Java 1.21.5+, supported swords and axes can override base main-hand damage and attacks per second. Pick an enchantment with +, edit its level or remove it with ×. The item preview reflects each edit; expand the command to inspect it. Online players receive items immediately. For an offline player, choose **Deliver on login**. The Java backend checks queued recipients every 10 seconds, including when the panel is closed. Reopen the creator for that player to see their latest 30 queued deliveries. An unconfirmed delivery requires checking the player’s inventory before sending again. Saved inventory updates when Minecraft saves the player. Commands suggests online names and includes chat, action bar, stronghold, spawn point, XP query and world clock presets.
 
 Season themes (browser clock): Halloween from October 24 to November 1 and Christmas from
 December 1 to January 6; `?halloween=1` or `?christmas=1` forces one any day. The dates and the

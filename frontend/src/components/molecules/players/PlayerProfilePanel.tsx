@@ -2,7 +2,7 @@ import { FC, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, MapPin, Flag, Clock3, Skull, Swords, Crosshair, Footprints, Pickaxe, Trophy, Calendar, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { PlayerLocation, PlayerProfile } from "@/services/players/players.service";
 import { PlayerAvatar } from "./PlayerAvatar";
@@ -11,17 +11,20 @@ import { PlayerSessions } from "./PlayerSessions";
 import { PlayerVitals } from "./PlayerVitals";
 import { formatDimension, formatDistance, formatPlayTime, humanizeId, idNamespace } from "./player-format";
 
+import styles from "./players-workspace.module.css";
+
 interface PlayerProfilePanelProps {
   serverId: string;
   profile: PlayerProfile | null;
   loading: boolean;
   online: boolean;
   actions: React.ReactNode;
+  inventoryAction: React.ReactNode;
 }
 
-const StatCard: FC<{ label: string; value: string | number }> = ({ label, value }) => (
-  <div className="p-3 bg-gray-800/50 border border-gray-700/50">
-    <p className="text-xs text-gray-400">{label}</p>
+const StatCard: FC<{ label: string; value: string | number; icon: LucideIcon }> = ({ label, value, icon: Icon }) => (
+  <div className={styles.stat}>
+    <p><Icon aria-hidden="true"/>{label}</p>
     <p className="text-lg font-minecraft text-gray-100 tabular-nums">{value}</p>
   </div>
 );
@@ -29,8 +32,8 @@ const StatCard: FC<{ label: string; value: string | number }> = ({ label, value 
 const formatLocation = (location: PlayerLocation | null) =>
   location ? `${formatDimension(location.dimension)} · ${Math.round(location.x)}, ${Math.round(location.y)}, ${Math.round(location.z)}` : "—";
 
-export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, profile, loading, online, actions }) => {
-  const { t } = useLanguage();
+export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, profile, loading, online, actions, inventoryAction }) => {
+  const { t, language } = useLanguage();
   const [category, setCategory] = useState("minecraft:custom");
   const [statsQuery, setStatsQuery] = useState("");
 
@@ -61,49 +64,49 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <PlayerAvatar uuid={profile.uuid} name={name} size={48} />
-        <div className="min-w-0 flex-1">
-          <p className="font-minecraft text-lg text-gray-100 truncate">{name}</p>
-          <p className="text-xs text-gray-500 font-mono truncate">{profile.uuid}</p>
-        </div>
-        <div className="flex flex-wrap gap-1 justify-end">
-          {online && <Badge className="bg-emerald-600/30 text-emerald-300">{t("online")}</Badge>}
+      <header className={styles.hero}>
+        <div className={styles.heroAvatar}><PlayerAvatar uuid={profile.uuid} name={name} size={56} /></div>
+        <div className={styles.identity}>
+          <h3>{name}</h3>
+          <p title={profile.uuid}>{profile.uuid}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className={styles.status} data-online={online}><i />{t(online ? "online" : "offline")}</span>
           {profile.op && <Badge className="bg-amber-600/30 text-amber-300">OP {profile.opLevel}</Badge>}
           {profile.whitelisted && <Badge className="bg-blue-600/30 text-blue-300">{t("whitelist")}</Badge>}
           {profile.banned && <Badge className="bg-red-600/30 text-red-300">{t("banned")}</Badge>}
         </div>
-        {actions}
-      </div>
+        </div>
+        <div className={styles.heroActions}>{actions}</div>
+      </header>
 
       <Tabs defaultValue="profile">
-        <TabsList>
+        <TabsList className={styles.tabs}>
           <TabsTrigger value="profile">{t("profile")}</TabsTrigger>
+          <TabsTrigger value="inventory">{t("inventory")}</TabsTrigger>
           <TabsTrigger value="sessions">{t("sessions")}</TabsTrigger>
           <TabsTrigger value="statistics">{t("statistics")}</TabsTrigger>
-          <TabsTrigger value="inventory">{t("inventory")}</TabsTrigger>
           <TabsTrigger value="advancements">{t("advancements")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-3 pt-3">
           {profile.vitals && <PlayerVitals vitals={profile.vitals} effects={profile.effects} />}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <StatCard label={t("playTime")} value={formatPlayTime(profile.stats.playTimeTicks)} />
-            <StatCard label={t("deaths")} value={profile.stats.deaths} />
-            <StatCard label={t("mobKills")} value={profile.stats.mobKills} />
-            <StatCard label={t("playerKills")} value={profile.stats.playerKills} />
-            <StatCard label={t("distanceTraveled")} value={formatDistance(profile.stats.distanceCm)} />
-            <StatCard label={t("blocksMined")} value={profile.stats.blocksMined} />
-            <StatCard label={t("advancements")} value={profile.advancements} />
-            <StatCard label={t("lastSeen")} value={profile.lastSeen ? new Date(profile.lastSeen).toLocaleDateString() : t("never")} />
+          <div className={styles.stats}>
+            <StatCard icon={Clock3} label={t("playTime")} value={formatPlayTime(profile.stats.playTimeTicks)} />
+            <StatCard icon={Skull} label={t("deaths")} value={profile.stats.deaths} />
+            <StatCard icon={Swords} label={t("mobKills")} value={profile.stats.mobKills} />
+            <StatCard icon={Crosshair} label={t("playerKills")} value={profile.stats.playerKills} />
+            <StatCard icon={Footprints} label={t("distanceTraveled")} value={formatDistance(profile.stats.distanceCm)} />
+            <StatCard icon={Pickaxe} label={t("blocksMined")} value={profile.stats.blocksMined} />
+            <StatCard icon={Trophy} label={t("advancements")} value={profile.advancements} />
+            <StatCard icon={Calendar} label={t("lastSeen")} value={profile.lastSeen ? new Date(profile.lastSeen).toLocaleDateString(language) : t("never")} />
           </div>
           <div className="grid sm:grid-cols-2 gap-2 text-sm">
-            <div className="p-3 bg-gray-800/50 border border-gray-700/50">
-              <p className="text-xs text-gray-400">{t("lastPosition")}</p>
+            <div className={styles.location}>
+              <p className="text-xs text-gray-400"><MapPin />{t("lastPosition")}</p>
               <p className="text-gray-200">{formatLocation(profile.position)}</p>
             </div>
-            <div className="p-3 bg-gray-800/50 border border-gray-700/50">
-              <p className="text-xs text-gray-400">{t("spawnPoint")}</p>
+            <div className={styles.location}>
+              <p className="text-xs text-gray-400"><Flag />{t("spawnPoint")}</p>
               <p className="text-gray-200">{formatLocation(profile.spawn)}</p>
             </div>
           </div>
@@ -131,13 +134,13 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
           {statRows.length === 0 ? (
             <p className="text-gray-500 text-sm">{t("noStats")}</p>
           ) : (
-            <div className="max-h-96 overflow-auto border border-gray-700/50">
+            <div className={`${styles.statScroll} border border-gray-700/50`}>
               <table className="w-full text-sm">
                 <tbody>
                   {statRows.map((row) => (
                     <tr key={row.key} className="border-b border-gray-800">
                       <td className="px-3 py-1.5 text-gray-300">{row.label}</td>
-                      <td className="px-3 py-1.5 text-right text-gray-100 tabular-nums">{row.value.toLocaleString()}</td>
+                      <td className="px-3 py-1.5 text-right text-gray-100 tabular-nums">{row.value.toLocaleString(language)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -147,7 +150,7 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
         </TabsContent>
 
         <TabsContent value="inventory" className="pt-3">
-          <PlayerInventoryHistory serverId={serverId} profile={profile} />
+          <PlayerInventoryHistory key={serverId + profile.uuid} inventoryAction={inventoryAction} serverId={serverId} profile={profile} />
         </TabsContent>
 
         <TabsContent value="advancements" className="pt-3">
@@ -160,7 +163,7 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
                   {advancement.done ? <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" /> : <Circle className="h-4 w-4 text-gray-600 shrink-0" />}
                   <span className={advancement.done ? "text-gray-200" : "text-gray-500"}>{humanizeId(advancement.id)}</span>
                   <span className="text-xs text-gray-500">{idNamespace(advancement.id)}</span>
-                  {advancement.doneAt && <span className="ml-auto text-xs text-gray-500">{new Date(advancement.doneAt).toLocaleDateString()}</span>}
+                  {advancement.doneAt && <span className="ml-auto text-xs text-gray-500">{new Date(advancement.doneAt).toLocaleDateString(language)}</span>}
                 </li>
               ))}
             </ul>

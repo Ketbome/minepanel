@@ -1,14 +1,15 @@
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import styles from "../players/players-workspace.module.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { RefreshCw, Search, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, PackageSearch, RefreshCw, Search, UserPlus, Users } from "lucide-react";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { mcToast } from "@/lib/utils/minecraft-toast";
 import { executeServerCommand, getOnlinePlayers } from "@/services/docker/fetchs";
 import { getPlayerProfile, getPlayers, ItemMatch, PlayerProfile, PlayerSummary, searchItems } from "@/services/players/players.service";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerActions } from "../players/PlayerActions";
+import { ItemCreator } from "../commands/item-creator";
 import { PlayerProfilePanel } from "../players/PlayerProfilePanel";
 import { formatPlayTime, humanizeId, SpawnPoint } from "../players/player-format";
 
@@ -18,6 +19,7 @@ interface PlayersTabProps {
   rconPort: string;
   rconPassword: string;
   spawnPoint: SpawnPoint;
+  version: string;
 }
 
 type Filter = "all" | "online" | "whitelisted" | "op" | "banned";
@@ -32,16 +34,19 @@ interface PlayerRow {
 
 const COMMAND_SETTLE_MS = 500;
 
-export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPort, rconPassword, spawnPoint }) => {
-  const { t } = useLanguage();
+export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPort, rconPassword, spawnPoint, version }) => {
+  const { t, language } = useLanguage();
   const [players, setPlayers] = useState<PlayerSummary[]>([]);
   const [onlineNames, setOnlineNames] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [tool, setTool] = useState<"items" | "whitelist" | null>(null);
+  const [revision, setRevision] = useState(0);
   const [newPlayer, setNewPlayer] = useState("");
   const [itemQuery, setItemQuery] = useState("");
   const [itemMatches, setItemMatches] = useState<ItemMatch[] | null>(null);
@@ -65,26 +70,6 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
   useEffect(() => {
     load();
   }, [load]);
-
-  const loadProfile = useCallback(
-    async (uuid: string) => {
-      setLoadingProfile(true);
-      try {
-        setProfile(await getPlayerProfile(serverId, uuid));
-      } catch {
-        setProfile(null);
-        mcToast.error(t("playersLoadError"));
-      } finally {
-        setLoadingProfile(false);
-      }
-    },
-    [serverId, t],
-  );
-
-  useEffect(() => {
-    if (selected) loadProfile(selected);
-    else setProfile(null);
-  }, [selected, loadProfile]);
 
   const rows = useMemo<PlayerRow[]>(() => {
     const online = new Set(onlineNames.map((name) => name.toLowerCase()));
@@ -114,6 +99,25 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
     return Boolean(row.summary?.[filter]);
   });
 
+  const selectedRow = rows.find((row) => row.key === selected) ?? visible.find((row) => row.summary);
+  const uuid = selectedRow?.summary?.uuid;
+  useEffect(() => {
+    let current = true;
+    setProfile(null);
+    setLoadingProfile(Boolean(uuid));
+    if (uuid) getPlayerProfile(serverId, uuid)
+      .then((next) => { if (current) setProfile(next); })
+      .catch(() => { if (current) mcToast.error(t("playersLoadError")); })
+      .finally(() => { if (current) setLoadingProfile(false); });
+    return () => { current = false; };
+  }, [serverId, uuid, revision, t]);
+
+  const selectPlayer = (key: string) => {
+    setSelected(key);
+    setDetailOpen(true);
+    setTool(null);
+  };
+
   const runCommand = async (command: string, successMessage: string) => {
     const result = await executeServerCommand(serverId, { command, rconPort, rconPassword });
     if (!result.success) {
@@ -123,7 +127,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
     mcToast.success(successMessage);
     setTimeout(() => {
       load();
-      if (selected) loadProfile(selected);
+      setRevision((value) => value + 1);
     }, COMMAND_SETTLE_MS);
   };
 
@@ -150,7 +154,6 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
   const whereLabel = (match: ItemMatch) =>
     match.where === "container" ? `${t("inside")} ${humanizeId(match.containerId ?? "")}` : match.where === "enderChest" ? t("enderChest") : t("inventory");
 
-  const selectedRow = rows.find((row) => row.key === selected);
   const filters: Array<{ value: Filter; label: string }> = [
     { value: "all", label: t("filterAll") },
     { value: "online", label: t("online") },
@@ -160,21 +163,25 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
   ];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Users className="h-5 w-5 text-emerald-400" />
-          {t("players")}
-        </CardTitle>
-        <CardDescription>{t("playersTabDesc")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <div className="flex gap-2 max-w-md">
-            <Input value={itemQuery} onChange={(e) => setItemQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && findItem()} placeholder={t("findItem")} className="h-8 text-sm" />
-            <Button type="button" size="sm" variant="outline" onClick={findItem} disabled={searchingItems || itemQuery.trim().length < 2} title={t("findItemDesc")}>
-              <Search className="h-4 w-4" />
-            </Button>
+    <section className={styles.workspace} aria-label={t("players")}>
+      <header className={styles.heading}>
+        <div className={styles.title}><Users aria-hidden="true" /><h2>{t("players")}</h2>
+          <span className={styles.total}>{counts.all}</span>
+        </div>
+        <div className={styles.tools}>
+          <Button type="button" variant="outline" size="sm" aria-expanded={tool === "items"} onClick={() => setTool(tool === "items" ? null : "items")}><PackageSearch />{t("findPlayerItem")}</Button>
+          {isRunning && <Button type="button" variant="outline" size="sm" aria-expanded={tool === "whitelist"} onClick={() => setTool(tool === "whitelist" ? null : "whitelist")}><UserPlus />{t("addToWhitelist")}</Button>}
+          <Button type="button" variant="ghost" size="icon" aria-label={t("refresh")} onClick={() => { void load(); setRevision((value) => value + 1); }} disabled={loading}><RefreshCw className={loading ? "animate-spin" : ""} /></Button>
+        </div>
+      </header>
+      {tool === "whitelist" && isRunning && <div className={styles.toolPanel}>
+        <Input autoFocus aria-label={t("playerName")} value={newPlayer} onChange={(e) => setNewPlayer(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addToWhitelist(); } }} placeholder={t("playerName")} />
+        <Button type="button" onClick={addToWhitelist} disabled={!newPlayer.trim()}>{t("addToWhitelist")}</Button>
+      </div>}
+      {tool === "items" && <div className={styles.toolPanel}>
+          <div className="flex w-full gap-2">
+            <Input autoFocus aria-label={t("findPlayerItem")} value={itemQuery} onChange={(e) => setItemQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); findItem(); } }} placeholder={t("findItem")} />
+            <Button type="button" variant="outline" onClick={findItem} disabled={searchingItems || itemQuery.trim().length < 2}>{t("search")}</Button>
           </div>
           {itemMatches && (
             <div className="border border-gray-700/50 max-h-56 overflow-auto text-sm">
@@ -184,14 +191,14 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
                 <ul className="divide-y divide-gray-800">
                   {itemMatches.map((match, index) => (
                     <li key={`${match.uuid}-${match.where}-${match.slot}-${index}`}>
-                      <button type="button" onClick={() => setSelected(match.uuid)} className="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-gray-800/60">
+                      <button type="button" onClick={() => selectPlayer(match.uuid)} className="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-gray-800/60">
                         <PlayerAvatar uuid={match.uuid} name={match.name ?? match.uuid} size={20} />
                         <span className="text-gray-100">{match.name ?? match.uuid}</span>
                         <span className="text-gray-300">
                           {match.count}× {match.itemName ? `${match.itemName} (${humanizeId(match.id)})` : humanizeId(match.id)}
                         </span>
                         <span className="text-xs text-gray-500">{whereLabel(match)}</span>
-                        {match.savedAt && <span className="ml-auto text-xs text-gray-500">{new Date(match.savedAt).toLocaleString()}</span>}
+                        {match.savedAt && <span className="ml-auto text-xs text-gray-500">{new Date(match.savedAt).toLocaleString(language)}</span>}
                       </button>
                     </li>
                   ))}
@@ -199,73 +206,66 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
               )}
             </div>
           )}
-        </div>
-
-        <div className="grid lg:grid-cols-[320px_1fr] gap-4">
-          <div className="space-y-2 min-w-0">
-            <div className="flex gap-2">
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="h-8 text-sm" />
-              <Button type="button" variant="ghost" size="sm" onClick={load} disabled={loading} title={t("refresh")}>
-                <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-1">
+        </div>}
+        <div className={styles.columns} data-detail={detailOpen}>
+          <aside className={styles.roster}>
+            <div className={styles.rosterHead}><strong>{t("playerRoster")}</strong><span><i />{counts.online} {t("online")}</span></div>
+            <label className={styles.search}><Search aria-hidden="true"/><Input aria-label={t("searchPlayers")} value={query} onChange={(e) => { setQuery(e.target.value); setSelected(null); }} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder={t("searchPlayers")} /></label>
+            <div className={styles.filters}>
               {filters.map(({ value, label }) => (
                 <button
                   key={value}
                   type="button"
-                  onClick={() => setFilter(value)}
-                  className={`px-2.5 py-1 text-sm border ${filter === value ? "border-emerald-500 text-emerald-300 bg-emerald-600/20" : "border-gray-700 text-gray-400 hover:text-gray-200"}`}
+                  onClick={() => { setFilter(value); setSelected(null); }}
+                  aria-pressed={filter === value}
                 >
-                  {label} ({counts[value]})
+                  {label} <small>{counts[value]}</small>
                 </button>
               ))}
             </div>
-            {isRunning && (
-              <div className="flex gap-2">
-                <Input value={newPlayer} onChange={(e) => setNewPlayer(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addToWhitelist()} placeholder={t("playerName")} className="h-8 text-sm" />
-                <Button type="button" size="sm" onClick={addToWhitelist} disabled={!newPlayer.trim()} title={t("addToWhitelist")}>
-                  <UserPlus className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-            <ul className="max-h-[560px] overflow-auto space-y-1">
-              {visible.length === 0 && <li className="text-gray-500 text-sm py-6 text-center">{t("noPlayersFound")}</li>}
+            <ul className={styles.list}>
+              {visible.length === 0 && <li role="status" className="text-gray-400 text-sm py-6 text-center">{t(loading ? "loading" : "noPlayersFound")}</li>}
               {visible.map((row) => (
                 <li key={row.key} className="flex items-center gap-1">
                   <button
                     type="button"
                     disabled={!row.summary}
-                    onClick={() => setSelected(row.key)}
-                    className={`flex-1 min-w-0 flex items-center gap-2 p-2 text-left border ${selected === row.key ? "border-emerald-500 bg-emerald-600/10" : "border-transparent hover:bg-gray-800/60"}`}
+                    onClick={() => selectPlayer(row.key)}
+                    aria-pressed={selectedRow?.key === row.key}
+                    className={styles.row}
                   >
                     <PlayerAvatar uuid={row.summary?.uuid} name={row.name} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
-                        {row.online && <span className="h-2 w-2 bg-emerald-400 shrink-0" />}
                         <span className="text-sm text-gray-100 truncate">{row.name}</span>
                         {row.summary?.op && <span className="text-xs text-amber-300">OP</span>}
                         {row.summary?.banned && <span className="text-xs text-red-400">{t("banned")}</span>}
                       </span>
                       <span className="block text-xs text-gray-500 truncate">
                         {row.summary
-                          ? `${row.summary.lastSeen ? new Date(row.summary.lastSeen).toLocaleDateString() : t("never")} · ${formatPlayTime(row.summary.stats.playTimeTicks)} · ${row.summary.advancements} ${t("advancements").toLowerCase()}`
+                          ? `${row.summary.lastSeen ? new Date(row.summary.lastSeen).toLocaleDateString(language) : t("never")} · ${formatPlayTime(row.summary.stats.playTimeTicks)}`
                           : t("playerNoDataYet")}
                       </span>
                     </span>
+                    <i className={styles.presence} data-online={row.online} aria-label={t(row.online ? "online" : "offline")} />
                   </button>
                   {!row.summary && <PlayerActions name={row.name} online whitelisted={false} op={false} banned={false} disabled={!isRunning} onRun={runCommand} spawnPoint={spawnPoint} />}
                 </li>
               ))}
             </ul>
-          </div>
+          </aside>
 
-          <div className="min-w-0">
+          <div className={styles.detail}>
+            <Button type="button" variant="ghost" className={styles.back} onClick={() => setDetailOpen(false)}><ArrowLeft />{t("playerRoster")}</Button>
             <PlayerProfilePanel
               serverId={serverId}
-              profile={profile}
+              key={uuid}
+              profile={profile?.uuid === uuid ? profile : null}
               loading={loadingProfile}
               online={Boolean(selectedRow?.online)}
+              inventoryAction={profile?.name && profile.uuid === selectedRow?.key && (
+                <ItemCreator key={serverId + profile.uuid} serverId={serverId} rconPort={rconPort} rconPassword={rconPassword} recipient={profile.name} players={onlineNames} version={profile.textureVersion ?? version} disabled={!rconPort} />
+              )}
               actions={
                 profile && (
                   <PlayerActions
@@ -283,7 +283,6 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
             />
           </div>
         </div>
-      </CardContent>
-    </Card>
+    </section>
   );
 };

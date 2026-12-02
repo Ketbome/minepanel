@@ -73,3 +73,5 @@ Opt-in disk and backup probes run independently every minute, with bounded Docke
 
 Lifecycle controls return after the server operation completes; notification delivery continues
 in the background. Backup freshness follows the backup sidecar startup time.
+
+Offline Java item deliveries live in `src/item-deliveries/`. Persist the dispatch claim before issuing one RCON give. Only a confirmed missing player returns a claim to pending. Server deletion drains workers and removes deliveries in its cleanup transaction.

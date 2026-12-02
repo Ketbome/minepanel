@@ -203,6 +203,9 @@ and timestamped server replies. Selecting a preset or the reuse button fills the
 for editing; **Send** (or Enter) executes it. Preset support depends on the server and
 installed mods. You can also type your own commands, with or without a leading `/`.
 
+On Java, **Create item** in Commands or a player’s current Inventory offers sword, pickaxe, axe, bow and armor templates with item-specific enchantments. On Java 1.21.5+, supported swords and axes can override base main-hand damage and attacks per second. Pick an enchantment with +, edit its level or remove it with ×. The item preview reflects each edit; expand the command to inspect it. A confirmed delivery shows the recipient, quantity and item in the panel language. Custom items use the name returned by Minecraft. Online players receive items immediately. For an offline player, choose **Deliver on login**. The Java backend checks queued recipients every 10 seconds, including when the panel is closed. Reopen the creator for that player to see their latest 30 queued deliveries. An unconfirmed delivery requires checking the player’s inventory before sending again. Saved inventory updates when Minecraft saves the player. Commands suggests online names and includes chat, action bar, stronghold, spawn point, XP query and world clock presets.
+
+- Complete command names and common Java arguments with Tab. For example, type `give Alex dia` to choose a diamond item while keeping Alex as the recipient.
 - While typing, use ↑/↓ to select a suggestion and Tab to complete it. Enter accepts
   a selected suggestion; press Enter again to send it. Escape closes suggestions.
 - With suggestions closed, ↑/↓ browse previous commands and return to your draft.
@@ -298,7 +301,7 @@ sequenceDiagram
 ## Player Management
 
 The **Players** tab (Java servers) lists everyone who has joined, with their skin avatar, and works
-while the server is stopped because it reads the world files directly.
+while the server is stopped because it reads the world files directly. On wide screens the roster and selected profile appear side by side. On narrow screens, select a player to open their profile and use **Player list** to return. **Find item** and **Add to whitelist** are in the toolbar. Open **Inventory** in a profile to create an item for that player.
 
 ![Players tab with a player's profile: health, hunger, stats and last position](/img/player-profiles.webp)
 

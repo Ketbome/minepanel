@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import styles from "./players-workspace.module.css";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +56,7 @@ function Profile({ serverId, playerKey }: { serverId: string; playerKey: string 
     ["paRecordedTime", duration(data.profile.totalSeconds)], ["paSessions", data.profile.sessionCount],
   ];
   return <Card>
-    <CardHeader><CardTitle>{data.profile.name}</CardTitle><CardDescription>{t("paIdentityNote")}</CardDescription></CardHeader>
+    <CardHeader className={styles.activityHeader}><CardTitle>{data.profile.name}</CardTitle><CardDescription>{t("paIdentityNote")}</CardDescription></CardHeader>
     <CardContent className="flex flex-col gap-6">
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {fields.map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{t(label)}</dt><dd className="mt-1 tabular-nums">{value}</dd></div>)}
@@ -95,7 +96,7 @@ export function PlayerActivityTab({ serverId }: { serverId: string }) {
   const { data, error } = useActivityData<PlayerActivity>((signal) => getPlayerActivity(serverId, page, signal), [serverId, page]);
   return <div className="flex flex-col gap-4">
     <Card>
-      <CardHeader><CardTitle>{t("paTitle")}</CardTitle><CardDescription>{t("paDescription")}</CardDescription></CardHeader>
+      <CardHeader className={styles.activityHeader}><CardTitle>{t("paTitle")}</CardTitle><CardDescription>{t("paDescription")}</CardDescription></CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">{t("paTrackingNote")}</p>
         {data?.status === "unavailable" ? <p role="status">{t("paUnavailable")}</p> : null}

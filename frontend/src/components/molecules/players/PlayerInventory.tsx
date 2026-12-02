@@ -1,4 +1,5 @@
 import { CSSProperties, FC, useState } from "react";
+import styles from "./player-inventory.module.css";
 import Image from "next/image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getPublicEnv } from "@/lib/public-env";
@@ -24,6 +25,8 @@ const ITEM_ICONS: Record<string, string> = {
   crossbow: "crossbow.webp",
   daylight_detector: "daylight-detector.webp",
   diamond: "diamond.webp",
+  diamond_axe: "diamond_axe.webp",
+  diamond_chestplate: "diamond_chestplate.webp",
   diamond_pickaxe: "diamond-pickaxe.webp",
   diamond_sword: "diamond-sword.webp",
   elytra: "elytra.webp",
@@ -98,7 +101,7 @@ const ItemTooltip: FC<{ item: PlayerItem }> = ({ item }) => {
   );
 };
 
-const Slot: FC<{ item?: PlayerItem | null; version?: string | null; emptySlot?: number }> = ({ item, version, emptySlot }) => {
+export const InventorySlot: FC<{ item?: PlayerItem | null; version?: string | null; emptySlot?: number }> = ({ item, version, emptySlot }) => {
   const [textureFailed, setTextureFailed] = useState(false);
   if (!item) {
     const sprite = emptySlot === undefined ? undefined : EMPTY_SPRITES[emptySlot];
@@ -114,7 +117,7 @@ const Slot: FC<{ item?: PlayerItem | null; version?: string | null; emptySlot?: 
       <TooltipTrigger asChild>
         <div tabIndex={0} aria-label={`${title} ×${item.count}`} className="mc-slot aspect-square w-full flex items-center justify-center overflow-hidden focus-visible:outline-2 focus-visible:outline-[var(--mc-emerald)]">
           {texture || icon ? (
-            <span className={`relative size-7 flex items-center justify-center ${item.enchantments ? "mc-glint" : ""}`} style={texture ? ({ "--glint-mask": `url("${texture}")` } as CSSProperties) : undefined}>
+            <span className={`relative size-7 max-w-full max-h-full flex items-center justify-center ${item.enchantments ? "mc-glint" : ""}`} style={texture ? ({ "--glint-mask": `url("${texture}")` } as CSSProperties) : undefined}>
               {texture ? (
                 // eslint-disable-next-line @next/next/no-img-element -- runtime backend URL; pixel art must not be resampled
                 <img src={texture} alt="" ref={(img) => { if (img?.complete && img.naturalWidth === 0) setTextureFailed(true); }} onError={() => setTextureFailed(true)} className="size-full pixelated" />
@@ -146,7 +149,7 @@ const Grid: FC<{ items: PlayerItem[]; slots: number[]; version?: string | null }
   return (
     <div className="grid grid-cols-9 gap-1">
       {slots.map((slot) => (
-        <Slot key={`${slot}-${bySlot.get(slot)?.id}`} item={bySlot.get(slot)} version={version} />
+        <InventorySlot key={`${slot}-${bySlot.get(slot)?.id}`} item={bySlot.get(slot)} version={version} />
       ))}
     </div>
   );
@@ -159,28 +162,31 @@ export const PlayerInventory: FC<{ profile: PlayerInventoryData; textureVersion?
   const armor = new Map(profile.armor.map((item) => [item.slot, item]));
 
   return (
-    <div className="space-y-4">
-      <div className="flex gap-4">
-        <div className="w-12 space-y-1">
-          <p className="text-xs text-gray-400 mb-1">{t("armor")}</p>
-          {ARMOR_SLOTS.map((slot) => (
-            <Slot key={`${slot}-${armor.get(slot)?.id}`} item={armor.get(slot)} version={textureVersion} emptySlot={slot} />
-          ))}
-          <p className="text-xs text-gray-400 pt-2">{t("offhand")}</p>
-          <Slot key={profile.offhand?.id} item={profile.offhand} version={textureVersion} emptySlot={-106} />
+    <div className={styles.inventory}>
+      <div className={styles.layout}>
+        <div className={styles.equipment}>
+          <div>
+            <p className={styles.label}>{t("armor")}</p>
+            <div className={styles.armor}>
+              {ARMOR_SLOTS.map((slot) => (
+                <InventorySlot key={`${slot}-${armor.get(slot)?.id}`} item={armor.get(slot)} version={textureVersion} emptySlot={slot} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className={styles.label}>{t("offhand")}</p>
+            <div className={styles.offhand}>
+              <InventorySlot key={profile.offhand?.id} item={profile.offhand} version={textureVersion} emptySlot={-106} />
+            </div>
+          </div>
         </div>
-        <div className="flex-1 space-y-2 max-w-md">
-          <p className="text-xs text-gray-400">{t("inventory")}</p>
+        <div className={styles.storage}>
+          <p className={styles.label}>{t("inventory")}</p>
           <Grid items={profile.inventory} slots={range(9, 35)} version={textureVersion} />
           <Grid items={profile.inventory} slots={range(0, 8)} version={textureVersion} />
+          <p className={styles.label}><Image src="/images/ender_chest.webp" alt="" width={14} height={14} className="pixelated" />{t("enderChest")}</p>
+          <Grid items={profile.enderChest} slots={range(0, 26)} version={textureVersion} />
         </div>
-      </div>
-      <div className="space-y-2 max-w-md">
-        <p className="text-xs text-gray-400 flex items-center gap-2">
-          <Image src="/images/ender_chest.webp" alt="" width={14} height={14} className="pixelated" />
-          {t("enderChest")}
-        </p>
-        <Grid items={profile.enderChest} slots={range(0, 26)} version={textureVersion} />
       </div>
     </div>
   );

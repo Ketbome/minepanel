@@ -25,7 +25,7 @@ export const PlayerActions: FC<PlayerActionsProps> = ({ name, online, whiteliste
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" disabled={disabled} className="h-7 w-7 text-gray-400 hover:text-white" title={disabled ? t("startServerToExecute") : undefined}>
+        <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label={`${t("playerManagement")} · ${name}`} className="h-9 w-9 text-gray-300 hover:text-white" title={disabled ? t("startServerToExecute") : undefined}>
           <MoreVertical className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
