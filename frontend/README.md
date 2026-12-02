@@ -85,4 +85,4 @@ Selecting a preset or reusing a history entry fills the input; sending is explic
 and discards late replies after changing servers. History survives the Commands/World
 switch within the tab, but clears when leaving the tab, refreshing or changing servers.
 
-Use **Backups** on a running Java server to create a backup. Stop it to edit the interval or UTC cron schedule, or to restore a selected restic snapshot. The restore confirmation shows the server, snapshot ID and date.
+Use **Backups** on a running Java server to create a backup. Stop it to choose an interval, daily UTC time, weekdays or custom cron schedule, or to restore a selected restic snapshot. The restore confirmation shows the server, snapshot ID and date.

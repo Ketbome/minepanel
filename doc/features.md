@@ -461,7 +461,7 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Choose **Back up now** on a running Java server. For scheduled backups, leave the cron field empty to use the existing interval, or enter a numeric five-field UTC schedule such as `0 4 * * 1-5` for weekdays at 04:00. Cron overrides the interval, initial delay, startup backup and no-player pause. Archives land
+Choose **Back up now** on a running Java server. Under **Backup schedule**, choose a fixed interval, a daily UTC time, selected weekdays or a custom five-field cron expression. Calendar schedules show the next matching time in your browser’s timezone. The backup sidecar runs while the server is up. Cron overrides the interval, initial delay, startup backup and no-player pause. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
 it is the default `servers/<id>/backups`.
 

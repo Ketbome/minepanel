@@ -1,4 +1,4 @@
-import { FormEvent, FC, useEffect, useState } from "react";
+import { FormEvent, FC, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ServerConfig } from "@/lib/types/types";
@@ -187,7 +187,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     ...(showBackupsTab
       ? [
           { value: "set-backups", label: t("backups"), icon: Archive, target: "backups", group: t("backups"), field: "enableBackup", keywords: "backup copia respaldo snapshot" },
-          { value: "set-backup-interval", label: t("backupInterval"), icon: Archive, target: "backups", group: t("backups"), field: "backupInterval", keywords: "intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
+          { value: "set-backup-interval", label: t("backupScheduleTitle"), icon: Archive, target: "backups", group: t("backups"), field: "backupSchedule", keywords: "intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
           { value: "set-backup-method", label: t("backupMethod"), icon: Archive, target: "backups", group: t("backups"), field: "backupMethod", keywords: "metodo method restic rclone rsync tar s3 repositorio repository" },
         ]
       : []),
@@ -209,6 +209,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   // server always renders "type", so reading window here would hydrate a
   // different subtree and crash React.
   const [activeTab, setActiveTab] = useState("type");
+  const backupForm = useRef<HTMLFormElement>(null);
   const [hashApplied, setHashApplied] = useState(false);
   const [savedConfig, setSavedConfig] = useState<ServerConfig | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -297,13 +298,11 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     e.preventDefault();
     // Only config tabs save through this form; buttons without a type in the other tabs submit it too.
     if (isServerRunning || tabsMeta.find((tab) => tab.value === activeTab)?.group !== "config") return;
-    const success = await saveConfig();
-    if (success) {
-      setSavedConfig(config);
-    }
+    await handleSaveConfig();
   };
 
   const handleSaveConfig = async () => {
+    if (activeTab === "backups" && !backupForm.current?.reportValidity()) return false;
     const success = await saveConfig();
     if (success) {
       setSavedConfig(config);
@@ -358,7 +357,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form ref={backupForm} onSubmit={handleSubmit}>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="mc-panel min-w-0 p-2 sm:p-4 text-gray-200 min-h-[400px]">
               <TabsContent value="type" className="space-y-4 mt-0">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Archive, History } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -12,10 +13,11 @@ import { getCurrentUser } from '@/services/users/users.service';
 interface BackupActionsProps {
   serverId: string;
   running: boolean;
+  enabled: boolean;
   restic: boolean;
 }
 
-export function BackupActions({ serverId, running, restic }: BackupActionsProps) {
+export function BackupActions({ serverId, running, enabled, restic }: BackupActionsProps) {
   const { t } = useLanguage();
   const [canRestore, setCanRestore] = useState(false);
   const [snapshots, setSnapshots] = useState<ResticSnapshot[] | null>(null);
@@ -32,7 +34,7 @@ export function BackupActions({ serverId, running, restic }: BackupActionsProps)
   }, []);
 
   async function perform(action: 'list' | 'backup' | 'restore', snapshot?: ResticSnapshot) {
-    if (pending.current || (action === 'restore' && (!snapshot || running))) return;
+    if (!enabled || pending.current || (action === 'restore' && (!snapshot || running))) return;
     pending.current = true;
     setBusy(true);
     setMessage('');
@@ -56,11 +58,17 @@ export function BackupActions({ serverId, running, restic }: BackupActionsProps)
     }
   }
 
-  return <section className="space-y-3">
+  return <section className="space-y-2">
     <div className="flex flex-wrap items-center gap-2">
-      {running && <Button variant="minepanel" type="button" disabled={busy} onClick={() => perform('backup')}>{t('backupNow')}</Button>}
-      {restic && <Button type="button" variant="outline" disabled={busy} onClick={() => perform('list')}>{t('refreshSnapshots')}</Button>}
+      <Button variant="minepanel" type="button" disabled={busy || !enabled || !running}
+        aria-describedby={!enabled || !running ? 'backup-run-hint' : undefined} onClick={() => perform('backup')}>
+        <Archive aria-hidden="true" />{t('backupNow')}
+      </Button>
+      {restic && <Button type="button" variant="outline" disabled={busy} onClick={() => perform('list')}><History aria-hidden="true" />{t('refreshSnapshots')}</Button>}
     </div>
+    {(!enabled || !running) && <p id="backup-run-hint" className="text-sm text-gray-400">
+      {t(enabled ? 'backupStartHint' : 'backupEnableHint')}
+    </p>}
     {snapshots && restic && <div>
       <h3 className="font-medium">{t('backupSnapshots')}</h3>
       {snapshots.length === 0 && <p>{t('noSnapshotsYet')}</p>}

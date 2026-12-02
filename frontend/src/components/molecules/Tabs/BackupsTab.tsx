@@ -1,4 +1,5 @@
 import { FC } from 'react';
+import { BackupSchedule } from './backup-schedule';
 import { BackupActions } from './backup-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -60,9 +61,9 @@ export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, upd
       </CardHeader>
 
       <CardContent className="min-w-0 space-y-6 px-3 sm:px-6">
-        {config.enableBackup && <BackupActions serverId={serverId} running={running} restic={config.backupMethod === 'restic'} />}
-        {(!running || !config.enableBackup) && <div className="space-y-4 p-5 rounded-md bg-gray-800/70 border border-gray-700/50">
-          <div className="flex items-center justify-between">
+        <BackupActions serverId={serverId} running={running} enabled={Boolean(config.enableBackup)} restic={config.enableBackup && config.backupMethod === 'restic'} />
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3 border-t border-gray-700 py-3">
             <Label htmlFor="enableBackup" className="text-emerald-400 font-minecraft text-md">
               {t('enableBackup')}
             </Label>
@@ -75,8 +76,11 @@ export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, upd
             />
           </div>
 
-          {config.enableBackup && (
-            <div className="space-y-5 pt-2">
+          {config.enableBackup && <BackupSchedule config={config} running={running} updateConfig={updateConfig} />}
+
+          {config.enableBackup && !running && (
+            <div className="space-y-5 rounded-md border border-gray-700/70 bg-gray-900/50 p-3 sm:p-5">
+              <h3 className="font-semibold">{t('backupConfig')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -251,89 +255,6 @@ export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, upd
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="backupCron">{t('tasksCron')} (UTC)</Label>
-                <Input id="backupCron" value={config.backupCron ?? ''} placeholder="0 4 * * *"
-                  aria-describedby="backup-cron-help" onChange={(e) => updateConfig('backupCron', e.target.value)} />
-                <p id="backup-cron-help" className="text-xs text-gray-400">{t('backupCronHelp')}</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor="backupInterval"
-                      className="text-gray-200 font-minecraft text-sm flex items-center gap-2"
-                    >
-                      <Image src="/images/clock.webp" alt="Intervalo" width={16} height={16} />
-                      {t('backupInterval')}
-                    </Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
-                          >
-                            <HelpCircle className="h-4 w-4 text-gray-400" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                          <p>{t('backupIntervalDesc')}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <Input
-                    id="backupInterval"
-                    disabled={Boolean(config.backupCron)}
-                    value={config.backupInterval || '24h'}
-                    onChange={(e) => updateConfig('backupInterval', e.target.value)}
-                    placeholder="24h"
-                    className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor="backupInitialDelay"
-                      className="text-gray-200 font-minecraft text-sm flex items-center gap-2"
-                    >
-                      <Image src="/images/compass.webp" alt="Retardo" width={16} height={16} />
-                      {t('backupInitialDelay')}
-                    </Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
-                          >
-                            <HelpCircle className="h-4 w-4 text-gray-400" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                          <p>{t('backupInitialDelayDesc')}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <Input
-                    id="backupInitialDelay"
-                    disabled={Boolean(config.backupCron)}
-                    value={config.backupInitialDelay || '2m'}
-                    onChange={(e) => updateConfig('backupInitialDelay', e.target.value)}
-                    placeholder="2m"
-                    className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
-                  />
-                </div>
-              </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -485,6 +406,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, upd
               </div>
 
               <div className="flex flex-col space-y-4">
+                {!config.backupCron && <>
                 <div className="flex items-center gap-3">
                   <Switch
                     id="backupOnStartup"
@@ -585,6 +507,8 @@ export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, upd
                     />
                   </div>
                 )}
+
+                </>}
 
                 <div className="flex items-center gap-3">
                   <Switch
@@ -701,7 +625,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, upd
               )}
             </div>
           )}
-        </div>}
+        </div>
       </CardContent>
     </Card>
   );

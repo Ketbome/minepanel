@@ -565,7 +565,7 @@ When the server runs behind the proxy, Minepanel sets `RCON_HOST` to the server 
 
 ### Manual Backup
 
-Open **Backups** on a running Java server and select **Back up now**. The sidecar uses the configured method and retention. While stopped, configure a fixed interval or a numeric five-field UTC cron schedule.
+Open **Backups** on a running Java server and select **Back up now**. The sidecar uses the configured method and retention. While stopped, configure a fixed interval, daily time, selected weekdays or custom five-field cron schedule. Calendar schedules use UTC and include a preview in your local timezone.
 
 ### Restore from Backup
 
