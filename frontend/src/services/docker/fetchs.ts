@@ -88,7 +88,8 @@ export const getServerLogs = async (
   serverId: string,
   limit: number = 100,
   since?: string,
-  stream?: boolean
+  stream?: boolean,
+  signal?: AbortSignal,
 ): Promise<{
   logs: string;
   hasErrors: boolean;
@@ -111,7 +112,7 @@ export const getServerLogs = async (
   }
 
   const response = await api.get(`/servers/${serverId}/logs`, {
-    params,
+    params, signal,
   });
 
   const data = response.data;
@@ -259,8 +260,8 @@ export const getAllServersRuntimeStats = async (): Promise<Record<string, Server
 
 export const executeServerCommand = async (
   serverId: string,
-  body: { command: string; rconPort: string; rconPassword?: string },
-): Promise<{ success: boolean; output: string }> => {
+  body: { command: string; rconPort?: string; rconPassword?: string },
+): Promise<{ success: boolean; output: string; delivery?: "sent" }> => {
   const response = await api.post(`/servers/${serverId}/command`, body);
   return response.data;
 };

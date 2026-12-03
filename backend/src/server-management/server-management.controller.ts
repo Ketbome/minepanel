@@ -1050,7 +1050,8 @@ export class ServerManagementController {
     const user = await this.getCurrentUser(req);
     this.accessControlService.assertUseConsole(user, id);
     const result = await this.managementService.executeCommand(id, body.command, body.rconPort, body.rconPassword);
-    await this.recordServerAudit(user, 'execute_server_command', id, `Executed command on ${id}: ${body.command}`, 'success', { command: body.command });
+    const summary = result.success ? `Sent command to ${id}: ${body.command}` : `Command failed on ${id}: ${body.command}`;
+    await this.recordServerAudit(user, 'execute_server_command', id, summary, result.success ? 'success' : 'error', { command: body.command });
     return result;
   }
 

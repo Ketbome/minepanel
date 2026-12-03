@@ -12,6 +12,9 @@ import { advancedTabIsInUse, jvmOptionsInUse } from "@/lib/server-config/advance
 import { ConfigModeToggle } from "../molecules/ConfigModeToggle";
 import { resolveSpawnPoint } from "../molecules/players/player-format";
 
+import { getCurrentUser, type User } from "@/services/users/users.service";
+
+const BedrockCommandsTab = dynamic(() => import("../molecules/Tabs/BedrockCommandsTab").then(mod => mod.BedrockCommandsTab));
 const LogsTab = dynamic(() => import("../molecules/Tabs/LogsTab").then(mod => mod.LogsTab));
 const CommandsTab = dynamic(() => import("../molecules/Tabs/CommandsTab").then(mod => mod.CommandsTab));
 const PlayersTab = dynamic(() => import("../molecules/Tabs/PlayersTab").then(mod => mod.PlayersTab));
@@ -70,11 +73,22 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const isJava = config.edition !== "BEDROCK";
   const isBedrock = config.edition === "BEDROCK";
 
+  const [viewer, setViewer] = useState<User | null | undefined>(undefined);
+  useEffect(() => {
+    let mounted = true;
+    getCurrentUser().then(
+      (user) => { if (mounted) setViewer(user); },
+      () => { if (mounted) setViewer(null); },
+    );
+    return () => { mounted = false; };
+  }, [serverId]);
+  const canViewLogs = viewer?.role === "ADMIN" || !!viewer?.access.permissions.viewLogs;
+  const canUseConsole = viewer?.role === "ADMIN" || !!viewer?.access.permissions.useConsole;
+
   // Java-only tabs
   const showModsTab = isJava && (config.serverType === "FORGE" || config.serverType === "NEOFORGE" || config.serverType === "FABRIC" || config.serverType === "AUTO_CURSEFORGE" || config.serverType === "CURSEFORGE" || config.serverType === 'MODRINTH' || config.serverType === 'GTNH' || config.serverType === 'FTBA');
   const showPluginsTab = isJava && (config.serverType === "SPIGOT" || config.serverType === "PAPER" || config.serverType === "BUKKIT" || config.serverType === "PUFFERFISH" || config.serverType === "PURPUR" || config.serverType === "LEAF" || config.serverType === "FOLIA");
   const showResourcesTab = isJava; // JVM settings only apply to Java
-  const showCommandsTab = isJava; // RCON only works with Java
   const showBackupsTab = isJava; // mc-backup drives the world save over RCON
   const showWorldsTab = isJava; // world switching is Java-only server side
   const showActivityTab = isJava; // tails the Java log file; Bedrock has no latest.log
@@ -99,8 +113,8 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: isServerRunning, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
     { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: isServerRunning },
     { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: isServerRunning, advanced: true },
-    { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: true, disabled: false, keywords: "logs registros consola console errores errors crash" },
-    { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: showCommandsTab, disabled: !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
+    { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: canViewLogs, disabled: false, keywords: "logs registros consola console errores errors crash" },
+    { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: canUseConsole, disabled: isJava && !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
     { value: "players", label: t("players"), icon: Users, group: "operation", show: true, disabled: false, keywords: "jugadores players stats estadisticas inventario inventory logros advancements sesiones sessions online kick ban" },
     { value: "files", label: t("files"), icon: FolderOpen, group: "operation", show: true, disabled: false, keywords: "archivos files carpetas folders editar edit subir upload descargar download properties" },
     { value: "metrics", label: t("metrics"), icon: Activity, group: "monitoring", show: true, disabled: false, keywords: "metricas metrics tps mspt cpu ram memoria memory spark rendimiento performance lag" },
@@ -196,7 +210,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "set-volumes", label: t("dockerVolumes"), icon: Code, target: "advanced", group: t("advanced"), field: "dockerVolumes", keywords: "volumes volumenes mounts montajes bind carpetas folders" },
     { value: "set-compose", label: t("composeSnippets"), icon: Code, target: "advanced", group: t("advanced"), field: "composeSnippets", keywords: "compose snippets fragmentos yaml docker override" },
     { value: "set-logs", label: t("enableRollingLogs"), icon: Code, target: "advanced", group: t("advanced"), field: "enableRollingLogs", keywords: "logs rotativos rolling rotacion rotation timestamp" },
-    ...(showCommandsTab
+    ...(isJava && canUseConsole
       ? [{ value: "set-gamerules", label: t("allGamerules"), icon: Terminal, target: "commands", group: t("commands"), field: "gamerules", keywords: "gamerule gamerules reglas rules keep inventory daylight ciclo cycle" }]
       : []),
   ];
@@ -314,7 +328,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const applicableSignature = applicableTabs.map((tab) => tab.value).join(",");
   const visibleSignature = visibleTabs.map((tab) => tab.value).join(",");
   useEffect(() => {
-    if (!activeTab) return;
+    if (!activeTab || (viewer === undefined && (activeTab === "commands" || activeTab === "logs"))) return;
 
     if (!applicableSignature.split(",").includes(activeTab)) {
       setActiveTab("type");
@@ -327,16 +341,16 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     if (!visibleSignature.split(",").includes(activeTab)) {
       setConfigMode("advanced");
     }
-  }, [applicableSignature, visibleSignature, activeTab, setConfigMode]);
+  }, [applicableSignature, visibleSignature, activeTab, setConfigMode, viewer]);
 
   useEffect(() => {
-    if (isServerRunning) {
+    if (isServerRunning && viewer !== undefined) {
       const disabledTabs = ["type", "game", "worlds", "access", "network", "resources", "lifecycle", "addons", "mods", "plugins", "backups", "advanced"];
       if (disabledTabs.includes(activeTab)) {
-        setActiveTab("logs");
+        setActiveTab(canViewLogs ? "logs" : canUseConsole ? "commands" : "players");
       }
     }
-  }, [isServerRunning, activeTab]);
+  }, [isServerRunning, activeTab, viewer, canViewLogs, canUseConsole]);
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
@@ -427,13 +441,17 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
                 <AdvancedTab config={config} updateConfig={updateConfig} />
               </TabsContent>
 
-              <TabsContent value="logs" className="space-y-4 mt-0">
-                <LogsTab serverId={serverId} rconPort={config.rconPort} rconPassword={config.rconPassword} serverStatus={serverStatus} />
-              </TabsContent>
+              {canViewLogs && (
+                <TabsContent value="logs" className="space-y-4 mt-0">
+                  <LogsTab key={serverId} serverId={serverId} rconPort={config.rconPort} rconPassword={config.rconPassword} serverStatus={serverStatus} bedrock={isBedrock} canUseConsole={canUseConsole} />
+                </TabsContent>
+              )}
 
-              {showCommandsTab && (
+              {canUseConsole && (
                 <TabsContent value="commands" className="space-y-4 mt-0">
-                  <CommandsTab serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} config={config} updateConfig={updateConfig} />
+                  {isBedrock
+                    ? <BedrockCommandsTab key={serverId} serverId={serverId} running={serverStatus === "running"} canViewLogs={canViewLogs} />
+                    : <CommandsTab serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} config={config} updateConfig={updateConfig} />}
                 </TabsContent>
               )}
 

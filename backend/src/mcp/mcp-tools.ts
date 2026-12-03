@@ -25,7 +25,8 @@ const get = (api: PanelApi, path: string, query?: Record<string, unknown>) => ap
 
 // RCON-backed routes take the port and password the panel stores in the server config.
 const withRcon = async (api: PanelApi, id: string) => {
-  const config = (await get(api, `/servers/${enc(id)}`)) as { rconPort?: string; rconPassword?: string } | null;
+  const config = (await get(api, `/servers/${enc(id)}`)) as { edition?: string; rconPort?: string; rconPassword?: string } | null;
+  if (config?.edition === 'BEDROCK') return {};
   return { rconPort: String(config?.rconPort ?? ''), rconPassword: config?.rconPassword || undefined };
 };
 
@@ -93,7 +94,7 @@ export const MCP_TOOLS: McpTool[] = [
   lifecycle('restart_server', 'restart', 'Restart a server; players are disconnected.', true),
   {
     name: 'send_command',
-    description: 'Run a console command on a Java server through RCON (e.g. "list", "say hi", "whitelist add Steve") and return the reply.' + UNTRUSTED,
+    description: 'Send a console command such as "list". Java returns its RCON reply. Bedrock confirms delivery and writes game output to the shared server log.' + UNTRUSTED,
     input: z.object({ serverId, command: z.string().min(1).max(1024) }),
     getOnly: false,
     destructive: true,

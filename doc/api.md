@@ -216,6 +216,7 @@ Typical examples:
 Log endpoints need the **view logs** permission. `since`/`timestamp` accept an ISO 8601
 timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything else is `400`.
 
+- `POST /servers/:id/command` requires console permission. For Bedrock send `{ "command": "list" }`. A successful dispatch returns `{ success: true, delivery: "sent", output }`. The game writes to its shared log. Java uses `{ command, rconPort, rconPassword? }` and returns the RCON reply in `output`.
 - `GET /servers/:id/gamerules` — `{ supported, complete, rules: [{ name, value }] }`, read over
   RCON; needs the **console** permission. Bedrock answers `supported: false`. `complete: false`
   means the list is the vanilla one and modded rules may be missing (1.21.11+ no longer lists

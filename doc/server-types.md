@@ -137,11 +137,11 @@ Player XUIDs are logged when they join the server. You can also use online XUID 
 Bedrock doesn't support RCON. Commands are executed via `send-command`:
 
 ```bash
-docker exec CONTAINER_NAME send-command gamerule dofiretick false
+docker exec CONTAINER_NAME entrypoint-demoter --match /data send-command "gamerule dofiretick false"
 ```
 
 ::: warning Command Output
-Command output appears in server logs, not as a direct response. Check the Logs tab after executing commands.
+Open **Commands** to send a command and see its delivery status. With log permission, you can follow output in the same tab or in **Logs**.
 :::
 
 ---

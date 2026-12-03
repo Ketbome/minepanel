@@ -188,7 +188,7 @@ References: [itzg commands](https://docker-minecraft-server.readthedocs.io/en/la
 | -------------- | --------------------------------------------------------- |
 | Basic controls | Start, Stop, Restart, Delete                              |
 | Force stop     | Stops now instead of waiting for the shutdown announcement (`STOP_SERVER_ANNOUNCE_DELAY`, 60s by default). Sends `stop` over RCON so the world is still saved, and kills the container after 10s if it does not exit |
-| Console        | Commands tab over RCON (Java). Bedrock has no Commands tab yet; its commands go through `send-command` |
+| Console        | Java RCON and Bedrock `send-command`, with edition-specific presets and session history |
 | Quick actions  | Save world, toggle whitelist, set time/weather, broadcast |
 | Scheduled tasks | Auto restarts and scheduled console commands, per server in the Tasks tab. Schedule by fixed interval or standard 5-field cron expression (e.g. `0 4 * * *` = daily at 04:00, backend timezone). Rotating announcements: see below |
 
@@ -209,8 +209,12 @@ installed mods. You can also type your own commands, with or without a leading `
 - The console keeps the last 50 command/reply pairs, including failures and empty replies.
   **Clear history** clears the display. History is only in memory: leaving the tab,
   changing servers or refreshing clears it. Switching between Commands and World keeps it.
-- A running server and an RCON port are required. While a command is pending, another
-  cannot be submitted. Bedrock command execution remains in the Logs tab.
+- Java commands require a running server and an RCON port.
+
+On Bedrock, open **Commands** on a running server and send `list` to see who is online.
+The history records delivery to the server console. With **View logs**, recent server
+output appears in the same tab, including chat, other commands and game messages.
+Only the **Use console** permission is needed to send commands. Bedrock needs no RCON settings.
 
 ### Event commands
 
@@ -736,8 +740,6 @@ The Files tab opens `server.properties` as searchable settings grouped by catego
 
 ## Coming Soon
 
-- API tokens and an MCP server for automations and AI agents (in development)
-- Bedrock console commands in the Commands tab
 - One-click backup and restore from a backup snapshot
 - More flexible backup scheduling (beyond the current interval)
 

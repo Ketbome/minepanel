@@ -72,6 +72,16 @@ describe('McpService', () => {
     expect(request).toHaveBeenCalledWith({ method: 'POST', path: '/servers/lobby/start' });
   });
 
+  it('sends a Bedrock command without Java RCON credentials', async () => {
+    const client = await connect();
+    request.mockResolvedValueOnce({ edition: 'BEDROCK' }).mockResolvedValueOnce({ success: true, delivery: 'sent', output: 'Command sent' });
+
+    const result = await client.callTool({ name: 'send_command', arguments: { serverId: 'bedrock', command: 'list' } });
+
+    expect(request).toHaveBeenLastCalledWith({ method: 'POST', path: '/servers/bedrock/command', body: { command: 'list' } });
+    expect(JSON.parse(textOf(result))).toMatchObject({ success: true, delivery: 'sent' });
+  });
+
   it('reports API errors as tool errors', async () => {
     request.mockRejectedValue(new PanelApiError(403, '403: You do not have access to this server'));
     const result = await (await connect()).callTool({ name: 'get_server', arguments: { serverId: 'b' } });

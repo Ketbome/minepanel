@@ -206,7 +206,7 @@ export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
     if (messages.length === 0) {
       return { outcome: 'skipped', text: 'No messages configured' };
     }
-    // Bedrock has no working command path yet; "sent" there would silently skip messages.
+    // Scheduled announcements currently use the Java command task contract.
     const config = await this.dockerComposeService.getServerConfig(task.serverId);
     if (config?.edition === 'BEDROCK') {
       return { outcome: 'skipped', text: 'Announcement skipped: announcements are only supported on Java servers' };

@@ -461,7 +461,7 @@ down alert. Stops requested from the panel never trigger it.
 | | Java | Bedrock |
 | --- | --- | --- |
 | Transport | RCON | `send-command` inside the container |
-| Response in the console | Yes | No: read the **Logs** tab |
+| Response in the console | Direct RCON reply | Delivery status in history and shared output in **Commands** with log access |
 
 ### Java Edition (RCON)
 
@@ -487,12 +487,12 @@ Bedrock servers use the `send-command` script. Command output appears in server 
 
 ```bash
 # Manual execution
-docker exec CONTAINER_NAME send-command gamerule dofiretick false
-docker exec CONTAINER_NAME send-command say Hello World
+docker exec CONTAINER_NAME entrypoint-demoter --match /data send-command "gamerule dofiretick false"
+docker exec CONTAINER_NAME entrypoint-demoter --match /data send-command "say Hello World"
 ```
 
 ::: warning Bedrock Command Output
-Unlike RCON, Bedrock commands don't return output directly. Check the Logs tab to see command results.
+A delivery acknowledgement means the helper wrote to the server console. Check recent output in **Commands** or **Logs** for the game’s response. Both views require **View logs** to read shared output.
 :::
 
 ### Common Commands
