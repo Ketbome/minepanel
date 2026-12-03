@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
+import { useCanChangeVersion } from './useCanChangeVersion';
 import { ServerConfig } from '../types/types';
 import {
   apiClearServerData,
@@ -158,8 +159,6 @@ function normalizeAutoStopRestartPolicy(config: ServerConfig): ServerConfig {
 
 const MODPACK_TYPES = ['AUTO_CURSEFORGE', 'CURSEFORGE', 'FTBA', 'MODRINTH', 'GTNH'];
 
-// The Server Type tab swaps an unpinned Java image ('latest' or empty) for the one suggested by the
-// version as soon as it mounts. Doing it on load keeps that swap from showing as an unsaved change.
 function normalizeAutoDockerImage(config: ServerConfig): ServerConfig {
   if (config.edition === 'BEDROCK' || MODPACK_TYPES.includes(config.serverType)) {
     return config;
@@ -176,12 +175,12 @@ function normalizeAutoDockerImage(config: ServerConfig): ServerConfig {
 
 function formConfig(serverId: string, stored: ServerConfig): ServerConfig {
   const defaultVersion = stored.edition === 'BEDROCK' ? 'LATEST' : stored.serverType === 'GTNH' ? '1.7.10' : 'latest';
-  return normalizeAutoDockerImage(normalizeAutoStopRestartPolicy({
+  return normalizeAutoStopRestartPolicy({
     ...defaultConfig,
     ...stored,
     port: stored.port || (serverId === 'daily' ? '25565' : '25566'),
     minecraftVersion: stored.minecraftVersion || defaultVersion,
-  }));
+  });
 }
 
 // These fields are read-only in the settings form or persist via separate endpoints.
@@ -203,6 +202,12 @@ export function useServerConfig(serverId: string) {
   const { t } = useLanguage();
   const [config, setConfig] = useState<ServerConfig>(defaultConfig);
   const [savedConfig, setSavedConfig] = useState<ServerConfig | null>(null);
+  const canChangeVersion = useCanChangeVersion();
+  // Derive the initial image in the draft only. The baseline must reflect what Docker will use.
+  useEffect(() => {
+    if (!savedConfig || !canChangeVersion) return;
+    setConfig((draft) => draft.dockerImage === savedConfig.dockerImage ? normalizeAutoDockerImage(draft) : draft);
+  }, [savedConfig, canChangeVersion]);
   const pendingSave = useRef(false);
   const changes = useMemo(() => savedConfig ? changedFields(savedConfig, config, separatelyManaged) : {}, [savedConfig, config]);
   const [loading, setLoading] = useState(true);

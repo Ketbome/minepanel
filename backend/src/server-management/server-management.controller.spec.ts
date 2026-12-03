@@ -61,6 +61,7 @@ describe('ServerManagementController', () => {
     };
 
     const mockDockerComposeService = {
+      hasRestorableDataMount: jest.fn().mockReturnValue(true),
       createServer: jest.fn(),
       getServerConfig: jest.fn(),
       updateServerConfig: jest.fn(),
@@ -1282,6 +1283,14 @@ describe('ServerManagementController', () => {
         dockerComposeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, edition: 'JAVA', enableBackup: true, backupMethod: 'restic', ...overrides } as any);
         await expect(controller.restoreBackup(req, 'srv', 'snapshot')).rejects.toThrow(BadRequestException);
       }
+      expect(serverService.restoreBackup).not.toHaveBeenCalled();
+    });
+
+    it('rejects unsupported data mounts before starting a restore', async () => {
+      accessControlService.isAdmin.mockReturnValue(true);
+      dockerComposeService.getServerConfig.mockResolvedValue({ serverExists: true, enableBackup: true, backupMethod: 'restic' } as any);
+      dockerComposeService.hasRestorableDataMount.mockReturnValue(false);
+      await expect(controller.restoreBackup(req, 'srv', 'snapshot')).rejects.toThrow(/mounted at \/data/);
       expect(serverService.restoreBackup).not.toHaveBeenCalled();
     });
 

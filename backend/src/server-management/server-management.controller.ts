@@ -1012,6 +1012,9 @@ export class ServerManagementController {
     if (config.edition === 'BEDROCK' || !config.enableBackup || config.backupMethod !== 'restic') {
       throw new BadRequestException('Restore requires a Java server with restic backups enabled');
     }
+    if (!this.dockerComposeService.hasRestorableDataMount(config)) {
+      throw new BadRequestException('Panel restore requires the server’s mc-data directory to be mounted at /data');
+    }
     const result = await this.managementService.restoreBackup(id, snapshotId);
     await this.recordServerAudit(user, 'restore_backup', id, `Restored snapshot ${snapshotId} for ${id}`, 'success', result);
     return result;

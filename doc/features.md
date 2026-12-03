@@ -496,6 +496,8 @@ access keys scoped to it.
 
 #### Restore a snapshot
 
+Panel restore requires the game container to mount the server’s `mc-data` directory at `/data`. For a custom data volume, restore manually to its actual location.
+
 1. Stop the Java server from Minepanel. Open **Backups** and choose **Refresh snapshots**.
 2. As an administrator, choose **Restore** next to the snapshot you want. Confirm the snapshot ID. The restore uses the saved repository settings.
 3. Wait for verification to finish. The panel replaces `mc-data` with the files included in the snapshot and shows the directory holding the previous data (`mc-data.before-*` inside the server directory). Files excluded from the backup are available in that previous directory. Ensure there is space for both copies.
