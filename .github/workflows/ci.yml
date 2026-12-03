@@ -105,6 +105,8 @@ jobs:
       - run: pnpm --filter ./frontend lint
       - run: pnpm --filter ./frontend exec tsc --noEmit
       - run: pnpm --filter ./frontend build
+      - run: pnpm --filter ./frontend exec playwright install --with-deps --only-shell chromium
+      - run: pnpm --filter ./frontend test:browser
 
   ci-status:
     if: always()

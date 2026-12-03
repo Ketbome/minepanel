@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { ServerConfig } from '../types/types';
 import {
@@ -174,47 +174,63 @@ function normalizeAutoDockerImage(config: ServerConfig): ServerConfig {
   };
 }
 
+function formConfig(serverId: string, stored: ServerConfig): ServerConfig {
+  const defaultVersion = stored.edition === 'BEDROCK' ? 'LATEST' : stored.serverType === 'GTNH' ? '1.7.10' : 'latest';
+  return normalizeAutoDockerImage(normalizeAutoStopRestartPolicy({
+    ...defaultConfig,
+    ...stored,
+    port: stored.port || (serverId === 'daily' ? '25565' : '25566'),
+    minecraftVersion: stored.minecraftVersion || defaultVersion,
+  }));
+}
+
+// These fields are read-only in the settings form or persist via separate endpoints.
+const separatelyManaged = new Set([
+  'id', 'active', 'serverExists', 'cfApiKey', 'modNotes', 'modWatchTargetVersion',
+  'activityTracking', 'spawnX', 'spawnY', 'spawnZ', 'tickCommand', 'tickTpsPattern', 'tickMsptPattern',
+]);
+
+function changedFields(previous: ServerConfig, next: ServerConfig, exclude?: Set<string>): Partial<ServerConfig> {
+  const entries = Object.entries(next).filter(([field, value]) => {
+    if (exclude?.has(field)) return false;
+    const old = previous[field as keyof ServerConfig];
+    return old !== value && JSON.stringify(old) !== JSON.stringify(value);
+  });
+  return Object.fromEntries(entries);
+}
+
 export function useServerConfig(serverId: string) {
   const { t } = useLanguage();
   const [config, setConfig] = useState<ServerConfig>(defaultConfig);
+  const [savedConfig, setSavedConfig] = useState<ServerConfig | null>(null);
+  const pendingSave = useRef(false);
+  const changes = useMemo(() => savedConfig ? changedFields(savedConfig, config, separatelyManaged) : {}, [savedConfig, config]);
   const [loading, setLoading] = useState(true);
   const [isRestarting, setIsRestarting] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
+    let current = true;
     async function loadConfig() {
       try {
         setLoading(true);
-        const serverConfig = await fetchServerConfig(serverId);
-
-        if (!serverConfig.port) {
-          serverConfig.port = serverId === 'daily' ? '25565' : '25566';
+        const loaded = formConfig(serverId, await fetchServerConfig(serverId));
+        if (current) {
+          setSavedConfig(loaded);
+          setConfig(loaded);
         }
-
-        if (!serverConfig.minecraftVersion) {
-          if (serverConfig.edition === 'BEDROCK') {
-            serverConfig.minecraftVersion = 'LATEST';
-          } else if (serverConfig.serverType === 'GTNH') {
-            serverConfig.minecraftVersion = '1.7.10';
-          } else {
-            serverConfig.minecraftVersion = 'latest';
-          }
-        }
-
-        setConfig(normalizeAutoDockerImage(normalizeAutoStopRestartPolicy({
-          ...defaultConfig,
-          ...serverConfig,
-        })));
       } catch (error) {
+        if (!current) return;
         console.error('Error loading server config:', error);
         mcToast.error(t('loadConfigError'));
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     }
 
-    loadConfig();
+    void loadConfig();
+    return () => { current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverId]);
 
@@ -236,12 +252,16 @@ export function useServerConfig(serverId: string) {
     });
   };
 
-  const saveConfig = async (configToSave?: ServerConfig): Promise<boolean> => {
-    const dataToSave = normalizeAutoStopRestartPolicy(configToSave || config);
-
+  const saveConfig = async (): Promise<boolean> => {
+    if (!savedConfig || pendingSave.current) return false;
+    if (Object.keys(changes).length === 0) return true;
+    pendingSave.current = true;
     try {
       setIsSaving(true);
-      await updateServerConfig(serverId, dataToSave);
+      const saved = formConfig(serverId, await updateServerConfig(serverId, changes));
+      setSavedConfig(saved);
+      // Keep typing that occurred after submission, including edits to the submitted field itself.
+      setConfig((current) => ({ ...saved, ...changedFields(config, current) }));
       mcToast.success(t('saveConfigurationSuccess'));
       return true;
     } catch (error) {
@@ -252,6 +272,7 @@ export function useServerConfig(serverId: string) {
       mcToast.error(typeof detail === 'string' && detail.trim() ? `${t('saveConfigurationError')}: ${detail}` : t('saveConfigurationError'));
       return false;
     } finally {
+      pendingSave.current = false;
       setIsSaving(false);
     }
   };
@@ -300,6 +321,7 @@ export function useServerConfig(serverId: string) {
     isRestarting,
     isClearing,
     isSaving,
+    hasUnsavedChanges: Object.keys(changes).length > 0,
     updateConfig,
     saveConfig,
     restartServer,

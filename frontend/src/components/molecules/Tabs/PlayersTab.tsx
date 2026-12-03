@@ -1,4 +1,4 @@
-import { FC, useCallback, useEffect, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,12 +35,14 @@ const COMMAND_SETTLE_MS = 500;
 export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPort, rconPassword, spawnPoint }) => {
   const { t } = useLanguage();
   const [players, setPlayers] = useState<PlayerSummary[]>([]);
-  const [onlineNames, setOnlineNames] = useState<string[]>([]);
+  const [onlineNames, setOnlineNames] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
-  const [profile, setProfile] = useState<PlayerProfile | null>(null);
+  const [loadedProfile, setLoadedProfile] = useState<{ serverId: string; profile: PlayerProfile } | null>(null);
+  const [profileRevision, setProfileRevision] = useState(0);
+  const profile = loadedProfile?.serverId === serverId && loadedProfile.profile.uuid === selected ? loadedProfile.profile : null;
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [newPlayer, setNewPlayer] = useState("");
   const [itemQuery, setItemQuery] = useState("");
@@ -49,45 +51,53 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
 
   const isRunning = serverStatus === "running";
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [list, online] = await Promise.all([getPlayers(serverId), isRunning ? getOnlinePlayers(serverId, rconPort, rconPassword) : Promise.resolve(null)]);
-      setPlayers(list);
-      setOnlineNames(online?.players ?? []);
-    } catch {
-      mcToast.error(t("playersLoadError"));
-    } finally {
-      setLoading(false);
-    }
-  }, [serverId, isRunning, rconPort, rconPassword, t]);
+  const [listRevision, setListRevision] = useState(0);
+  const refreshList = () => setListRevision((revision) => revision + 1);
 
   useEffect(() => {
-    load();
-  }, [load]);
-
-  const loadProfile = useCallback(
-    async (uuid: string) => {
-      setLoadingProfile(true);
-      try {
-        setProfile(await getPlayerProfile(serverId, uuid));
-      } catch {
-        setProfile(null);
+    let current = true;
+    const load = async () => {
+      setLoading(true);
+      setOnlineNames(serverStatus === "stopped" ? [] : null);
+      const [list, online] = await Promise.allSettled([
+        getPlayers(serverId),
+        isRunning ? getOnlinePlayers(serverId, rconPort, rconPassword) : Promise.resolve(null),
+      ]);
+      if (!current) return;
+      if (list.status === "fulfilled") setPlayers(list.value);
+      else {
+        setPlayers([]);
         mcToast.error(t("playersLoadError"));
-      } finally {
-        setLoadingProfile(false);
       }
-    },
-    [serverId, t],
-  );
+      if (online.status === "fulfilled" && online.value?.online != null) setOnlineNames(online.value.players);
+      setLoading(false);
+    };
+    void load();
+    return () => { current = false; };
+  }, [serverId, serverStatus, isRunning, rconPort, rconPassword, t, listRevision]);
 
   useEffect(() => {
-    if (selected) loadProfile(selected);
-    else setProfile(null);
-  }, [selected, loadProfile]);
+    if (!selected) return;
+    let current = true;
+    setLoadingProfile(true);
+    getPlayerProfile(serverId, selected)
+      .then((profile) => {
+        if (current) setLoadedProfile({ serverId, profile });
+      })
+      .catch(() => {
+        if (current) {
+          setLoadedProfile(null);
+          mcToast.error(t("playersLoadError"));
+        }
+      })
+      .finally(() => {
+        if (current) setLoadingProfile(false);
+      });
+    return () => { current = false; };
+  }, [selected, serverId, profileRevision, t]);
 
   const rows = useMemo<PlayerRow[]>(() => {
-    const online = new Set(onlineNames.map((name) => name.toLowerCase()));
+    const online = new Set((onlineNames ?? []).map((name) => name.toLowerCase()));
     const known = players.map((summary) => ({
       key: summary.uuid,
       name: summary.name ?? summary.uuid,
@@ -95,7 +105,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
       summary,
     }));
     const knownNames = new Set(known.map((row) => row.name.toLowerCase()));
-    const newcomers = onlineNames.filter((name) => !knownNames.has(name.toLowerCase())).map((name) => ({ key: `online:${name}`, name, online: true }));
+    const newcomers = (onlineNames ?? []).filter((name) => !knownNames.has(name.toLowerCase())).map((name) => ({ key: `online:${name}`, name, online: true }));
     return [...newcomers, ...known].sort((a, b) => Number(b.online) - Number(a.online));
   }, [players, onlineNames]);
 
@@ -122,8 +132,8 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
     }
     mcToast.success(successMessage);
     setTimeout(() => {
-      load();
-      if (selected) loadProfile(selected);
+      refreshList();
+      setProfileRevision((revision) => revision + 1);
     }, COMMAND_SETTLE_MS);
   };
 
@@ -205,7 +215,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
           <div className="space-y-2 min-w-0">
             <div className="flex gap-2">
               <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="h-8 text-sm" />
-              <Button type="button" variant="ghost" size="sm" onClick={load} disabled={loading} title={t("refresh")}>
+              <Button type="button" variant="ghost" size="sm" onClick={refreshList} disabled={loading} title={t("refresh")}>
                 <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               </Button>
             </div>
@@ -217,7 +227,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
                   onClick={() => setFilter(value)}
                   className={`px-2.5 py-1 text-sm border ${filter === value ? "border-emerald-500 text-emerald-300 bg-emerald-600/20" : "border-gray-700 text-gray-400 hover:text-gray-200"}`}
                 >
-                  {label} ({counts[value]})
+                  {label} ({value === "online" && onlineNames === null ? t("unknown") : counts[value]})
                 </button>
               ))}
             </div>
@@ -230,7 +240,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
               </div>
             )}
             <ul className="max-h-[560px] overflow-auto space-y-1">
-              {visible.length === 0 && <li className="text-gray-500 text-sm py-6 text-center">{t("noPlayersFound")}</li>}
+              {visible.length === 0 && <li className="text-gray-500 text-sm py-6 text-center">{filter === "online" && onlineNames === null ? t("paUnavailable") : t("noPlayersFound")}</li>}
               {visible.map((row) => (
                 <li key={row.key} className="flex items-center gap-1">
                   <button
@@ -265,7 +275,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
               serverId={serverId}
               profile={profile}
               loading={loadingProfile}
-              online={Boolean(selectedRow?.online)}
+              online={onlineNames === null ? null : Boolean(selectedRow?.online)}
               actions={
                 profile && (
                   <PlayerActions

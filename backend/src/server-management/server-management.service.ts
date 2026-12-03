@@ -1,5 +1,6 @@
+import { ResticBackup, recoverPendingRestore } from './restic-restore';
 import { NotificationsService } from 'src/notifications/notifications.service';
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { exec, spawn } from 'node:child_process';
 import type { ExecOptions, SpawnOptionsWithoutStdio } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -57,7 +58,6 @@ const DOCKER_COMMANDS = {
   EXEC_BEDROCK: (_containerId: string, _command: string) => {
     return `echo "Commands not supported for Bedrock servers yet"`;
   },
-  RESTIC_SNAPSHOTS: (serverId: string) => `docker exec ${serverId}-backup restic snapshots --json`,
   // `name=` matches substrings, so it would also catch other stacks' volumes.
   VOLUME_LIST: (project: string) => `docker volume ls --filter "label=com.docker.compose.project=${project}" --format "{{.Name}}"`,
   VOLUME_REMOVE: (volume: string) => `docker volume rm ${volume}`,
@@ -110,6 +110,20 @@ export interface ServerLogsResponse {
   hasNewContent?: boolean;
 }
 
+export interface OnlinePlayers {
+  online: number | null;
+  max: number | null;
+  players: string[];
+  supportsRcon: boolean;
+}
+
+function parsePlayerList(match: RegExpExecArray, names: string, supportsRcon: boolean): OnlinePlayers | null {
+  const online = Number(match[1]);
+  const players = names.split(',').map((name) => name.trim()).filter(Boolean);
+  if (players.length !== online) return null;
+  return { online, max: Number(match[2]), players, supportsRcon };
+}
+
 export interface CommandExecutionResponse {
   success: boolean;
   output: string;
@@ -160,6 +174,21 @@ const REGISTRY_GAMERULES = [
 export class ServerManagementService {
   private readonly deletionGuards = new Set<ServerDeletionGuard>();
   private readonly deletingServers = new Set<string>();
+
+  private readonly restoring = new Set<string>();
+  private readonly lifecycleOperations = new Map<string, number>();
+
+  private async duringLifecycle(serverId: string, operation: () => Promise<boolean>): Promise<boolean> {
+    if (this.restoring.has(serverId)) return false;
+    this.lifecycleOperations.set(serverId, (this.lifecycleOperations.get(serverId) ?? 0) + 1);
+    try {
+      return await operation();
+    } finally {
+      const remaining = this.lifecycleOperations.get(serverId)! - 1;
+      if (remaining) this.lifecycleOperations.set(serverId, remaining);
+      else this.lifecycleOperations.delete(serverId);
+    }
+  }
 
   registerDeletionGuard(guard: ServerDeletionGuard): () => void {
     this.deletionGuards.add(guard);
@@ -977,6 +1006,10 @@ export class ServerManagementService {
   }
 
   async restartServer(serverId: string, notifyFailure = true): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.restartServerInternal(serverId, notifyFailure));
+  }
+
+  private async restartServerInternal(serverId: string, notifyFailure = true): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -997,6 +1030,7 @@ export class ServerManagementService {
       // of trusting whatever was written the last time someone pressed save. This
       // covers every way a server runs: the UI, the scheduler, and the mc-router
       // wake-up webhook.
+      await recoverPendingRestore(path.dirname(dockerComposePath));
       await this.refreshComposeFile(serverId);
 
       this.alertsService.markExpectedStop(serverId);
@@ -1015,6 +1049,10 @@ export class ServerManagementService {
   }
 
   async clearServerData(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.clearServerDataInternal(serverId));
+  }
+
+  private async clearServerDataInternal(serverId: string): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -1239,6 +1277,10 @@ export class ServerManagementService {
   }
 
   async deleteServer(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.deleteServerInternal(serverId));
+  }
+
+  private async deleteServerInternal(serverId: string): Promise<boolean> {
     const releases: Array<() => void> = [];
     let ownsDeletion = false;
     try {
@@ -1961,28 +2003,28 @@ export class ServerManagementService {
     }
   }
 
-  async getBackupSnapshots(serverId: string): Promise<BackupSnapshotsResponse> {
-    if (!this.validateServerId(serverId)) {
-      return { success: false, snapshots: [], error: 'Invalid server ID' };
-    }
+  private backupFor(serverId: string): ResticBackup {
+    return new ResticBackup(serverId, path.dirname(this.getDockerComposePath(serverId)), path.join(this.SERVERS_HOST_DIR, serverId), this.getComposeProjectName(serverId));
+  }
 
+  async getBackupSnapshots(serverId: string): Promise<BackupSnapshotsResponse> {
+    if (!this.validateServerId(serverId)) return { success: false, snapshots: [], error: 'Invalid server ID' };
     try {
-      const { stdout } = await execAsync(DOCKER_COMMANDS.RESTIC_SNAPSHOTS(serverId), { maxBuffer: 10 * 1024 * 1024 });
-      const parsed = JSON.parse(stdout) as Array<Record<string, any>>;
-      const snapshots = parsed.map((snapshot) => ({
-        id: snapshot.id ?? '',
-        shortId: snapshot.short_id ?? String(snapshot.id ?? '').slice(0, 8),
-        time: snapshot.time ?? '',
-        paths: Array.isArray(snapshot.paths) ? snapshot.paths : [],
-        tags: Array.isArray(snapshot.tags) ? snapshot.tags : [],
-        hostname: snapshot.hostname ?? '',
-      }));
-      return { success: true, snapshots };
-    } catch (error) {
-      const message = (error as Error).message ?? '';
-      this.logger.warn(`Failed to list restic snapshots for server ${serverId}: ${message}`);
-      const friendly = message.includes('No such container') ? 'Backup container is not running' : 'Could not list snapshots from the restic repository';
-      return { success: false, snapshots: [], error: friendly };
+      if (!this.hostDirIsKnown(serverId)) throw new Error();
+      return { success: true, snapshots: await this.backupFor(serverId).snapshots() };
+    } catch {
+      return { success: false, snapshots: [], error: 'Could not list snapshots from the restic repository' };
+    }
+  }
+
+  async restoreBackup(serverId: string, snapshotId: string) {
+    if (!this.validateServerId(serverId) || !this.hostDirIsKnown(serverId)) throw new BadRequestException('Invalid server directory');
+    if (this.lifecycleOperations.has(serverId) || this.restoring.has(serverId)) throw new ConflictException('A server operation is in progress');
+    this.restoring.add(serverId);
+    try {
+      return await this.backupFor(serverId).restore(snapshotId);
+    } finally {
+      this.restoring.delete(serverId);
     }
   }
 
@@ -2142,6 +2184,10 @@ export class ServerManagementService {
   }
 
   async startServer(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.startServerInternal(serverId));
+  }
+
+  private async startServerInternal(serverId: string): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2162,6 +2208,7 @@ export class ServerManagementService {
       // of trusting whatever was written the last time someone pressed save. This
       // covers every way a server runs: the UI, the scheduler, and the mc-router
       // wake-up webhook.
+      await recoverPendingRestore(path.dirname(dockerComposePath));
       await this.refreshComposeFile(serverId);
 
       const mcDataPath = this.getMcDataPath(serverId);
@@ -2237,6 +2284,10 @@ export class ServerManagementService {
   // chat and waits STOP_SERVER_ANNOUNCE_DELAY (60s by default) before stopping.
   // RCON "stop" skips the announcement and still saves the world.
   async forceStopServer(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.forceStopServerInternal(serverId));
+  }
+
+  private async forceStopServerInternal(serverId: string): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2298,6 +2349,10 @@ export class ServerManagementService {
   }
 
   async stopServer(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.stopServerInternal(serverId));
+  }
+
+  private async stopServerInternal(serverId: string): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2328,79 +2383,47 @@ export class ServerManagementService {
   // ==================== PLAYER MANAGEMENT ====================
   // Las acciones (whitelist add/remove, op/deop, kick, ban, pardon) usan executeCommand directamente
 
-  async getOnlinePlayers(serverId: string, rconPort: string, rconPassword?: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean }> {
+  async getOnlinePlayers(serverId: string, rconPort: string, rconPassword?: string): Promise<OnlinePlayers> {
+    const supportsRcon = (await this.getServerEdition(serverId)) !== 'BEDROCK';
+    const unavailable = { online: null, max: null, players: [], supportsRcon };
     try {
-      const edition = await this.getServerEdition(serverId);
+      if (!supportsRcon) return (await this.getBedrockOnlinePlayers(serverId)) ?? unavailable;
 
-      if (edition === 'BEDROCK') {
-        // Bedrock: send 'list' and parse response from logs
-        return await this.getBedrockOnlinePlayers(serverId);
-      }
-
-      // Java: use RCON
       const result = await this.executeCommand(serverId, 'list', rconPort, rconPassword);
-      if (!result.success) {
-        return { online: 0, max: 0, players: [], supportsRcon: true };
-      }
-
-      // Parse "There are X of a max of Y players online: player1, player2"
-      const match = /There are (\d+) of a max of (\d+) players online[:\s]*(.*)/i.exec(result.output);
-      if (match) {
-        const online = Number.parseInt(match[1], 10);
-        const max = Number.parseInt(match[2], 10);
-        const playerList = match[3]?.trim();
-        const players = playerList
-          ? playerList
-              .split(',')
-              .map((p) => p.trim())
-              .filter(Boolean)
-          : [];
-        return { online, max, players, supportsRcon: true };
-      }
-
-      return { online: 0, max: 0, players: [], supportsRcon: true };
+      if (!result.success) return unavailable;
+      const match = /There are (\d+) of a max of (\d+) players online[: \t]*(.*)/i.exec(result.output);
+      return (match && parsePlayerList(match, match[3], true)) ?? unavailable;
     } catch (error) {
-      this.logger.error(`Failed to get online players for ${serverId}`, error);
-      return { online: 0, max: 0, players: [], supportsRcon: true };
+      this.logger.warn(`Failed to get online players for ${serverId}: ${(error as Error).message}`);
+      return unavailable;
     }
   }
 
-  private async getBedrockOnlinePlayers(serverId: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean }> {
-    try {
-      const containerId = await this.findContainerId(serverId);
-      if (!containerId) {
-        return { online: 0, max: 0, players: [], supportsRcon: false };
-      }
+  private async getBedrockOnlinePlayers(serverId: string): Promise<OnlinePlayers | null> {
+    const containerId = await this.findContainerId(serverId);
+    if (!containerId) return null;
+    const since = new Date().toISOString();
+    const options = { timeout: 5_000 };
+    const sent = await this.executeProcess('docker', ['exec', containerId, 'send-command', 'list'], options);
+    if (sent.exitCode !== 0) return null;
 
-      // Send list command
-      await execAsync(DOCKER_COMMANDS.EXEC_BEDROCK(containerId, 'list'));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const logs = await this.executeProcess('docker', ['logs', '--since', since, '--tail', '100', containerId], options);
+    if (logs.exitCode !== 0) return null;
 
-      // Wait for command to process
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // Read recent logs to find the response
-      const { stdout: logs } = await execRead(DOCKER_COMMANDS.LOGS(containerId, 20));
-
-      // Bedrock format: "There are X/Y players online:"
-      const match = /There are (\d+)\/(\d+) players online[:\s]*(.*)/i.exec(logs);
-      if (match) {
-        const online = Number.parseInt(match[1], 10);
-        const max = Number.parseInt(match[2], 10);
-        const playerList = match[3]?.trim();
-        const players = playerList
-          ? playerList
-              .split(',')
-              .map((p) => p.trim())
-              .filter(Boolean)
-          : [];
-        return { online, max, players, supportsRcon: false };
-      }
-
-      return { online: 0, max: 0, players: [], supportsRcon: false };
-    } catch (error) {
-      this.logger.error(`Failed to get Bedrock online players for ${serverId}`, error);
-      return { online: 0, max: 0, players: [], supportsRcon: false };
+    const lines = this.stripAnsiEscapeSequences(logs.stdout)
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^(?:NO LOG FILE! - )?\[[^\]]*INFO\]\s*/i, '').trim());
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const match = /^There are (\d+)\/(\d+) players online[: \t]*(.*)$/i.exec(lines[i]);
+      if (!match) continue;
+      // Bedrock can print the gamertags on the next line. Don't consume a different log event.
+      let names = match[3];
+      const nextLine = lines[i + 1] ?? '';
+      if (!names && Number(match[1]) > 0 && /^[\p{L}\p{N} _#,.-]+$/u.test(nextLine)) names = nextLine;
+      return parsePlayerList(match, names, false);
     }
+    return null;
   }
 
   async getWhitelist(serverId: string): Promise<Array<{ uuid: string; name: string }>> {

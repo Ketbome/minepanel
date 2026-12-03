@@ -15,7 +15,7 @@ interface PlayerProfilePanelProps {
   serverId: string;
   profile: PlayerProfile | null;
   loading: boolean;
-  online: boolean;
+  online: boolean | null;
   actions: React.ReactNode;
 }
 
@@ -68,6 +68,7 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
           <p className="text-xs text-gray-500 font-mono truncate">{profile.uuid}</p>
         </div>
         <div className="flex flex-wrap gap-1 justify-end">
+          {online === null && <Badge variant="outline">{t("online")} · {t("unknown")}</Badge>}
           {online && <Badge className="bg-emerald-600/30 text-emerald-300">{t("online")}</Badge>}
           {profile.op && <Badge className="bg-amber-600/30 text-amber-300">OP {profile.opLevel}</Badge>}
           {profile.whitelisted && <Badge className="bg-blue-600/30 text-blue-300">{t("whitelist")}</Badge>}

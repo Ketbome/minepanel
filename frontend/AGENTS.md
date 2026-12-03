@@ -60,6 +60,7 @@ From repo root:
 ```bash
 pnpm dev:frontend
 pnpm --filter ./frontend lint
+pnpm --filter ./frontend test:browser  # after a build and Chromium install; see frontend/README.md
 ```
 
 ## Code Patterns
@@ -409,6 +410,7 @@ Routing and data flow:
 
 - `dashboard/servers/[server]` route param is the source of truth for selected server ID.
 - Keep service hooks (`useServerConfig`, `useServerStatus`) aligned with API endpoints.
+- `useServerConfig` compares the draft against the last server response and sends edited settings via `PUT /servers/:id`. Apply the returned configuration, including its assigned port, and preserve subsequent local edits. Fields saved through dedicated endpoints stay out of the request.
 - Do not move API logic into presentation components.
 
 i18n:
@@ -456,6 +458,7 @@ Sessions sub-tab, `PlayerSessions`) and `src/components/molecules/players/player
 on Bedrock; both read the same API and work on stopped servers. API calls live in
 `src/services/player-activity/`. Show stale presence as unknown and interrupted departures
 as last observations. Keep saved Java world totals distinct from panel-recorded playtime.
+Java moderation controls must match the selected server and player UUID. Keep the delayed-profile browser regression in `tests/browser/player-moderation.spec.ts` passing when changing profile selection or command refreshes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
