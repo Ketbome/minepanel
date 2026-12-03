@@ -378,6 +378,14 @@ describe('ServerManagementService lifecycle', () => {
       expect(execCalls()).toContain('docker compose down --timeout 10');
     });
 
+    it('force stops through compose when the stored configuration is unreadable', async () => {
+      store.readConfig.mockRejectedValue(new SyntaxError('invalid server.json'));
+      expect(await service.forceStopServer('srv')).toBe(true);
+      expect(spawn).not.toHaveBeenCalled();
+      expect(execCalls()).toContain('docker compose down --timeout 10');
+      expect(composeService.getServerConfig).not.toHaveBeenCalled();
+    });
+
     it('forceStopServer falls back to compose when RCON is rejected or unavailable', async () => {
       spawnQueue.push({ stdout: 'nope', exitCode: 1 });
       expect(await service.forceStopServer('srv')).toBe(true);
@@ -777,6 +785,29 @@ describe('ServerManagementService lifecycle', () => {
       route(/restic snapshots/, () => Promise.reject(new Error('repo locked')));
       expect((await service.getBackupSnapshots('srv')).error).toMatch(/Could not list/);
       expect((await service.getBackupSnapshots('bad id')).error).toBe('Invalid server ID');
+    });
+
+    it('locks the world from save command submission until Docker completes dispatch', async () => {
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() });
+      const dispatch = new Promise<void>((resolve) => {
+        (spawn as jest.Mock).mockImplementationOnce(() => {
+          resolve();
+          return child;
+        });
+      });
+      const command = service.executeCommand('srv', '/save resume');
+      expect(service.acquireWorldOperation('srv')).toBeUndefined();
+      await dispatch;
+      expect(service.acquireWorldOperation('srv')).toBeUndefined();
+      expect(await service.executeCommand('srv', 'save hold')).toEqual({ success: false, output: 'A server operation is in progress' });
+      child.emit('close', 0);
+      expect(await command).toMatchObject({ success: true });
+      spawnQueue.push({ error: new Error('Docker unavailable') });
+      expect(await service.executeCommand('srv', 'save query')).toMatchObject({ success: false, output: expect.stringContaining('Docker unavailable') });
+      const release = service.acquireWorldOperation('srv');
+      expect(release).toBeDefined();
+      release?.();
     });
 
     it('executeCommand on Bedrock only reports delivery', async () => {

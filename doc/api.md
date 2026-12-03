@@ -226,7 +226,9 @@ timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything el
 - `POST /servers/:id/backups/bedrock` takes a snapshot of the running Bedrock world.
   `POST /servers/:id/backups/bedrock/:snapshotId/restore` replaces that snapshot’s named world
   on a stopped server. Both require permission to manage server files. A conflicting server
-  operation returns HTTP 409.
+  operation or a custom world mount returns HTTP 409. A completed restore returns
+  `{ success: true, world, cleanupPending }`. When `cleanupPending` is true, the replacement
+  is installed. The panel retries cleanup and allows the next start after it succeeds.
 - `GET /servers/:id/backups/snapshots` — restic snapshots of the server's backups; `400` unless
   the backup method is `restic`. Failures come back as `{ success: false, error }`
 - `GET /servers/:id/players/whitelist`, `GET /servers/:id/players/ops`,

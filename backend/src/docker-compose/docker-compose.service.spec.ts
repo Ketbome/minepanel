@@ -586,10 +586,10 @@ describe('DockerComposeService', () => {
       return (yaml.load(yamlContent as string) as any).services.mc;
     };
 
-    it('keeps the RCON backup sidecar out of Bedrock projects with a legacy backup flag', async () => {
-      await generateBedrock({ enableBackup: true });
+    it('preserves the existing Bedrock backup schedule when regenerating Compose', async () => {
+      await generateBedrock({ enableBackup: true, backupInterval: '8h' });
       const [, content] = (fs.writeFile as unknown as jest.Mock).mock.calls[0];
-      expect((yaml.load(content) as any).services.backup).toBeUndefined();
+      expect((yaml.load(content) as any).services.backup.environment.BACKUP_INTERVAL).toBe('8h');
     });
 
     it('should publish the Bedrock game port over UDP and TCP for NetherNet', async () => {

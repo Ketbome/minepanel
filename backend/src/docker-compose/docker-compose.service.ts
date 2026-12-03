@@ -1107,6 +1107,36 @@ export class DockerComposeService implements OnApplicationBootstrap {
     return updatedConfig;
   }
 
+  usesPanelWorldMount(config: ServerConfig): boolean {
+    if (!config.dockerVolumes) return false;
+    const expected = path.join(this.SERVERS_HOST_DIR, config.id, 'mc-data');
+    const doc = { services: { mc: { volumes: this.parseVolumes(config) } } };
+    applyComposeSnippets(doc, config.composeSnippets);
+    const mc = doc.services?.mc as Record<string, unknown>;
+    if (!mc || typeof mc !== 'object' || 'extends' in mc || 'volumes_from' in mc || 'include' in doc || !Array.isArray(mc.volumes)) return false;
+    const worldTarget = (target: string) => {
+      const normalized = path.posix.resolve('/', target);
+      return normalized === '/' || normalized === '/data' || normalized === '/data/worlds' || normalized.startsWith('/data/worlds/');
+    };
+    let dataBinds = 0;
+    for (const mount of mc.volumes) {
+      const [source, destination] = typeof mount === 'string' ? mount.split(':') : [mount?.source, mount?.target];
+      const target = destination ?? source;
+      if (typeof target !== 'string' || target.includes('$')) return false;
+      if (!worldTarget(target)) continue;
+      if (path.posix.resolve('/', target) !== '/data' || !destination || source !== expected) return false;
+      if (typeof mount !== 'string' && (mount.type !== 'bind' || mount.bind?.subpath)) return false;
+      dataBinds++;
+    }
+    // Compose can also mount tmpfs, configs or secrets on top of the world bind.
+    for (const entry of [mc.tmpfs, mc.configs, mc.secrets].flat().filter(Boolean)) {
+      const target = typeof entry === 'string' ? entry.split(':')[0]
+        : typeof entry === 'object' && 'target' in entry ? entry.target : undefined;
+      if (target && (typeof target !== 'string' || target.includes('$') || worldTarget(target))) return false;
+    }
+    return dataBinds === 1;
+  }
+
   private parseVolumes(config: ServerConfig): string[] {
     const volumes = config.dockerVolumes
       .split('\n')
@@ -1551,7 +1581,7 @@ export class DockerComposeService implements OnApplicationBootstrap {
     const volumes = this.parseVolumes(normalizedConfig);
     const dockerComposeConfig = this.buildDockerComposeConfig(normalizedConfig, environment, volumes, availablePort, proxyEnabled, strategy);
 
-    if (edition !== 'BEDROCK' && normalizedConfig.enableBackup) {
+    if (normalizedConfig.enableBackup) {
       await this.addBackupService(dockerComposeConfig, normalizedConfig, serverDir, useProxy);
     }
 

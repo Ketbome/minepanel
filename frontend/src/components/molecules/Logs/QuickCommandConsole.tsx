@@ -24,6 +24,7 @@ export const QuickCommandConsole: FC<QuickCommandConsoleProps> = ({ serverId, rc
   const transportReady = bedrock || Boolean(rconPort);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       executeCommand();

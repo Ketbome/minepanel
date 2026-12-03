@@ -10,6 +10,7 @@ export const de: Record<TranslationKey, string> = {
   bedrockBackupNow: "Welt sichern",
   bedrockBackupDone: "Welt gesichert",
   bedrockRestore: "Welt wiederherstellen",
+  bedrockRestoreCleanup: "Welt wiederhergestellt. Der Server kann nach dem Aufräumen starten. Das Panel versucht es automatisch erneut.",
   bedrockRestoreDone: "Welt wiederhergestellt",
   bedrockBackupWorking: "Vorgang läuft…",
   bedrockBackupListError: "Weltsicherungen konnten nicht geladen werden.",

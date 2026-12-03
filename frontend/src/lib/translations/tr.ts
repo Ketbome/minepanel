@@ -10,6 +10,7 @@ export const tr: Record<TranslationKey, string> = {
   bedrockBackupNow: "Dünyayı yedekle",
   bedrockBackupDone: "Dünya yedeklendi",
   bedrockRestore: "Dünyayı geri yükle",
+  bedrockRestoreCleanup: "Dünya geri yüklendi. Temizlik bitince sunucuyu başlatabilirsiniz. Panel temizliği otomatik olarak yeniden deneyecek.",
   bedrockRestoreDone: "Dünya geri yüklendi",
   bedrockBackupWorking: "İşlem sürüyor…",
   bedrockBackupListError: "Dünya yedekleri yüklenemedi.",

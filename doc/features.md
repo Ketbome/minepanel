@@ -442,13 +442,17 @@ Operational notes:
 Open **Backups** on a running Bedrock server and choose **Back up world**. The panel waits for
 the game to prepare its save, copies the world to local storage, and tells the game to resume
 saving. Pack activation files and structures inside that world are included. Server settings,
-other worlds and shared packs outside the world folder are separate.
+other worlds and shared packs outside the world folder are separate. Snapshots require the panel’s
+managed `mc-data:/data` bind and do not support custom mounts within `/data/worlds`.
 
 To restore, stop the server, select a snapshot and confirm the world name and timestamp.
-Changes in that world since the snapshot are replaced. Start the server after the restore.
+Changes in that world since the snapshot are replaced. Start the server after the restore. If the panel reports pending cleanup, it has installed
+the restored world and will retry cleanup automatically before allowing the server to start.
 Viewing snapshots requires permission to view or manage server files. Creating and restoring
 them requires permission to manage those files. Local snapshots are stored under
 `servers/<id>/backups/bedrock/`; keep a separate copy for recovery from disk loss.
+
+Existing Bedrock configurations with an enabled backup sidecar keep their schedule when the panel regenerates Compose. The **Back up world** action creates a separate local snapshot.
 
 ### Java sidecar backups
 
@@ -734,7 +738,7 @@ flowchart LR
 | ------------- | --------------------------- | ----------------------- |
 | Server Types  | Vanilla, Paper, Forge, etc. | Vanilla only            |
 | Default Port  | 25565 (TCP)                 | 19132 (TCP + UDP)       |
-| Commands      | RCON console                | send-command (via logs) |
+| Commands      | RCON console                | Send in **Commands** with **Use console**. Reading shared output also requires **View logs**. |
 | Proxy Support | Yes (mc-router or Velocity) | No                      |
 | Mods/Plugins  | Full support                | Addons/Behavior Packs   |
 | Backups       | Scheduled sidecar backups   | Live local snapshots and stopped-world restore |

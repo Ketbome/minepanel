@@ -18,5 +18,5 @@ export async function createBedrockSnapshot(serverId: string) {
 }
 
 export async function restoreBedrockSnapshot(serverId: string, snapshotId: string) {
-  await api.post(`${path(serverId)}/${encodeURIComponent(snapshotId)}/restore`);
+  return (await api.post<{ success: true; world: string; cleanupPending: boolean }>(`${path(serverId)}/${encodeURIComponent(snapshotId)}/restore`)).data;
 }

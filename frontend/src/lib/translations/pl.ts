@@ -10,6 +10,7 @@ export const pl: Record<TranslationKey, string> = {
   bedrockBackupNow: "Utwórz kopię świata",
   bedrockBackupDone: "Utworzono kopię świata",
   bedrockRestore: "Przywróć świat",
+  bedrockRestoreCleanup: "Przywrócono świat. Serwer można uruchomić po zakończeniu czyszczenia. Panel automatycznie ponowi próbę.",
   bedrockRestoreDone: "Przywrócono świat",
   bedrockBackupWorking: "Operacja w toku…",
   bedrockBackupListError: "Nie udało się wczytać kopii świata.",

@@ -6,12 +6,13 @@ import * as path from 'node:path';
 import { tmpdir } from 'node:os';
 import { BedrockBackupsService } from './bedrock-backups.service';
 import { parseSaveQuery } from './bedrock-snapshot';
+import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { ServerManagementService } from 'src/server-management/server-management.service';
 
 const world = 'Parity World';
 const ready = '[2026-12-03 08:20:31:982 INFO] Data saved. Files are now ready to be copied.';
 const fileList = `${world}/db/CURRENT:3, ${world}/level.dat:4`;
-const active = { id: 'c'.repeat(64), status: 'running', startedAt: '2026-12-03T08:20:00Z' };
+const active = { id: 'c'.repeat(64), status: 'running', usesPanelWorldMount: true, startedAt: '2026-12-03T08:20:00Z' };
 
 describe('Bedrock save manifest', () => {
   it('reads only the native readiness event and matching file/byte list', () => {
@@ -33,10 +34,12 @@ describe('BedrockBackupsService', () => {
   let service: BedrockBackupsService;
   let repo: { readConfig: jest.Mock };
   let management: ServerManagementService;
+  let compose: DockerComposeService;
+  const baseConfig = { edition: 'BEDROCK', id: 'srv', dockerVolumes: './mc-data:/data' };
   let runtime: jest.Mock;
   let saveStatus: jest.SpyInstance;
   let manifest: jest.SpyInstance;
-  const ctx = () => new ConfigService({ serversDir: path.join(root, 'servers'), database: { path: path.join(root, 'db', 'minepanel.db') } });
+  const ctx = () => new ConfigService({ serversHostDir: '/host/servers', serversDir: path.join(root, 'servers'), database: { path: path.join(root, 'db', 'minepanel.db') } });
 
   beforeEach(async () => {
     root = await fs.mkdtemp(path.join(tmpdir(), 'bedrock-backup-'));
@@ -48,11 +51,12 @@ describe('BedrockBackupsService', () => {
     await fs.writeFile(path.join(level, 'db', 'LOCK'), 'never copy unlisted LevelDB files');
     await fs.writeFile(path.join(level, 'level.dat'), 'data');
     await fs.writeFile(path.join(level, 'world_behavior_packs.json'), '[]');
-    repo = { readConfig: jest.fn().mockResolvedValue({ edition: 'BEDROCK' }) };
+    repo = { readConfig: jest.fn().mockResolvedValue(baseConfig) };
     management = Object.create(ServerManagementService.prototype);
     Object.assign(management, { worldOperations: new Set(), pendingWorldRestores: new Set() });
     runtime = jest.spyOn(management, 'getBackupContainer').mockResolvedValue(active) as jest.Mock;
-    service = new BedrockBackupsService(ctx(), repo as any, management);
+    compose = new DockerComposeService(ctx(), repo as any, {} as any);
+    service = new BedrockBackupsService(ctx(), repo as any, management, compose);
     saveStatus = jest.spyOn(service as any, 'saveStatus').mockResolvedValue('Saving...');
     manifest = jest.spyOn(service as any, 'savedFiles').mockResolvedValue(parseSaveQuery(ready + '\n' + fileList));
   });
@@ -74,12 +78,109 @@ describe('BedrockBackupsService', () => {
     await fs.mkdir(sibling);
     await fs.writeFile(path.join(sibling, 'marker'), 'untouched');
     await fs.writeFile(path.join(level, 'level.dat'), 'new');
-    expect(await service.restore('srv', snap.id)).toEqual({ success: true, world });
+    expect(await service.restore('srv', snap.id)).toEqual({ success: true, world, cleanupPending: false });
     expect(await fs.readFile(path.join(level, 'level.dat'), 'utf8')).toBe('data');
     expect(await fs.readFile(path.join(level, 'world_behavior_packs.json'), 'utf8')).toBe('[]');
     expect(await fs.readFile(path.join(sibling, 'marker'), 'utf8')).toBe('untouched');
     expect(await fs.readdir(path.join(level, 'db'))).toEqual(['CURRENT']);
     expect(await fs.readdir(state)).toEqual([]);
+  });
+
+  it.each(['./old:/data', 'custom:/data', '', '/data', './mc-data:/data\n./extra:/data/worlds/Parity World/db'])('rejects unsupported mount %s before backup or restore', async (dockerVolumes) => {
+    const snap = await service.create('srv');
+    saveStatus.mockClear();
+    repo.readConfig.mockResolvedValue({ ...baseConfig, dockerVolumes });
+    await expect(service.create('srv')).rejects.toThrow('managed mc-data');
+    runtime.mockResolvedValue(null);
+    await expect(service.restore('srv', snap.id)).rejects.toThrow('managed mc-data');
+    expect(saveStatus).not.toHaveBeenCalled();
+    expect(await fs.readdir(state)).toEqual([]);
+  });
+
+  it('rejects mounts changed by a Compose snippet or a stale container', async () => {
+    repo.readConfig.mockResolvedValue({ ...baseConfig, composeSnippets: [{ target: 'mc', yaml: 'volumes: ["/old:/data"]' }] });
+    await expect(service.create('srv')).rejects.toThrow('managed mc-data');
+    repo.readConfig.mockResolvedValue(baseConfig);
+    runtime.mockResolvedValue({ ...active, usesPanelWorldMount: false });
+    await expect(service.create('srv')).rejects.toThrow('custom Bedrock world mount');
+    runtime.mockResolvedValue({ ...active, status: 'exited', usesPanelWorldMount: false });
+    await expect(service.restore('srv', randomUUID())).rejects.toThrow('custom Bedrock world mount');
+    expect(saveStatus).not.toHaveBeenCalled();
+  });
+
+  it('accepts a rebased legacy managed mount alongside unrelated mounts', async () => {
+    repo.readConfig.mockResolvedValue({
+      ...baseConfig, dockerVolumes: '/old/servers/srv/mc-data:/data\n./extras:/modpacks',
+      composeSnippets: [{ target: 'mc', yaml: 'tmpfs: [/tmp]\nvolumes: [{type: bind, source: "$CACHE", target: /cache}]' }],
+    });
+    await expect(service.create('srv')).resolves.toMatchObject({ world });
+  });
+
+  it('never sends a save command or records a hold if staging cannot be created', async () => {
+    const mkdir = fs.mkdir;
+    const fail = jest.spyOn(jest.requireActual('node:fs/promises'), 'mkdir').mockImplementation(async (...args: Parameters<typeof fs.mkdir>) => {
+      if (String(args[0]).includes('.partial-')) throw new Error('staging unavailable');
+      return mkdir(...args);
+    });
+    try {
+      await expect(service.create('srv')).rejects.toThrow('staging unavailable');
+    } finally { fail.mockRestore(); }
+    expect(saveStatus).not.toHaveBeenCalled();
+    await expect(fs.stat(path.join(state, 'srv.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('rolls back a sync failure after moving the current world and before installing its replacement', async () => {
+    const snap = await service.create('srv');
+    await fs.writeFile(path.join(level, 'level.dat'), 'live');
+    runtime.mockResolvedValue(null);
+    const open = fs.open;
+    let injected = false;
+    const fail = jest.spyOn(jest.requireActual('node:fs/promises'), 'open').mockImplementation(async (...args: Parameters<typeof fs.open>) => {
+      const dir = String(args[0]);
+      if (!injected && path.basename(dir).startsWith('.restore-') && await fs.stat(path.join(dir, 'previous')).catch(() => null)) {
+        injected = true;
+        throw new Error('directory sync unavailable');
+      }
+      return open(...args);
+    });
+    try {
+      await expect(service.restore('srv', snap.id)).rejects.toThrow('directory sync unavailable');
+    } finally { fail.mockRestore(); }
+    expect(await fs.readFile(path.join(level, 'level.dat'), 'utf8')).toBe('live');
+    expect(await fs.readdir(state)).toEqual([]);
+  });
+
+  it('checks stopped container inspection for bind sources, overlay mounts and tmpfs', async () => {
+    const data = { Type: 'bind', Source: '/host/servers/srv/mc-data', Destination: '/data' };
+    const inspect = jest.fn();
+    const probe = {
+      validateServerId: () => true, SERVERS_HOST_DIR: '/host/servers', executeProcess: inspect,
+      execComposeCommand: jest.fn().mockResolvedValue({ stdout: active.id }),
+    };
+    for (const [mounts, tmpfs, supported] of [
+      [[data], { '/tmp': 'rw' }, true],
+      [[{ ...data, Source: '/other' }], {}, false],
+      [[{ ...data, Type: 'volume' }], {}, false],
+      [[data, { ...data, Destination: '/data/worlds/db' }], {}, false],
+      [[data], { '/data/worlds': 'rw' }, false],
+    ] as const) {
+      inspect.mockResolvedValue({ exitCode: 0, stdout: JSON.stringify(['exited', active.startedAt, mounts, tmpfs]) });
+      await expect(ServerManagementService.prototype.getBackupContainer.call(probe, 'srv')).resolves.toMatchObject({ status: 'exited', usesPanelWorldMount: supported });
+    }
+    expect(probe.execComposeCommand).toHaveBeenCalledWith('srv', 'docker compose ps -aq mc');
+  });
+
+  it('reports an installed restore when cleanup cannot reach Docker and retries it while fenced', async () => {
+    const snap = await service.create('srv');
+    await fs.writeFile(path.join(level, 'level.dat'), 'newer');
+    runtime.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('daemon unavailable')).mockResolvedValue(null);
+    await expect(service.restore('srv', snap.id)).resolves.toEqual({ success: true, world, cleanupPending: true });
+    expect(await fs.readFile(path.join(level, 'level.dat'), 'utf8')).toBe('data');
+    expect(management.acquireWorldOperation('srv')).toBeUndefined();
+    expect(await fs.readdir(state)).toEqual(['srv.json']);
+    await (service as any).retryRecovery();
+    expect(await fs.readdir(state)).toEqual([]);
+    expect(await fs.readdir(path.dirname(level))).toEqual([world]);
   });
 
   it('restores a missing worlds directory after a data clear', async () => {
@@ -147,7 +248,7 @@ describe('BedrockBackupsService', () => {
     await expect(service.create('srv')).rejects.toThrow('unavailable');
     expect(await fs.readdir(state)).toEqual(['srv.json']);
     expect(await service.list('srv')).toEqual([]);
-    const restarted = new BedrockBackupsService(ctx(), repo as any, management);
+    const restarted = new BedrockBackupsService(ctx(), repo as any, management, compose);
     const resume = jest.spyOn(restarted as any, 'saveStatus').mockResolvedValue('Changes to the world are resumed.');
     try {
       await restarted.onApplicationBootstrap();

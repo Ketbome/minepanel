@@ -214,4 +214,4 @@ store check. Easter eggs only start on a user action, never on their own, and
 
 Bedrock scheduled commands report delivery; announcement rotation advances after a confirmed send.
 Bedrock world snapshots use the native save manifest, exact LevelDB file lengths, and a recovery
-journal. Keep the local Bedrock snapshots separate from Java sidecar backup settings.
+journal. Preserve existing sidecar backup schedules when regenerating Bedrock Compose files.

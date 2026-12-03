@@ -10,6 +10,7 @@ export const fr: Record<TranslationKey, string> = {
   bedrockBackupNow: "Sauvegarder le monde",
   bedrockBackupDone: "Monde sauvegardé",
   bedrockRestore: "Restaurer le monde",
+  bedrockRestoreCleanup: "Monde restauré. Vous pourrez démarrer le serveur après le nettoyage. Le panneau réessaiera automatiquement.",
   bedrockRestoreDone: "Monde restauré",
   bedrockBackupWorking: "Opération en cours…",
   bedrockBackupListError: "Chargement des sauvegardes impossible.",

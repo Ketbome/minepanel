@@ -8,6 +8,7 @@ export const en = {
   bedrockBackupNow: "Back up world",
   bedrockBackupDone: "World backup created",
   bedrockRestore: "Restore world",
+  bedrockRestoreCleanup: "World restored. You can start the server once cleanup finishes. The panel will retry automatically.",
   bedrockRestoreDone: "World restored",
   bedrockBackupWorking: "World operation in progress…",
   bedrockBackupListError: "Could not load world backups.",

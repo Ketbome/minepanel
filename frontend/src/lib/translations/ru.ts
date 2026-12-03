@@ -10,6 +10,7 @@ export const ru: Record<TranslationKey, string> = {
   bedrockBackupNow: "Создать копию мира",
   bedrockBackupDone: "Копия мира создана",
   bedrockRestore: "Восстановить мир",
+  bedrockRestoreCleanup: "Мир восстановлен. Сервер можно запустить после завершения очистки. Панель автоматически повторит попытку.",
   bedrockRestoreDone: "Мир восстановлен",
   bedrockBackupWorking: "Идёт операция с миром…",
   bedrockBackupListError: "Не удалось загрузить резервные копии.",

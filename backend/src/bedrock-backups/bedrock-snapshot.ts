@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { assertContained } from 'src/common/fs/contained-path';
 
 export interface WorldFile { path: string; size: number }
 export interface SnapshotInfo { id: string; world: string; createdAt: string; bytes: number }
@@ -39,10 +38,42 @@ export function snapshotInfo({ id, world, createdAt, bytes }: SnapshotInfo): Sna
   return { id, world, createdAt, bytes };
 }
 
+async function openSnapshotFile(root: string, source: string): Promise<fs.FileHandle> {
+  const relative = path.relative(root, source);
+  if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
+    throw new BadRequestException('Invalid Bedrock snapshot path');
+  }
+
+  const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+  if (process.platform === 'darwin') {
+    // macOS may alias the panel-managed parent (e.g. /var); XNU's O_NOFOLLOW_ANY
+    // atomically rejects symlinks throughout the remaining path, including the root.
+    const parent = await fs.realpath(path.dirname(root));
+    const O_NOFOLLOW_ANY = 0x20000000;
+    return fs.open(path.join(parent, path.basename(root), relative), constants.O_RDONLY | constants.O_NONBLOCK | O_NOFOLLOW_ANY);
+  }
+  if (process.platform !== 'linux') throw new Error('Secure Bedrock snapshot reads require Linux or macOS');
+
+  // Node does not expose openat(2). procfs pins the parent directory while the
+  // kernel resolves exactly one untrusted component with O_NOFOLLOW per open.
+  let directory = await fs.open(root, flags | constants.O_DIRECTORY);
+  try {
+    const parts = relative.split(path.sep);
+    for (const part of parts.slice(0, -1)) {
+      const child = await fs.open(`/proc/self/fd/${directory.fd}/${part}`, flags | constants.O_DIRECTORY);
+      const parent = directory;
+      directory = child;
+      await parent.close();
+    }
+    return await fs.open(`/proc/self/fd/${directory.fd}/${parts[parts.length - 1]}`, flags);
+  } finally {
+    await directory.close();
+  }
+}
+
 // A snapshot can contain a growing LevelDB file. BDS specifies the exact prefix to copy.
 export async function copyPrefix(root: string, source: string, destination: string, size: number, owner?: { uid: number; gid: number }, exact = false): Promise<string> {
-  await assertContained(root, source);
-  const input = await fs.open(source, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  const input = await openSnapshotFile(root, source);
   try {
     const before = await input.stat();
     if (!before.isFile() || before.size < size) throw new Error('Bedrock save file is incomplete');
@@ -65,6 +96,7 @@ export async function copyPrefix(root: string, source: string, destination: stri
         if (after.size !== size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs) throw new Error('Bedrock world file changed while copying');
       }
       if (owner && (process.getuid() !== owner.uid || process.getgid() !== owner.gid)) await output.chown(owner.uid, owner.gid);
+      await output.sync();
       return hash.digest('hex');
     } finally {
       await output.close();
@@ -77,13 +109,12 @@ export async function copyPrefix(root: string, source: string, destination: stri
 export async function readSnapshot(root: string, id: string): Promise<Snapshot> {
   if (!SNAPSHOT_ID.test(id)) throw new BadRequestException('Invalid snapshot ID');
   const meta = path.join(root, id, 'metadata.json');
-  await assertContained(root, meta);
-  const handle = await fs.open(meta, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  const handle = await openSnapshotFile(root, meta);
   try {
     const stat = await handle.stat();
     if (!stat.isFile() || stat.size > MAX_METADATA_BYTES) throw new Error('Invalid snapshot metadata');
     const snap: Snapshot = JSON.parse(await handle.readFile('utf8'));
-    if (snap?.id !== id || !validWorld(snap.world) || !Number.isFinite(Date.parse(snap.createdAt)) || !Array.isArray(snap.files)) {
+    if (snap?.id !== id || !validWorld(snap.world) || typeof snap.createdAt !== 'string' || !Number.isFinite(Date.parse(snap.createdAt)) || !Array.isArray(snap.files)) {
       throw new Error('Invalid snapshot metadata');
     }
     const names = new Set<string>();

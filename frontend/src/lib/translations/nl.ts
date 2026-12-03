@@ -10,6 +10,7 @@ export const nl: Record<TranslationKey, string> = {
   bedrockBackupNow: "Back-up maken",
   bedrockBackupDone: "Back-up van de wereld gemaakt",
   bedrockRestore: "Wereld herstellen",
+  bedrockRestoreCleanup: "Wereld hersteld. Je kunt de server starten zodra het opruimen klaar is. Het paneel probeert het automatisch opnieuw.",
   bedrockRestoreDone: "Wereld hersteld",
   bedrockBackupWorking: "Bewerking wordt uitgevoerd…",
   bedrockBackupListError: "De wereldback-ups konden niet worden geladen.",

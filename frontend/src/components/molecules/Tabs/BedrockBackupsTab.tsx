@@ -42,9 +42,14 @@ export function BedrockBackupsTab({ serverId, status, canManage }: Props) {
     setBusy(true);
     setSelected(null);
     try {
-      if (snapshot) await restoreBedrockSnapshot(serverId, snapshot.id);
-      else await createBedrockSnapshot(serverId);
-      mcToast.success(t(snapshot ? 'bedrockRestoreDone' : 'bedrockBackupDone'));
+      if (snapshot) {
+        const result = await restoreBedrockSnapshot(serverId, snapshot.id);
+        if (result.cleanupPending) mcToast.warning(t('bedrockRestoreCleanup'));
+        else mcToast.success(t('bedrockRestoreDone'));
+      } else {
+        await createBedrockSnapshot(serverId);
+        mcToast.success(t('bedrockBackupDone'));
+      }
     } catch (error) {
       const reason = isAxiosError(error) && error.response?.data?.message;
       mcToast.error(typeof reason === 'string' ? reason : t('error'));

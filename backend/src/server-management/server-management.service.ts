@@ -180,16 +180,23 @@ export class ServerManagementService {
   }
 
   // A failed Docker lookup must never be mistaken for a stopped world during restore.
-  async getBackupContainer(serverId: string): Promise<{ id: string; status: string; startedAt: string } | null> {
+  async getBackupContainer(serverId: string): Promise<{ id: string; status: string; startedAt: string; usesPanelWorldMount: boolean } | null> {
     if (!this.validateServerId(serverId)) throw new BadRequestException('Invalid server ID');
     const result = await this.execComposeCommand(serverId, DOCKER_COMMANDS.COMPOSE_PS_SERVICE);
     const id = result.stdout.toString().trim();
     if (!id) return null;
     if (!/^[a-f0-9]{12,64}$/i.test(id)) throw new Error('Could not identify the Minecraft container');
-    const state = await this.executeProcess('docker', ['inspect', '--format', '{{json .State}}', id], { timeout: 5000 }, 16_384);
+    const format = '[{{json .State.Status}},{{json .State.StartedAt}},{{json .Mounts}},{{json .HostConfig.Tmpfs}}]';
+    const state = await this.executeProcess('docker', ['inspect', '--format', format, id], { timeout: 5000 }, 128 * 1024);
     if (state.exitCode !== 0) throw new Error('Could not inspect the Minecraft container');
-    const { Status: status, StartedAt: startedAt } = JSON.parse(state.stdout);
-    return { id, status, startedAt };
+    const [status, startedAt, mounts, tmpfs] = JSON.parse(state.stdout);
+    const expected = path.join(this.SERVERS_HOST_DIR, serverId, 'mc-data');
+    const coversWorld = (target: string) => target === '/' || target === '/data' || target === '/data/worlds' || target.startsWith('/data/worlds/');
+    const worldMounts = mounts.filter((mount: { Destination: string }) => coversWorld(mount.Destination));
+    const [data] = worldMounts;
+    const usesPanelWorldMount = worldMounts.length === 1 && data.Destination === '/data' && data.Type === 'bind'
+      && data.Source === expected && !Object.keys(tmpfs ?? {}).some(coversWorld);
+    return { id, status, startedAt, usesPanelWorldMount };
   }
 
   private readonly logger = new Logger(ServerManagementService.name);
@@ -2123,14 +2130,16 @@ export class ServerManagementService {
   }
 
   async executeCommand(serverId: string, command: string, rconPort?: string, rconPassword?: string): Promise<CommandExecutionResponse> {
+    let release: (() => void) | undefined;
     try {
       if (!this.validateServerId(serverId)) {
         return { success: false, output: 'Invalid server ID' };
       }
 
       const normalizedCommand = this.normalizeCommandInput(command);
-      if (this.worldOperations.has(serverId) && /^\/?save\s+(?:hold|query|resume)\b/i.test(normalizedCommand)) {
-        return { success: false, output: 'A server operation is in progress' };
+      if (/^\/?save\s+(?:hold|query|resume)\b/i.test(normalizedCommand)) {
+        release = this.acquireWorldOperation(serverId);
+        if (!release) return { success: false, output: 'A server operation is in progress' };
       }
       if (!normalizedCommand) {
         return { success: false, output: 'Invalid command payload: command is empty after normalization' };
@@ -2178,6 +2187,8 @@ export class ServerManagementService {
     } catch (error) {
       this.logger.error(`Error executing command on server ${serverId}`, error);
       return { success: false, output: `Execution failed: ${(error as Error).message}` };
+    } finally {
+      release?.();
     }
   }
 
@@ -2298,8 +2309,11 @@ export class ServerManagementService {
       this.alertsService.markExpectedStop(serverId);
       this.cancelReadyWatch(serverId);
 
-      const edition = await this.getServerEdition(serverId);
-      if (edition !== 'BEDROCK') {
+      const edition = await this.getServerEdition(serverId).catch((error: Error) => {
+        this.logger.warn(`Could not determine edition for ${serverId}, proceeding with compose shutdown: ${error.message}`);
+        return null;
+      });
+      if (edition === 'JAVA') {
         await this.requestRconStop(serverId);
       }
 

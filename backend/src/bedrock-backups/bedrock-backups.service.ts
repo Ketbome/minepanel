@@ -7,6 +7,7 @@ import * as path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { assertContained } from 'src/common/fs/contained-path';
+import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { ServerStoreService } from 'src/docker-compose/server-store.service';
 import { ServerManagementService } from 'src/server-management/server-management.service';
 import { copyPrefix, MAX_METADATA_BYTES, parseSaveQuery, readSnapshot, Snapshot, SNAPSHOT_ID, snapshotInfo, validFile, validWorld } from './bedrock-snapshot';
@@ -18,6 +19,11 @@ type Operation =
   | { type: 'restore'; id: string; world: string };
 const absent = (error: unknown) => (error as NodeJS.ErrnoException)?.code === 'ENOENT';
 const exists = (file: string) => fs.lstat(file).then(() => true, (error) => { if (absent(error)) return false; throw error; });
+
+async function syncDirectory(dir: string) {
+  const handle = await fs.open(dir, 'r');
+  try { await handle.sync(); } finally { await handle.close(); }
+}
 
 // Writes and recursive removals must use the intended directory, even when an internal symlink
 // still resolves inside mc-data. Missing trailing components are safe for staging.
@@ -43,7 +49,7 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
   private recoveryRun?: Promise<void>;
   private readonly pending = new Set<string>();
 
-  constructor(config: ConfigService, private readonly store: ServerStoreService, private readonly management: ServerManagementService) {
+  constructor(config: ConfigService, private readonly store: ServerStoreService, private readonly management: ServerManagementService, private readonly compose: DockerComposeService) {
     this.servers = config.getOrThrow<string>('serversDir');
     this.journals = path.join(path.dirname(config.getOrThrow<{ path: string }>('database').path), 'bedrock-backup-state');
   }
@@ -91,29 +97,43 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
     const config = await this.store.readConfig(id);
     if (!config) throw new NotFoundException('Server not found');
     if (config.edition !== 'BEDROCK') throw new BadRequestException('Bedrock world backups require a Bedrock server');
+    return config;
   }
 
   private root(id: string) { return checkedPath(path.join(this.servers, id), 'backups', 'bedrock'); }
-  private data(id: string) { return checkedPath(path.join(this.servers, id), 'mc-data'); }
+  private async data(id: string) {
+    const config = await this.requireServer(id);
+    if (!this.compose.usesPanelWorldMount(config)) throw new ConflictException('Bedrock world snapshots require the managed mc-data mount without custom world mounts');
+    return checkedPath(path.join(this.servers, id), 'mc-data');
+  }
   private marker(id: string) { return path.join(this.journals, id + '.json'); }
 
   private async remember(id: string, operation: Operation) {
-    await fs.mkdir(this.journals, { recursive: true, mode: 0o700 });
+    const firstCreated = await fs.mkdir(this.journals, { recursive: true, mode: 0o700 });
+    const existingAncestor = path.dirname(firstCreated ?? this.journals);
+    for (let dir = path.dirname(this.journals); ; dir = path.dirname(dir)) {
+      await syncDirectory(dir);
+      if (dir === existingAncestor) break;
+    }
     const tmp = this.marker(id) + '.tmp';
     await fs.writeFile(tmp, JSON.stringify(operation), { mode: 0o600, flush: true });
     await fs.rename(tmp, this.marker(id));
+    await syncDirectory(this.journals);
     this.pending.add(id);
     if (operation.type === 'restore') this.management.setWorldRestorePending(id, true);
   }
 
   private async forget(id: string) {
     await fs.rm(this.marker(id), { force: true });
+    await syncDirectory(this.journals);
     this.pending.delete(id);
     this.management.setWorldRestorePending(id, false);
   }
 
   private async recover(id: string) {
-    const op: Operation = JSON.parse(await fs.readFile(this.marker(id), 'utf8'));
+    const marker = await fs.readFile(this.marker(id), 'utf8').catch((error) => { if (absent(error)) return null; throw error; });
+    if (marker === null) return this.forget(id); // Retry a journal unlink whose directory sync failed.
+    const op: Operation = JSON.parse(marker);
     if (!SNAPSHOT_ID.test(op.id)) throw new Error('Invalid Bedrock recovery state');
     if (op.type === 'hold') {
       const active = await this.management.getBackupContainer(id);
@@ -140,7 +160,13 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
           throw new ConflictException('Restore recovery found a competing world. Move it aside while the server is stopped, then retry.');
         }
       }
+      // A crash can leave either half of a cross-directory rename unflushed.
+      // Persist both directories before removing the only copy of the previous world.
+      if (await exists(stage)) await syncDirectory(stage);
+      const worlds = path.dirname(target);
+      await syncDirectory(worlds);
       await fs.rm(stage, { recursive: true, force: true });
+      await syncDirectory(worlds);
     } else {
       throw new Error('Invalid Bedrock recovery state');
     }
@@ -233,25 +259,25 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
     if (!release) throw new ConflictException('Another server operation is in progress');
     try {
       if (this.pending.has(id)) await this.recover(id);
+      const data = await this.data(id);
       const active = await this.management.getBackupContainer(id);
+      if (active && !active.usesPanelWorldMount) throw new ConflictException('Container uses a custom Bedrock world mount');
       if (active?.status !== 'running') throw new ConflictException('Start the Bedrock server to back up its live world');
       const root = await this.root(id);
       await fs.mkdir(root, { recursive: true });
       const snapshotId = randomUUID();
       const stage = await checkedPath(root, '.partial-' + snapshotId);
-      await this.remember(id, { type: 'hold', id: snapshotId, container: active.id, startedAt: active.startedAt });
+      await fs.mkdir(stage, { mode: 0o700 });
       let snap: Snapshot;
       try {
-        await fs.mkdir(stage, { mode: 0o700 });
+        await this.remember(id, { type: 'hold', id: snapshotId, container: active.id, startedAt: active.startedAt });
         const status = await this.saveStatus(active.id, 'save hold', /^\[[^\]\r\n]+ (?:INFO|ERROR)\] (Saving\.\.\.|The command is already running)\.?\r?$/m);
         if (status !== 'Saving...') {
           // Another operator owns this hold. Clean our staging without resuming their save.
-          await fs.rm(stage, { recursive: true, force: true });
           await this.forget(id);
           throw new ConflictException('Bedrock is already saving');
         }
         const { world, files } = await this.savedFiles(active.id);
-        const data = await this.data(id);
         snap = { id: snapshotId, world, createdAt: new Date().toISOString(), bytes: 0, files: [] };
         for (const file of await this.worldFiles(data, world, files)) {
           const source = await checkedPath(data, 'worlds', world, file.path);
@@ -271,6 +297,7 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
         await this.forget(id);
       } catch (error) {
         if (this.pending.has(id)) await this.recover(id);
+        else await fs.rm(stage, { recursive: true, force: true });
         throw error;
       }
       return snapshotInfo(snap);
@@ -279,6 +306,7 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
 
   private async requireStopped(id: string) {
     const found = await this.management.getBackupContainer(id);
+    if (found && !found.usesPanelWorldMount) throw new ConflictException('Container uses a custom Bedrock world mount');
     if (found && !['exited', 'created', 'dead'].includes(found.status)) throw new ConflictException('Stop the Bedrock server before restoring');
   }
 
@@ -290,10 +318,10 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
     try {
       if (this.pending.has(id)) await this.recover(id);
       await this.requireStopped(id);
+      const data = await this.data(id);
       const root = await this.root(id);
       await checkedPath(root, snapshotId);
       const snapshot = await readSnapshot(root, snapshotId).catch((error) => { if (absent(error)) throw new NotFoundException('Snapshot not found'); throw error; });
-      const data = await this.data(id);
       const worlds = await checkedPath(data, 'worlds');
       // A world restore may follow a data clear. Recreate the parent under the game
       // mount and give it the same ownership as the other game-managed directories.
@@ -301,6 +329,7 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
         const owner = await fs.stat(data);
         await fs.mkdir(worlds);
         if (process.getuid() !== owner.uid || process.getgid() !== owner.gid) await fs.chown(worlds, owner.uid, owner.gid);
+        await syncDirectory(data);
       }
       const target = await checkedPath(data, 'worlds', snapshot.world);
       const owner = await fs.stat(await exists(target) ? target : worlds);
@@ -318,21 +347,39 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
           if (digest !== file.sha256) throw new BadRequestException('Snapshot checksum mismatch');
         }
         // BDS also needs write access to the LevelDB directories when it next starts.
-        if (process.getuid() !== owner.uid || process.getgid() !== owner.gid) {
-          const dirs = new Set([replacement]);
-          for (const f of snapshot.files) {
-            let folder = path.dirname(path.join(replacement, f.path));
-            while (folder !== replacement && !dirs.has(folder)) { dirs.add(folder); folder = path.dirname(folder); }
-          }
-          for (const dir of dirs) await fs.chown(dir, owner.uid, owner.gid);
+        const dirs = new Set([replacement]);
+        for (const f of snapshot.files) {
+          let folder = path.dirname(path.join(replacement, f.path));
+          while (folder !== replacement && !dirs.has(folder)) { dirs.add(folder); folder = path.dirname(folder); }
         }
+        for (const dir of [...dirs].sort((a, b) => b.length - a.length)) {
+          if (process.getuid() !== owner.uid || process.getgid() !== owner.gid) await fs.chown(dir, owner.uid, owner.gid);
+          await syncDirectory(dir);
+        }
+        await syncDirectory(stage);
+        await syncDirectory(worlds);
         await this.requireStopped(id);
-        if (await exists(target)) await fs.rename(target, path.join(stage, 'previous'));
+        if (await exists(target)) {
+          await fs.rename(target, path.join(stage, 'previous'));
+          await syncDirectory(stage);
+          await syncDirectory(worlds);
+        }
         await fs.rename(replacement, target);
-      } finally {
+      } catch (error) {
         await this.recover(id);
+        throw error;
       }
-      return { success: true, world: snapshot.world };
+      // The world has been installed. Recovery durably finishes the swap and removes
+      // the previous copy. A cleanup outage keeps the lifecycle fence and is retried.
+      try {
+        await syncDirectory(worlds);
+        await syncDirectory(stage);
+        await this.recover(id);
+      } catch {
+        this.logger.warn(`Bedrock world installed for ${id}; restore cleanup pending`);
+        return { success: true, world: snapshot.world, cleanupPending: true };
+      }
+      return { success: true, world: snapshot.world, cleanupPending: false };
     } finally { release(); }
   }
 }
