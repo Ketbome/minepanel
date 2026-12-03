@@ -565,27 +565,11 @@ When the server runs behind the proxy, Minepanel sets `RCON_HOST` to the server 
 
 ### Manual Backup
 
-There is no "back up now" button: the sidecar runs on **Backup Interval** (and at start with
-**Backup on Startup**). Archives land in `servers/<id>/backups` (or the **Host Backup
-Directory**), which the global **Files** page can browse and download. For a one-off copy:
-
-```bash
-# Backup a specific server
-cd servers/my-server
-tar -czf ../my-server-backup-$(date +%Y%m%d).tar.gz mc-data/
-```
+Open **Backups** on a running Java server and select **Back up now**. The sidecar uses the configured method and retention. While stopped, configure a fixed interval, daily time, selected weekdays or custom five-field cron schedule. Calendar schedules use UTC and include a preview in your local timezone.
 
 ### Restore from Backup
 
-1. Stop the server
-2. Extract backup to `mc-data` folder
-3. Start the server
-
-```bash
-docker compose stop mc
-tar -xzf backup.tar.gz -C servers/my-server/
-docker compose start mc
-```
+For restic, stop the server from the panel. Open **Backups**, refresh snapshots and select **Restore** for the required timestamp. Review and confirm the replacement. Partial snapshots preserve unrelated files. Full-root snapshots replace the live tree. The previous data is kept beside `mc-data`. For tar archives, see the [backup and restore guide](/guides/minecraft-server-backup-docker).
 
 ## Updates
 

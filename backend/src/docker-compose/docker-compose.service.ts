@@ -1,3 +1,4 @@
+import { validBackupCron } from 'src/common/compose/backup-cron';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { exec } from 'node:child_process';
@@ -251,6 +252,7 @@ export class DockerComposeService implements OnApplicationBootstrap {
         broadcastRconToOps: env.BROADCAST_RCON_TO_OPS === 'true',
 
         enableBackup: !!backupService,
+        backupCron: backupEnv.CRON_SCHEDULE,
         backupInterval: backupEnv.BACKUP_INTERVAL ?? '24h',
         backupMethod: backupEnv.BACKUP_METHOD ?? 'tar',
         backupInitialDelay: backupEnv.INITIAL_DELAY ?? '2m',
@@ -1395,6 +1397,12 @@ export class DockerComposeService implements OnApplicationBootstrap {
       PRUNE_BACKUPS_DAYS: config.backupPruneDays || '7',
       DEST_DIR: config.backupDestDir || '/backups',
     };
+
+    if (config.backupCron) {
+      if (!validBackupCron(config.backupCron)) throw new Error('Invalid backup cron schedule');
+      env.CRON_SCHEDULE = config.backupCron;
+    }
+    env.SKIP_LOCKING = 'false';
 
     if (strategy.supportsRcon()) {
       // On the shared proxy network every stack registers an "mc" alias, so target this server's own alias

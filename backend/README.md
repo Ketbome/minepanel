@@ -73,3 +73,5 @@ Opt-in disk and backup probes run independently every minute, with bounded Docke
 
 Lifecycle controls return after the server operation completes; notification delivery continues
 in the background. Backup freshness follows the backup sidecar startup time.
+
+Java backup operations use the Backups tab and the Compose `backup` service. A UTC `backupCron` overrides interval scheduling. Restic restore requires a stopped stack and server-file write permission. It verifies staged files before replacing `mc-data` and retains the previous directory. Partial snapshots preserve unrelated live files. Backup and restore commands have a six-hour deadline. If Docker cannot confirm a timed-out restore container has stopped, check the server log before removing its retained staging directory.

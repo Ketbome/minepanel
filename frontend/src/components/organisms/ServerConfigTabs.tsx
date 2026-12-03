@@ -1,4 +1,5 @@
-import { FormEvent, FC, useEffect, useState } from "react";
+import { FormEvent, FC, useEffect, useRef, useState } from "react";
+import { nextBackupOccurrence } from "@/lib/server-config/backup-cron";
 import dynamic from "next/dynamic";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ServerConfig } from "@/lib/types/types";
@@ -97,7 +98,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "mods", label: t("mods"), icon: Package, group: "config", show: showModsTab, disabled: isServerRunning, keywords: "mods modpack curseforge modrinth ftb gtnh forge fabric neoforge api key" },
     { value: "modwatch", label: t("modWatch"), icon: Eye, group: "monitoring", show: showModsTab, disabled: false, keywords: "mod watch actualizaciones updates changelog versiones versions notas notes" },
     { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: isServerRunning, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
-    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: isServerRunning },
+    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: false },
     { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: isServerRunning, advanced: true },
     { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: true, disabled: false, keywords: "logs registros consola console errores errors crash" },
     { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: showCommandsTab, disabled: !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
@@ -187,7 +188,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     ...(showBackupsTab
       ? [
           { value: "set-backups", label: t("backups"), icon: Archive, target: "backups", group: t("backups"), field: "enableBackup", keywords: "backup copia respaldo snapshot" },
-          { value: "set-backup-interval", label: t("backupInterval"), icon: Archive, target: "backups", group: t("backups"), field: "backupInterval", keywords: "intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
+          { value: "set-backup-interval", label: t("backupScheduleTitle"), icon: Archive, target: "backups", group: t("backups"), field: "backupSchedule", keywords: "intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
           { value: "set-backup-method", label: t("backupMethod"), icon: Archive, target: "backups", group: t("backups"), field: "backupMethod", keywords: "metodo method restic rclone rsync tar s3 repositorio repository" },
         ]
       : []),
@@ -209,6 +210,9 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   // server always renders "type", so reading window here would hydrate a
   // different subtree and crash React.
   const [activeTab, setActiveTab] = useState("type");
+  const [customDraft, setCustomDraft] = useState<{ server: string; value: string } | null>(null);
+  const draft = customDraft?.server === serverId ? customDraft.value : null;
+  const backupForm = useRef<HTMLFormElement>(null);
   const [hashApplied, setHashApplied] = useState(false);
   const [savedConfig, setSavedConfig] = useState<ServerConfig | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -296,14 +300,17 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     // Only config tabs save through this form; buttons without a type in the other tabs submit it too.
-    if (tabsMeta.find((tab) => tab.value === activeTab)?.group !== "config") return;
-    const success = await saveConfig();
-    if (success) {
-      setSavedConfig(config);
-    }
+    if (isServerRunning || tabsMeta.find((tab) => tab.value === activeTab)?.group !== "config") return;
+    await handleSaveConfig();
   };
 
   const handleSaveConfig = async () => {
+    if (showBackupsTab && config.enableBackup && draft !== null && !nextBackupOccurrence(draft.trim(), Date.now())) {
+      setActiveTab("backups");
+      setRequestedField("backupCron");
+      return false;
+    }
+    if (activeTab === "backups" && !backupForm.current?.reportValidity()) return false;
     const success = await saveConfig();
     if (success) {
       setSavedConfig(config);
@@ -330,17 +337,17 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   }, [applicableSignature, visibleSignature, activeTab, setConfigMode]);
 
   useEffect(() => {
-    if (isServerRunning) {
-      const disabledTabs = ["type", "game", "worlds", "access", "network", "resources", "lifecycle", "addons", "mods", "plugins", "backups", "advanced"];
+    if (hashApplied && isServerRunning) {
+      const disabledTabs = ["type", "game", "worlds", "access", "network", "resources", "lifecycle", "addons", "mods", "plugins", "advanced"];
       if (disabledTabs.includes(activeTab)) {
         setActiveTab("logs");
       }
     }
-  }, [isServerRunning, activeTab]);
+  }, [hashApplied, isServerRunning, activeTab]);
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
-      {!isServerRunning && <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} />}
+      {!isServerRunning && <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges || (config.enableBackup && draft !== null && draft.trim() !== config.backupCron)} />}
 
       <ConfigModeToggle mode={configMode} onChange={setConfigMode} hiddenCount={hiddenTabCount} />
 
@@ -358,7 +365,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form ref={backupForm} onSubmit={handleSubmit}>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="mc-panel min-w-0 p-2 sm:p-4 text-gray-200 min-h-[400px]">
               <TabsContent value="type" className="space-y-4 mt-0">
@@ -419,7 +426,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
               {showBackupsTab && (
                 <TabsContent value="backups" className="space-y-4 mt-0">
-                  <BackupsTab config={config} updateConfig={updateConfig} />
+                  <BackupsTab draft={draft} setDraft={value => setCustomDraft(value === null ? null : { server: serverId, value })} key={serverId} serverId={serverId} running={isServerRunning} config={config} updateConfig={updateConfig} />
                 </TabsContent>
               )}
 

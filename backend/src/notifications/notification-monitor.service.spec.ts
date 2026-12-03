@@ -175,6 +175,25 @@ describe('NotificationMonitorService', () => {
     expect(execFile).toHaveBeenCalledWith('docker', expect.arrayContaining(['--host', 'srv', '--path', '/data']), expect.any(Object), expect.any(Function));
   });
 
+  it('uses the next UTC cron time even when interval scheduling would pause', async () => {
+    policy.staleBackupEnabled = true;
+    policy.backupFailureEnabled = false;
+    policy.staleBackupToleranceMinutes = 5;
+    const config = { enableBackup: true, edition: 'JAVA', backupMethod: 'restic', backupCron: '0 13 * * *', pauseIfNoPlayers: true };
+    store.readConfig.mockResolvedValue(config);
+    const state = JSON.stringify({ Running: true, StartedAt: new Date(now - 3 * 3_600_000).toISOString() });
+    (execFile as unknown as jest.Mock).mockImplementation((_cmd, args, _opts, callback) => {
+      if (args[0] === 'compose') callback(null, args.at(-1) === 'mc' ? 'mc-id' : 'backup-id', '');
+      else if (args[0] === 'inspect') callback(null, state + '\n' + state, '');
+      else callback(null, '[]', '');
+    });
+    await service.collect();
+    expect(notifications.sendOperationalAlert).not.toHaveBeenCalled();
+    jest.setSystemTime(now + 66 * 60_000);
+    await service.collect();
+    expect(notifications.sendOperationalAlert).toHaveBeenCalledWith('stale', 'srv', expect.any(String));
+  });
+
   it('does not infer overdue backups for Bedrock, intentional pauses or custom compose schedules', async () => {
     policy.staleBackupEnabled = true;policy.backupFailureEnabled = false;
     for (const config of [{ edition: 'BEDROCK' }, { edition: 'JAVA', pauseIfNoPlayers: true }, { edition: 'JAVA', composeSnippets: [{ yaml: 'custom' }] }]) {

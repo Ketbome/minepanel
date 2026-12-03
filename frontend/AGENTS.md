@@ -481,3 +481,7 @@ input, keyboard suggestions, searchable presets and response history presentatio
 submissions and stale responses. Preset/history selection only fills the input; it must
 never execute a command. Keep the workbench mounted when switching Commands/World,
 and keyed by server ID so drafts and history cannot cross servers.
+
+Keep the Java Backups tab reachable while running for on-demand backups. `backup-actions.tsx` binds the restore confirmation to the selected snapshot and server. Settings are editable while stopped.
+
+The Java backup schedule editor in `frontend/src/components/molecules/Tabs/backup-schedule.tsx` stores calendar presets as the existing five-field UTC `backupCron`. Show the next calendar time in the browser timezone and preserve custom expressions on load.

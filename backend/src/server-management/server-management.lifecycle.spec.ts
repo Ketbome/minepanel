@@ -8,6 +8,7 @@ jest.mock('fs-extra', () => ({
   readFile: jest.fn(),
   remove: jest.fn(),
   ensureDir: jest.fn(),
+  mkdtemp: jest.fn(),
   ensureDirSync: jest.fn(),
   move: jest.fn(),
   lstat: jest.fn(async () => ({ isDirectory: () => true, isSymbolicLink: () => false })),
@@ -123,7 +124,8 @@ describe('ServerManagementService lifecycle', () => {
     (fs.readFile as unknown as jest.Mock).mockImplementation(async () => compose);
     (fs.readdir as unknown as jest.Mock).mockResolvedValue([]);
     (fs.stat as unknown as jest.Mock).mockResolvedValue({ isDirectory: () => true, mtime: new Date('2026-01-01T00:00:00Z') });
-    mockExec.mockImplementation(async (cmd: string) => {
+    mockExec.mockImplementation(async (command: string, args?: string[]) => {
+      const cmd = Array.isArray(args) ? [command, ...args].join(' ') : command;
       for (const [pattern, result] of execRoutes) {
         if (pattern.test(cmd)) return typeof result === 'function' ? result(cmd) : result;
       }
@@ -760,19 +762,74 @@ describe('ServerManagementService lifecycle', () => {
 
   describe('backups and players', () => {
     it('getBackupSnapshots parses restic output and maps errors', async () => {
-      route(/restic snapshots/, { stdout: JSON.stringify([{ id: 'abcdef1234567890', time: 't', paths: ['/data'], tags: ['x'], hostname: 'h' }, { short_id: 's', paths: 'nope' }]) });
+      route(/restic backup snapshots/, { stdout: JSON.stringify([{ id: 'abcdef1234567890', time: 't', paths: ['/data'], tags: ['x'], hostname: 'srv' }, { short_id: 's', paths: 'nope' }]) });
       const result = await service.getBackupSnapshots('srv');
       expect(result.success).toBe(true);
       expect(result.snapshots).toEqual([
-        { id: 'abcdef1234567890', shortId: 'abcdef12', time: 't', paths: ['/data'], tags: ['x'], hostname: 'h' },
-        { id: '', shortId: 's', time: '', paths: [], tags: [], hostname: '' },
+        { id: 'abcdef1234567890', shortId: 'abcdef12', time: 't', paths: ['/data'], tags: ['x'], hostname: 'srv' },
       ]);
 
-      route(/restic snapshots/, () => Promise.reject(new Error('Error: No such container: srv-backup')));
-      expect((await service.getBackupSnapshots('srv')).error).toBe('Backup container is not running');
-      route(/restic snapshots/, () => Promise.reject(new Error('repo locked')));
+      route(/restic backup snapshots/, () => Promise.reject(new Error('Error: No such container: srv-backup')));
+      expect((await service.getBackupSnapshots('srv')).error).toMatch(/Could not list/);
+      route(/restic backup snapshots/, () => Promise.reject(new Error('repo locked')));
       expect((await service.getBackupSnapshots('srv')).error).toMatch(/Could not list/);
       expect((await service.getBackupSnapshots('bad id')).error).toBe('Invalid server ID');
+    });
+
+    it('reports sidecar failures even if the process exited successfully and releases the lock', async () => {
+      store.readConfig.mockResolvedValue({ enableBackup: true });
+      route(/backup now/, { stdout: '2026-12-01T12:00:00Z ERROR Backup failed with exit code 3' });
+      await expect(service.runBackupAction('srv')).rejects.toThrow('Backup failed');
+      route(/backup now/, { stdout: 'done' });
+      await expect(service.runBackupAction('srv')).resolves.toBeUndefined();
+    });
+
+    it.each([false, true])('serializes lifecycle calls during backup operations (restore=%s)', async restore => {
+      store.readConfig.mockResolvedValue({ enableBackup: true, backupMethod: 'restic' });
+      let finish!: (value: ExecResult) => void;
+      route(restore ? /restic backup snapshots/ : /backup now/, () => new Promise(resolve => { finish = resolve; }));
+      const operation = service.runBackupAction('srv', restore ? 'a'.repeat(64) : undefined);
+      await settle();
+      expect(await service.startServer('srv')).toBe(false);
+      expect(await service.stopServer('srv')).toBe(false);
+      expect(await service.forceStopServer('srv')).toBe(false);
+      expect(await service.restartServer('srv')).toBe(false);
+      expect(await service.clearServerData('srv')).toBe(false);
+      expect(await service.deleteServer('srv')).toBe(false);
+      finish({ stdout: restore ? '[]' : 'done' });
+      if (restore) await expect(operation).rejects.toThrow('does not belong');
+      else await operation;
+      route(/backup now/, { stdout: 'done' });
+      await expect(service.runBackupAction('srv')).resolves.toBeUndefined();
+    });
+
+    it.each([true, false])('only removes staging after the timed-out writer is stopped (removed=%s)', async removed => {
+      const id = 'a'.repeat(64);
+      store.readConfig.mockResolvedValue({ enableBackup: true, backupMethod: 'restic' });
+      route(/compose ps --all/, { stdout: '' });
+      route(/restic backup snapshots/, { stdout: JSON.stringify([{ id, hostname: 'srv', paths: ['/data'] }]) });
+      (fs.remove as unknown as jest.Mock).mockResolvedValue(undefined);
+      (fs.mkdtemp as unknown as jest.Mock).mockResolvedValue('/app/servers/srv/.restore-abcd');
+      route(/restic backup restore/, () => Promise.reject(new Error('https://user:secret@repo.example?token=secret')));
+      route(/docker rm -f minepanel-restore-/, () => removed ? { stdout: '' } : Promise.reject(new Error('daemon unavailable')));
+      const log = jest.spyOn(service['logger'], 'error');
+      await expect(service.runBackupAction('srv', id)).rejects.toThrow('Restic restore failed');
+      expect(log).toHaveBeenCalledWith(expect.stringContaining('https://***@repo.example?token=***'));
+      expect(mockExec.mock.calls.some(([cmd, args, options]) => cmd === 'docker' && Array.isArray(args) && args.includes('restore') && options.timeout > 120_000)).toBe(true);
+      expect((fs.remove as unknown as jest.Mock).mock.calls.some(([dir]) => dir === '/app/servers/srv/.restore-abcd')).toBe(removed);
+      await expect(service.runBackupAction('srv')).resolves.toBeUndefined();
+    });
+
+    it('rejects an active stack, foreign snapshots and invalid IDs before restore', async () => {
+      const id = 'a'.repeat(64);
+      store.readConfig.mockResolvedValue({ enableBackup: true, backupMethod: 'restic' });
+      await expect(service.runBackupAction('srv', 'latest')).rejects.toThrow('Invalid');
+      route(/compose ps --all/, { stdout: 'container' });
+      await expect(service.runBackupAction('srv', id)).rejects.toThrow('Stop the server');
+      route(/compose ps --all/, { stdout: '' });
+      route(/restic backup snapshots/, { stdout: JSON.stringify([{ id, hostname: 'other', paths: ['/data'] }]) });
+      await expect(service.runBackupAction('srv', id)).rejects.toThrow('does not belong');
+      expect(spawn).not.toHaveBeenCalled();
     });
 
     it('executeCommand on Bedrock only reports delivery', async () => {
