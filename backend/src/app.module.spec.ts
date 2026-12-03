@@ -11,8 +11,6 @@ import { AppModule } from './app.module';
 describe('AppModule wiring', () => {
   let workDir: string;
 
-  const realConfig = new ConfigService();
-
   beforeAll(async () => {
     workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'minepanel-app-'));
     await fs.ensureDir(path.join(workDir, 'servers'));
@@ -26,17 +24,12 @@ describe('AppModule wiring', () => {
   it('resolves every provider, so no service depends on a module that is not imported', async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ConfigService)
-      .useValue({
-        // Redirect the paths that are absolute in production; everything else
-        // falls through to the real configuration.
-        get: (key: string) => {
-          if (key === 'serversDir') return path.join(workDir, 'servers');
-          if (key === 'serversHostDir') return `${workDir}/servers`;
-          if (key === 'database') return { path: path.join(workDir, 'data', 'test.db') };
-          if (key === 'jwtSecret') return 'test-secret-for-module-compilation';
-          return realConfig.get(key);
-        },
-      })
+      .useValue(new ConfigService({
+        serversDir: path.join(workDir, 'servers'),
+        serversHostDir: path.join(workDir, 'servers'),
+        database: { path: path.join(workDir, 'data', 'test.db') },
+        jwtSecret: 'test-secret-for-module-compilation',
+      }))
       .compile();
 
     expect(moduleRef).toBeDefined();

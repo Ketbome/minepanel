@@ -150,13 +150,22 @@ token’s scope and the owner’s current permissions.
 
 Smaller, high-value items that fit the current single-node architecture.
 
-### v1.14: MCP clients and Bedrock console commands
+### v1.14: MCP clients and Bedrock server management
 
 - Provide client-specific setup examples for Claude Code, Cursor and VS Code.
 - Verify REST and MCP access end to end, including read-only tokens, changes to server access
   and token revocation.
 - Send Bedrock commands without RCON, track delivery, and follow shared server output in the
   Commands tab with log permission.
+- Manage Bedrock access lists and inspect native player permissions.
+- Schedule Bedrock commands and rotating announcements, with delivery status on each run.
+- Back up a live Bedrock world locally and restore its verified snapshot while stopped.
+
+**Open acceptance test** (requires two Xbox-authenticated Bedrock players):
+
+- [ ] Enable the allowlist and online authentication. List only the first account.
+  Confirm that the first player can join and that the second player is denied. Restart
+  the game and repeat both attempts. Record the BDS version and observed results.
 
 ### Backups
 
@@ -315,15 +324,6 @@ Building on the existing [API tokens and MCP endpoint](/mcp), the next steps are
 
 ---
 
-### Bedrock follow-up research
-
-- **Player administration.** Check the live roster with connected players, then map
-  allowlist and operator actions to Bedrock XUIDs and its native permission files.
-- **Scheduled commands and announcements.** Decide how a task should report successful
-  delivery when Bedrock writes game errors asynchronously to the shared log.
-- **Live world backups.** Test Bedrock’s save, snapshot and resume sequence on a disposable
-  world, including recovery from a failed backup and a playable restore.
-
 ## Maybe (future consideration)
 
 - Native mobile app (iOS/Android)
@@ -361,7 +361,7 @@ gantt
 | Jun–Aug 2026    | v1.11       | **Shipped** ✅ | Roles & audit log, invitations, scheduled tasks, metrics history, command palette |
 | Aug–Sep 2026    | v1.12       | **Shipped** ✅ | `server.json` as source of truth, pinned mods, panel-managed mc-router, in-panel updates |
 | Sep–Oct 2026    | v1.13       | **Shipped** ✅ | Player insights, Mod Watch, Velocity, multi-channel alerts, guided server.properties editor |
-| In progress     | v1.14       | **Next**       | Bedrock Commands tab, MCP client setup and REST/MCP access checks |
+| In progress     | v1.14       | **Next**       | Bedrock commands, player access, scheduled tasks and world backups; MCP client setup and access checks |
 | Dec 2026–Feb 2027 | v1.15     | **Next**       | One-click backup and restore, flexible backup scheduling |
 | Mar–May 2027    | v1.16+      | **Later**      | Public API reference docs and SDKs, generic outbound webhooks       |
 | Jun 2027        | —           | **Spike**      | Multi-node design spike: decides whether v2.x is built at all       |

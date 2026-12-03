@@ -25,6 +25,7 @@ import { InstanceSettingsService } from 'src/settings/instance-settings.service'
 import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { VelocityForwardingService } from 'src/proxy/velocity-forwarding.service';
 import { getComposeLabel, getComposeLabelFlag } from 'src/common/compose/compose-labels';
+import { parseBedrockPlayerList } from './bedrock-player-list';
 import { MinecraftStatusProbe, parseMinecraftStatus } from './minecraft-status.util';
 import { assertContained } from 'src/common/fs/contained-path';
 import { isVelocityBackend } from 'src/proxy/velocity-backend';
@@ -161,6 +162,34 @@ export class ServerManagementService {
   registerDeletionGuard(guard: ServerDeletionGuard): () => void {
     this.deletionGuards.add(guard);
     return () => { this.deletionGuards.delete(guard); };
+  }
+
+  // World replacement and Compose transitions must not interleave, including scheduler starts.
+  private readonly worldOperations = new Set<string>();
+  private readonly pendingWorldRestores = new Set<string>();
+
+  acquireWorldOperation(serverId: string, recovery = false): (() => void) | undefined {
+    if (this.worldOperations.has(serverId) || (!recovery && this.pendingWorldRestores.has(serverId))) return undefined;
+    this.worldOperations.add(serverId);
+    return () => { this.worldOperations.delete(serverId); };
+  }
+
+  setWorldRestorePending(serverId: string, pending: boolean): void {
+    if (pending) this.pendingWorldRestores.add(serverId);
+    else this.pendingWorldRestores.delete(serverId);
+  }
+
+  // A failed Docker lookup must never be mistaken for a stopped world during restore.
+  async getBackupContainer(serverId: string): Promise<{ id: string; status: string; startedAt: string } | null> {
+    if (!this.validateServerId(serverId)) throw new BadRequestException('Invalid server ID');
+    const result = await this.execComposeCommand(serverId, DOCKER_COMMANDS.COMPOSE_PS_SERVICE);
+    const id = result.stdout.toString().trim();
+    if (!id) return null;
+    if (!/^[a-f0-9]{12,64}$/i.test(id)) throw new Error('Could not identify the Minecraft container');
+    const state = await this.executeProcess('docker', ['inspect', '--format', '{{json .State}}', id], { timeout: 5000 }, 16_384);
+    if (state.exitCode !== 0) throw new Error('Could not inspect the Minecraft container');
+    const { Status: status, StartedAt: startedAt } = JSON.parse(state.stdout);
+    return { id, status, startedAt };
   }
 
   private readonly logger = new Logger(ServerManagementService.name);
@@ -965,6 +994,8 @@ export class ServerManagementService {
   }
 
   async restartServer(serverId: string, notifyFailure = true): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -999,10 +1030,14 @@ export class ServerManagementService {
       this.logger.error(`Failed to restart server ${serverId}`, error);
       if (notifyFailure) void this.sendServerNotification('error', serverId, { reason: 'Failed to restart server' });
       return false;
+    } finally {
+      release();
     }
   }
 
   async clearServerData(serverId: string): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -1030,6 +1065,8 @@ export class ServerManagementService {
     } catch (error) {
       this.logger.error(`Failed to clear data for server "${serverId}"`, error);
       return false;
+    } finally {
+      release();
     }
   }
 
@@ -1229,6 +1266,8 @@ export class ServerManagementService {
   async deleteServer(serverId: string): Promise<boolean> {
     const releases: Array<() => void> = [];
     let ownsDeletion = false;
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -1303,6 +1342,7 @@ export class ServerManagementService {
     } finally {
       for (const release of releases.reverse()) release();
       if (ownsDeletion) this.deletingServers.delete(serverId);
+      release();
     }
   }
 
@@ -2089,6 +2129,9 @@ export class ServerManagementService {
       }
 
       const normalizedCommand = this.normalizeCommandInput(command);
+      if (this.worldOperations.has(serverId) && /^\/?save\s+(?:hold|query|resume)\b/i.test(normalizedCommand)) {
+        return { success: false, output: 'A server operation is in progress' };
+      }
       if (!normalizedCommand) {
         return { success: false, output: 'Invalid command payload: command is empty after normalization' };
       }
@@ -2139,6 +2182,8 @@ export class ServerManagementService {
   }
 
   async startServer(serverId: string): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2189,6 +2234,8 @@ export class ServerManagementService {
       this.logger.error(`Failed to start server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to start server' });
       return false;
+    } finally {
+      release();
     }
   }
 
@@ -2234,6 +2281,8 @@ export class ServerManagementService {
   // chat and waits STOP_SERVER_ANNOUNCE_DELAY (60s by default) before stopping.
   // RCON "stop" skips the announcement and still saves the world.
   async forceStopServer(serverId: string): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId, true);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2265,6 +2314,8 @@ export class ServerManagementService {
       this.logger.error(`Failed to force stop server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to force stop server' });
       return false;
+    } finally {
+      release();
     }
   }
 
@@ -2295,6 +2346,8 @@ export class ServerManagementService {
   }
 
   async stopServer(serverId: string): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId, true);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2319,13 +2372,15 @@ export class ServerManagementService {
       this.logger.error(`Failed to stop server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to stop server' });
       return false;
+    } finally {
+      release();
     }
   }
 
   // ==================== PLAYER MANAGEMENT ====================
   // Las acciones (whitelist add/remove, op/deop, kick, ban, pardon) usan executeCommand directamente
 
-  async getOnlinePlayers(serverId: string, rconPort: string, rconPassword?: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean }> {
+  async getOnlinePlayers(serverId: string, rconPort?: string, rconPassword?: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean; available?: false }> {
     try {
       const edition = await this.getServerEdition(serverId);
 
@@ -2362,44 +2417,57 @@ export class ServerManagementService {
     }
   }
 
-  private async getBedrockOnlinePlayers(serverId: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean }> {
+  private async getBedrockOnlinePlayers(serverId: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean; available?: false }> {
     try {
       const containerId = await this.findContainerId(serverId);
       if (!containerId) {
-        return { online: 0, max: 0, players: [], supportsRcon: false };
+        return { online: 0, max: 0, players: [], supportsRcon: false, available: false };
       }
 
       const since = new Date().toISOString();
       if (!(await this.sendBedrockCommand(containerId, 'list')).success) {
-        return { online: 0, max: 0, players: [], supportsRcon: false };
+        return { online: 0, max: 0, players: [], supportsRcon: false, available: false };
       }
 
       await new Promise((resolve) => setTimeout(resolve, 500));
       // Only consume a list response from this request's window. Chat and adjacent log lines
       // must never be returned to callers of the player endpoint.
       const { stdout, stderr, exitCode } = await this.executeProcess('docker', ['logs', '--since', since, '--tail', '20', containerId], { timeout: 5_000 }, 8192);
-      const match = exitCode === 0 && /^(?:\[[^\]\r\n]+ INFO\] )?There are (\d+)\/(\d+) players online:[ \t]*([^\r\n]*)/im.exec(stdout + '\n' + stderr);
-      if (match) {
-        const online = Number.parseInt(match[1], 10);
-        const max = Number.parseInt(match[2], 10);
-        const playerList = match[3]?.trim();
-        const players = playerList
-          ? playerList
-              .split(',')
-              .map((p) => p.trim())
-              .filter(Boolean)
-          : [];
-        return { online, max, players, supportsRcon: false };
+      if (exitCode === 0) {
+        const roster = parseBedrockPlayerList(stdout) ?? parseBedrockPlayerList(stderr);
+        if (roster) return { ...roster, supportsRcon: false };
       }
 
-      return { online: 0, max: 0, players: [], supportsRcon: false };
+      return { online: 0, max: 0, players: [], supportsRcon: false, available: false };
     } catch (error) {
       this.logger.error(`Failed to get Bedrock online players for ${serverId}`, error);
-      return { online: 0, max: 0, players: [], supportsRcon: false };
+      return { online: 0, max: 0, players: [], supportsRcon: false, available: false };
     }
   }
 
-  async getWhitelist(serverId: string): Promise<Array<{ uuid: string; name: string }>> {
+  private async readBedrockAccess(serverId: string, fileName: 'allowlist.json' | 'permissions.json'): Promise<Record<string, unknown>[]> {
+    const root = this.getMcDataPath(serverId);
+    const filePath = path.join(root, fileName);
+    await assertContained(root, filePath);
+    try {
+      const stat = await fs.stat(filePath);
+      if (!stat.isFile() || stat.size > 4 * 1024 * 1024) throw new Error('Invalid Bedrock access file');
+      const rows: unknown = JSON.parse(await fs.readFile(filePath, 'utf-8'));
+      if (!Array.isArray(rows)) throw new Error('Invalid Bedrock access list');
+      return rows.filter((row) => row && typeof row === 'object' && !Array.isArray(row));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
+    }
+  }
+
+  async getWhitelist(serverId: string): Promise<Array<{ uuid: string; name: string } | { xuid?: string; name: string }>> {
+    if ((await this.getServerEdition(serverId)) === 'BEDROCK') {
+      const rows = await this.readBedrockAccess(serverId, 'allowlist.json');
+      return rows.flatMap(({ name, xuid }) => typeof name === 'string' && name
+        ? [{ name, ...(typeof xuid === 'string' && /^\d+$/.test(xuid) ? { xuid } : {}) }]
+        : []);
+    }
     try {
       const whitelistPath = path.join(this.getMcDataPath(serverId), 'whitelist.json');
       if (!(await fs.pathExists(whitelistPath))) {
@@ -2414,7 +2482,13 @@ export class ServerManagementService {
     }
   }
 
-  async getOps(serverId: string): Promise<Array<{ uuid: string; name: string; level: number; bypassesPlayerLimit: boolean }>> {
+  async getOps(serverId: string): Promise<Array<{ uuid: string; name: string; level: number; bypassesPlayerLimit: boolean } | { xuid: string; permission: 'operator' }>> {
+    if ((await this.getServerEdition(serverId)) === 'BEDROCK') {
+      const rows = await this.readBedrockAccess(serverId, 'permissions.json');
+      return rows.flatMap(({ xuid, permission }) => permission === 'operator' && typeof xuid === 'string' && /^\d+$/.test(xuid)
+        ? [{ xuid, permission: 'operator' as const }]
+        : []);
+    }
     try {
       const opsPath = path.join(this.getMcDataPath(serverId), 'ops.json');
       if (!(await fs.pathExists(opsPath))) {

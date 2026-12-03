@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { TranslationKey } from "@/lib/translations";
-import { getPlayerActivity, getPlayerDetail, PlayerActivity, PlayerDetail } from "@/services/player-activity/player-activity.service";
+import { getOnlinePlayers, OnlinePlayersResponse } from "@/services/docker/fetchs";
+import { BedrockAccessLists, getBedrockAccessLists, getPlayerActivity, getPlayerDetail, PlayerActivity, PlayerDetail } from "@/services/player-activity/player-activity.service";
 
 const duration = (seconds: number | null): string => seconds === null ? "—" : `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -88,12 +89,78 @@ function Profile({ serverId, playerKey }: { serverId: string; playerKey: string 
   </Card>;
 }
 
-export function PlayerActivityTab({ serverId }: { serverId: string }) {
+function LiveBedrockPlayers({ serverId }: { serverId: string }) {
+  const { t } = useLanguage();
+  const [roster, setRoster] = useState<OnlinePlayersResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+
+  const refresh = async () => {
+    setLoading(true);
+    try {
+      const result = await getOnlinePlayers(serverId);
+      setError(result.available === false);
+      setRoster(result);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return <Card>
+    <CardHeader className="flex flex-row items-center justify-between gap-2">
+      <CardTitle>{t("onlinePlayers")}</CardTitle>
+      <Button type="button" variant="minepanelOutline" size="sm" onClick={refresh} disabled={loading}>{t(loading ? "loading" : "refresh")}</Button>
+    </CardHeader>
+    {(error || roster) && <CardContent role="status">
+      {error ? t("playersLoadError") : roster && <>
+        <p className="tabular-nums">{roster.online} / {roster.max}</p>
+        {roster.players.length > 0 && <ul className="mt-2 text-sm">{roster.players.map((name) => <li key={name}>{name}</li>)}</ul>}
+      </>}
+    </CardContent>}
+  </Card>;
+}
+
+function BedrockAccess({ serverId }: { serverId: string }) {
+  const { t } = useLanguage();
+  const { data, error } = useActivityData<BedrockAccessLists>((signal) => getBedrockAccessLists(serverId, signal), [serverId]);
+  const names = new Map(data?.allowlist.map((entry) => [entry.xuid, entry.name]));
+
+  return <Card>
+    <CardHeader><CardTitle>{t("accessControl")}</CardTitle></CardHeader>
+    <CardContent>
+      {!data ? <p role="status">{t(error ? "playersLoadError" : "loading")}</p> : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <section>
+            <h3 className="mb-2 font-medium">{t("whitelist")}</h3>
+            {data.allowlist.length ? <ul className="space-y-1 text-sm">
+              {data.allowlist.map(({ name, xuid }) => <li key={`${name}:${xuid ?? ""}`} className="break-words">
+                {name} {xuid && <span className="text-muted-foreground">· XUID {xuid}</span>}
+              </li>)}
+            </ul> : <p className="text-sm text-muted-foreground">{t("whitelistEmpty")}</p>}
+          </section>
+          <section>
+            <h3 className="mb-2 font-medium">{t("serverOperators")}</h3>
+            {data.operators.length ? <ul className="space-y-1 text-sm">
+              {data.operators.map(({ xuid }) => <li key={xuid} className="break-words">
+                {names.has(xuid) && <span>{names.get(xuid)} · </span>}XUID {xuid}
+              </li>)}
+            </ul> : <p className="text-sm text-muted-foreground">{t("noOperators")}</p>}
+          </section>
+        </div>
+      )}
+    </CardContent>
+  </Card>;
+}
+
+export function PlayerActivityTab({ serverId, running }: { serverId: string; running: boolean }) {
   const { t, language } = useLanguage();
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const { data, error } = useActivityData<PlayerActivity>((signal) => getPlayerActivity(serverId, page, signal), [serverId, page]);
   return <div className="flex flex-col gap-4">
+    {running && <LiveBedrockPlayers serverId={serverId} />}
     <Card>
       <CardHeader><CardTitle>{t("paTitle")}</CardTitle><CardDescription>{t("paDescription")}</CardDescription></CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -111,6 +178,7 @@ export function PlayerActivityTab({ serverId }: { serverId: string }) {
         </>}
       </CardContent>
     </Card>
+    <BedrockAccess serverId={serverId} />
     {selected ? <Profile key={`${serverId}:${selected}`} serverId={serverId} playerKey={selected} /> : null}
   </div>;
 }

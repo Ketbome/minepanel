@@ -323,6 +323,7 @@ export const forceStopServer = async (
 // ==================== PLAYER MANAGEMENT ====================
 
 export interface OnlinePlayersResponse {
+  available?: false;
   online: number;
   max: number;
   players: string[];
@@ -348,7 +349,7 @@ export interface BannedPlayer {
   reason: string;
 }
 
-export const getOnlinePlayers = async (serverId: string, rconPort: string, rconPassword?: string): Promise<OnlinePlayersResponse> => {
+export const getOnlinePlayers = async (serverId: string, rconPort?: string, rconPassword?: string): Promise<OnlinePlayersResponse> => {
   const response = await api.post(`/servers/${serverId}/players/online`, { rconPort, rconPassword });
   return response.data;
 };

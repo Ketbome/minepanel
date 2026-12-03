@@ -211,3 +211,7 @@ file per season) into an `art.json` committed in both apps (the docs build canno
 `doc/`); edit the models, never the JSON. Everything loads lazily, so out of season it costs one
 store check. Easter eggs only start on a user action, never on their own, and
 `NEXT_PUBLIC_SEASONAL_THEME=false` turns every season off.
+
+Bedrock scheduled commands report delivery; announcement rotation advances after a confirmed send.
+Bedrock world snapshots use the native save manifest, exact LevelDB file lengths, and a recovery
+journal. Keep the local Bedrock snapshots separate from Java sidecar backup settings.

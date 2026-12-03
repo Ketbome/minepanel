@@ -67,6 +67,12 @@ servers remain eligible for sampling; preset writes for the target resume afterw
 If cleanup fails, the server files and ID remain
 in place for a retry; preset writes to missing servers are rejected.
 
+Bedrock world snapshots use `GET` and `POST /servers/:id/backups/bedrock` to list and create
+local backups. The game must be running to create one. `POST /servers/:id/backups/bedrock/:snapshotId/restore`
+restores the snapshot’s named world while the game is stopped. The backend retains snapshots under
+the server’s `backups/bedrock/` directory and interrupted-operation journals beside SQLite.
+A restore verifies SHA-256 file checksums before replacing the world.
+
 `POST /servers/:id/command` uses Java RCON or the Bedrock image’s `send-command` helper. Successful Bedrock dispatch returns `delivery: "sent"`. Read the shared server log with log permission for game output.
 
 Opt-in disk and backup probes run independently every minute, with bounded Docker commands and no raw log forwarding. Recovery notifications require an observed incident followed by valid healthy state. Disk/backup repeats are configurable independently of per-server CPU/RAM rules.

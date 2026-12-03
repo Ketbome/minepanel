@@ -29,6 +29,7 @@ const WorldsTab = dynamic(() => import("../molecules/Tabs/WorldsTab").then(mod =
 const AccessTab = dynamic(() => import("../molecules/Tabs/AccessTab").then(mod => mod.AccessTab));
 const NetworkTab = dynamic(() => import("../molecules/Tabs/NetworkTab").then(mod => mod.NetworkTab));
 const LifecycleTab = dynamic(() => import("../molecules/Tabs/LifecycleTab").then(mod => mod.LifecycleTab));
+const BedrockBackupsTab = dynamic(() => import("../molecules/Tabs/BedrockBackupsTab").then(mod => mod.BedrockBackupsTab));
 const BackupsTab = dynamic(() => import("../molecules/Tabs/BackupsTab").then(mod => mod.BackupsTab));
 const ServerTypeTab = dynamic(() => import("../molecules/Tabs/ServerTypeTab").then(mod => mod.ServerTypeTab));
 const BedrockAddonsTab = dynamic(() => import("../molecules/Tabs/BedrockAddonsTab").then(mod => mod.BedrockAddonsTab));
@@ -89,7 +90,8 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const showModsTab = isJava && (config.serverType === "FORGE" || config.serverType === "NEOFORGE" || config.serverType === "FABRIC" || config.serverType === "AUTO_CURSEFORGE" || config.serverType === "CURSEFORGE" || config.serverType === 'MODRINTH' || config.serverType === 'GTNH' || config.serverType === 'FTBA');
   const showPluginsTab = isJava && (config.serverType === "SPIGOT" || config.serverType === "PAPER" || config.serverType === "BUKKIT" || config.serverType === "PUFFERFISH" || config.serverType === "PURPUR" || config.serverType === "LEAF" || config.serverType === "FOLIA");
   const showResourcesTab = isJava; // JVM settings only apply to Java
-  const showBackupsTab = isJava; // mc-backup drives the world save over RCON
+  const canManageWorldFiles = viewer?.role === "ADMIN" || !!viewer?.access.permissions.useServerFiles;
+  const showBackupsTab = isJava || canManageWorldFiles || !!viewer?.access.permissions.viewServerFiles;
   const showWorldsTab = isJava; // world switching is Java-only server side
   const showActivityTab = isJava; // tails the Java log file; Bedrock has no latest.log
 
@@ -111,7 +113,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "mods", label: t("mods"), icon: Package, group: "config", show: showModsTab, disabled: isServerRunning, keywords: "mods modpack curseforge modrinth ftb gtnh forge fabric neoforge api key" },
     { value: "modwatch", label: t("modWatch"), icon: Eye, group: "monitoring", show: showModsTab, disabled: false, keywords: "mod watch actualizaciones updates changelog versiones versions notas notes" },
     { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: isServerRunning, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
-    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: isServerRunning },
+    { value: "backups", label: t("backups"), icon: Archive, group: isJava ? "config" : "operation", show: showBackupsTab, disabled: isJava && isServerRunning },
     { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: isServerRunning, advanced: true },
     { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: canViewLogs, disabled: false, keywords: "logs registros consola console errores errors crash" },
     { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: canUseConsole, disabled: isJava && !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
@@ -198,7 +200,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
       : []),
     { value: "set-restart", label: t("restartPolicy"), icon: Power, target: "lifecycle", group: t("lifecycle"), field: "restartPolicy", keywords: "reinicio restart crash caida politica policy stop delay" },
     { value: "set-timezone", label: t("timezone"), icon: Power, target: "lifecycle", group: t("lifecycle"), field: "tz", keywords: "timezone zona horaria hora time tz utc" },
-    ...(showBackupsTab
+    ...(isJava
       ? [
           { value: "set-backups", label: t("backups"), icon: Archive, target: "backups", group: t("backups"), field: "enableBackup", keywords: "backup copia respaldo snapshot" },
           { value: "set-backup-interval", label: t("backupInterval"), icon: Archive, target: "backups", group: t("backups"), field: "backupInterval", keywords: "intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
@@ -328,7 +330,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const applicableSignature = applicableTabs.map((tab) => tab.value).join(",");
   const visibleSignature = visibleTabs.map((tab) => tab.value).join(",");
   useEffect(() => {
-    if (!activeTab || (viewer === undefined && (activeTab === "commands" || activeTab === "logs"))) return;
+    if (!activeTab || (viewer === undefined && (activeTab === "commands" || activeTab === "logs" || activeTab === "backups"))) return;
 
     if (!applicableSignature.split(",").includes(activeTab)) {
       setActiveTab("type");
@@ -346,11 +348,11 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   useEffect(() => {
     if (isServerRunning && viewer !== undefined) {
       const disabledTabs = ["type", "game", "worlds", "access", "network", "resources", "lifecycle", "addons", "mods", "plugins", "backups", "advanced"];
-      if (disabledTabs.includes(activeTab)) {
+      if (disabledTabs.includes(activeTab) && !(isBedrock && activeTab === "backups")) {
         setActiveTab(canViewLogs ? "logs" : canUseConsole ? "commands" : "players");
       }
     }
-  }, [isServerRunning, activeTab, viewer, canViewLogs, canUseConsole]);
+  }, [isServerRunning, activeTab, viewer, canViewLogs, canUseConsole, isBedrock]);
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
@@ -358,7 +360,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
       <ConfigModeToggle mode={configMode} onChange={setConfigMode} hiddenCount={hiddenTabCount} />
 
-      {isServerRunning && activeTab !== "files" && (
+      {isServerRunning && activeTab !== "files" && !(isBedrock && activeTab === "backups") && (
         <div className="mc-slot p-4 flex items-start gap-3 animate-fade-in-up" style={{ borderColor: "#f5c542" }}>
           <div className="shrink-0 mt-0.5">
             <svg className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
@@ -433,7 +435,9 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
               {showBackupsTab && (
                 <TabsContent value="backups" className="space-y-4 mt-0">
-                  <BackupsTab config={config} updateConfig={updateConfig} />
+                  {isBedrock
+                    ? <BedrockBackupsTab key={serverId} serverId={serverId} status={serverStatus} canManage={canManageWorldFiles} />
+                    : <BackupsTab config={config} updateConfig={updateConfig} />}
                 </TabsContent>
               )}
 
@@ -460,7 +464,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
                 {isJava ? (
                   <PlayersTab serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} spawnPoint={resolveSpawnPoint(config)} />
                 ) : (
-                  <PlayerActivityTab key={serverId} serverId={serverId} />
+                  <PlayerActivityTab key={serverId} serverId={serverId} running={serverStatus === "running"} />
                 )}
               </TabsContent>
 
@@ -479,7 +483,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
               )}
 
               <TabsContent value="tasks" className="space-y-4 mt-0">
-                <ScheduledTasksTab serverId={serverId} />
+                <ScheduledTasksTab serverId={serverId} canUseConsole={canUseConsole} />
               </TabsContent>
           </div>
         </Tabs>

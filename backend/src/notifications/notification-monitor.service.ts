@@ -116,7 +116,7 @@ export class NotificationMonitorService implements OnModuleInit, OnModuleDestroy
 
   private async checkBackup(serverId: string, policy: Policy): Promise<void> {
     const config = await this.store.readConfig(serverId);
-    if (!config?.enableBackup) {
+    if (!config?.enableBackup || config.edition === 'BEDROCK') {
       this.staleIncidents.delete(serverId); this.staleAlerts.delete(serverId); this.freshnessChecks.delete(serverId);
       this.backupCursors.delete(serverId);
       this.backupLastAlerts.delete(serverId);
@@ -161,7 +161,7 @@ export class NotificationMonitorService implements OnModuleInit, OnModuleDestroy
   }
 
   private async checkFreshness(serverId: string, config: ServerConfig, policy: Policy, backup: string, startedAt?: string): Promise<void> {
-    if (config.edition === 'BEDROCK' || config.backupMethod !== 'restic' || config.pauseIfNoPlayers || config.composeSnippets?.length) return;
+    if (config.backupMethod !== 'restic' || config.pauseIfNoPlayers || config.composeSnippets?.length) return;
     const interval = backupDuration(config.backupInterval || '24h');
     const initial = backupDuration(config.backupInitialDelay || '2m', true);
     const started = Date.parse(startedAt || '');

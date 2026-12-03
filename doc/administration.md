@@ -495,6 +495,16 @@ docker exec CONTAINER_NAME entrypoint-demoter --match /data send-command "say He
 A delivery acknowledgement means the helper wrote to the server console. Check recent output in **Commands** or **Logs** for the game’s response. Both views require **View logs** to read shared output.
 :::
 
+### Scheduling Bedrock commands and announcements
+
+Open **Tasks**, choose a command or an announcement, then set an interval or a cron
+expression. **Run now** uses the same delivery path as a scheduled run. The last result
+shows when Bedrock accepted a line for its console. Check the game log for the response.
+
+For announcements, enter one message per line. Each successful send advances to the next
+line and the last one wraps to the first. While Bedrock is stopped or starting the task
+records a skipped run. A failed send leaves the same message ready for the next run.
+
 ### Common Commands
 
 | Command | Java | Bedrock | Description |

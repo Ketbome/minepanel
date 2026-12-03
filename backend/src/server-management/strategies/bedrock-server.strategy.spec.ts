@@ -21,6 +21,19 @@ describe('BedrockServerStrategy', () => {
     expect(env.LEVEL_NAME).toBe('world');
   });
 
+  it('uses the current Bedrock allowlist switch, preserving native lists unless players are configured', () => {
+    const config = { whiteList: true } as ServerConfig;
+    const native = strategy.buildEnvironment(config);
+    expect(native.ALLOW_LIST).toBe('true');
+    expect(native).not.toHaveProperty('ALLOW_LIST_USERS');
+    expect(native).not.toHaveProperty('WHITE_LIST');
+    expect(strategy.buildEnvironment({ ...config, whitelistPlayers: ' Alex One:25100000000000000 ' }).ALLOW_LIST_USERS).toBe('Alex One:25100000000000000');
+    const disabled = strategy.buildEnvironment({ ...config, whiteList: false, whitelistPlayers: 'Alex One' });
+    expect(disabled.ALLOW_LIST).toBe('false');
+    expect(disabled).not.toHaveProperty('ALLOW_LIST_USERS');
+    expect(strategy.buildEnvironment({ ...config, envVars: 'ALLOW_LIST=false' }).ALLOW_LIST).toBe('false');
+  });
+
   it('should keep a custom env var whose value contains an equals sign', () => {
     const env = strategy.buildEnvironment({
       id: 'bedrock-test',

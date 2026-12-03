@@ -24,8 +24,7 @@ interface BackupsTabProps {
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
 }
 
-// Java only: mc-backup drives the world save over RCON, which Bedrock has no
-// equivalent for, so the tab is hidden rather than shown empty.
+// The Java backup sidecar coordinates saves through RCON.
 export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
   const { t } = useLanguage();
   const [snapshots, setSnapshots] = useState<ResticSnapshot[]>([]);

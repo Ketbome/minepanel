@@ -78,6 +78,8 @@ Notification settings group channels beside their test controls and alert rules 
 Integrations show each channel’s last accepted/failed/unknown attempt and expose opt-in task failures, sustained game-query failures and Java/restic overdue-backup rules.
 ## Command console
 
+Bedrock’s **Backups** tab lists local world snapshots, creates a backup while running, and confirms the selected snapshot before restoring to a stopped server.
+
 The Java and Bedrock Commands tabs use `components/molecules/commands/command-workbench.tsx` for
 edition-specific presets, keyboard suggestions and timestamped history. Java shows RCON replies. Bedrock shows delivery status and, with log access, recent server output.
 Selecting a preset or reusing a history entry fills the input; sending is explicit.

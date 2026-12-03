@@ -1,0 +1,22 @@
+import api from '../axios.service';
+
+export interface BedrockSnapshot {
+  id: string;
+  world: string;
+  createdAt: string;
+  bytes: number;
+}
+
+const path = (serverId: string) => `/servers/${encodeURIComponent(serverId)}/backups/bedrock`;
+
+export async function listBedrockSnapshots(serverId: string, signal?: AbortSignal) {
+  return (await api.get<BedrockSnapshot[]>(path(serverId), { signal })).data;
+}
+
+export async function createBedrockSnapshot(serverId: string) {
+  return (await api.post<BedrockSnapshot>(path(serverId))).data;
+}
+
+export async function restoreBedrockSnapshot(serverId: string, snapshotId: string) {
+  await api.post(`${path(serverId)}/${encodeURIComponent(snapshotId)}/restore`);
+}

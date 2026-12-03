@@ -1096,7 +1096,7 @@ export class ServerManagementController {
   }
 
   @Post(':id/players/online')
-  async getOnlinePlayers(@Request() req, @Param('id') id: string, @Body() body: { rconPort: string; rconPassword?: string }) {
+  async getOnlinePlayers(@Request() req, @Param('id') id: string, @Body() body: { rconPort?: string; rconPassword?: string }) {
     await this.requireServerAccess(req, id);
     return this.managementService.getOnlinePlayers(id, body.rconPort, body.rconPassword);
   }

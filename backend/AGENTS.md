@@ -383,6 +383,10 @@ Files module behavior:
 Data migration and compatibility:
 
 - Keep misplaced data migration logic (`server root -> mc-data`) intact when touching server creation.
+- `src/bedrock-backups/` handles live Bedrock world snapshots. Use the per-server world operation
+  lock for destructive lifecycle transitions and restores. Persist a journal before holding saves
+  or replacing a world. Keep Bedrock’s manifest byte lengths for LevelDB and verify the checksums
+  in staging before replacing a stopped world. Recovery uses `database.path` to locate journals.
 - Preserve Java/Bedrock compatibility in lifecycle and command execution paths. Bedrock sends a single console line via Docker argv and returns a delivery acknowledgement. Shared log output is available through the log-permission routes.
 
 Runtime stats (`/servers/:id/runtime-stats`, `/servers/all-runtime-stats`):

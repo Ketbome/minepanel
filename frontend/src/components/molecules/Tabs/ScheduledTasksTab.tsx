@@ -14,6 +14,7 @@ import { createScheduledTask, deleteScheduledTask, getScheduledTasks, runSchedul
 
 interface ScheduledTasksTabProps {
   serverId: string;
+  canUseConsole: boolean;
 }
 
 interface TaskForm {
@@ -41,7 +42,7 @@ const formatDate = (value: string | null): string => {
   return new Date(value).toLocaleString();
 };
 
-export const ScheduledTasksTab: FC<ScheduledTasksTabProps> = ({ serverId }) => {
+export const ScheduledTasksTab: FC<ScheduledTasksTabProps> = ({ serverId, canUseConsole }) => {
   const { t } = useLanguage();
   const [tasks, setTasks] = useState<ScheduledTask[]>([]);
   const [loading, setLoading] = useState(false);
@@ -122,8 +123,8 @@ export const ScheduledTasksTab: FC<ScheduledTasksTabProps> = ({ serverId }) => {
 
   const handleRun = async (task: ScheduledTask) => {
     try {
-      await runScheduledTask(serverId, task.id);
-      mcToast.success(t("tasksRunQueued"));
+      const result = await runScheduledTask(serverId, task.id);
+      if (result.lastResult) mcToast.info(result.lastResult);
       await fetchTasks();
     } catch {
       mcToast.error(t("tasksRunError"));
@@ -169,7 +170,7 @@ export const ScheduledTasksTab: FC<ScheduledTasksTabProps> = ({ serverId }) => {
                   <SelectItem value="restart" className="text-white hover:bg-gray-700">
                     {t("tasksTypeRestart")}
                   </SelectItem>
-                  <SelectItem value="command" className="text-white hover:bg-gray-700">
+                  <SelectItem value="command" disabled={!canUseConsole} className="text-white hover:bg-gray-700">
                     {t("tasksTypeCommand")}
                   </SelectItem>
                   <SelectItem value="announce" className="text-white hover:bg-gray-700">
@@ -314,11 +315,11 @@ export const ScheduledTasksTab: FC<ScheduledTasksTabProps> = ({ serverId }) => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Switch checked={task.enabled} onCheckedChange={() => handleToggle(task)} />
-                  <Button type="button" size="sm" variant="outline" className="bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white" onClick={() => handleRun(task)}>
+                  <Switch aria-label={`${t("tasksEnabled")} · ${task.name}`} checked={task.enabled} disabled={task.type === "command" && !canUseConsole} onCheckedChange={() => handleToggle(task)} />
+                  <Button type="button" size="sm" variant="outline" className="bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white" aria-label={`${t("tasksRunNow")} · ${task.name}`} disabled={task.type === "command" && !canUseConsole} onClick={() => handleRun(task)}>
                     <Play className="h-4 w-4" />
                   </Button>
-                  <Button type="button" size="sm" variant="outline" className="bg-gray-800/60 border-red-800 text-red-300 hover:bg-red-900/40 hover:text-red-200" onClick={() => handleDelete(task)}>
+                  <Button type="button" size="sm" variant="outline" className="bg-gray-800/60 border-red-800 text-red-300 hover:bg-red-900/40 hover:text-red-200" aria-label={`${t("delete")} · ${task.name}`} onClick={() => handleDelete(task)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
