@@ -51,13 +51,14 @@ interface ServerConfigTabsProps {
   readonly serverId: string;
   readonly config: ServerConfig;
   readonly updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
+  readonly hasUnsavedChanges: boolean;
   readonly saveConfig: () => Promise<boolean>;
   readonly serverStatus: string;
   readonly isSaving: boolean;
   readonly refreshToken?: number;
 }
 
-export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, updateConfig, saveConfig, serverStatus, isSaving, refreshToken = 0 }) => {
+export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, updateConfig, saveConfig, hasUnsavedChanges, serverStatus, isSaving, refreshToken = 0 }) => {
   const { t } = useLanguage();
   const { mode: configMode, setMode: setConfigMode } = useConfigMode();
   const setNav = useServerNavStore((state) => state.setNav);
@@ -210,31 +211,6 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   // different subtree and crash React.
   const [activeTab, setActiveTab] = useState("type");
   const [hashApplied, setHashApplied] = useState(false);
-  const [savedConfig, setSavedConfig] = useState<ServerConfig | null>(null);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-
-  // Initialize savedConfig when config loads from server
-  useEffect(() => {
-    if (config.id && !savedConfig) {
-      setSavedConfig(config);
-    }
-  }, [config, savedConfig]);
-
-  // Detect unsaved changes. Mod Watch, spawn point and tick command fields are excluded: they save
-  // through their own endpoints and PUT /servers/:id drops them, so they can never be a pending whole-form change.
-  useEffect(() => {
-    if (!savedConfig) {
-      setHasUnsavedChanges(false);
-      return;
-    }
-    const wholeForm = (source: ServerConfig) => {
-      const { modNotes, modWatchTargetVersion, spawnX, spawnY, spawnZ, tickCommand, tickTpsPattern, tickMsptPattern, ...rest } = source;
-      return rest;
-    };
-    const configChanged = JSON.stringify(wholeForm(config)) !== JSON.stringify(wholeForm(savedConfig));
-    setHasUnsavedChanges(configChanged);
-  }, [config, savedConfig]);
-
   useEffect(() => {
     const target = resolveTab(window.location.hash.slice(1));
     if (target) {
@@ -297,18 +273,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     e.preventDefault();
     // Only config tabs save through this form; buttons without a type in the other tabs submit it too.
     if (tabsMeta.find((tab) => tab.value === activeTab)?.group !== "config") return;
-    const success = await saveConfig();
-    if (success) {
-      setSavedConfig(config);
-    }
-  };
-
-  const handleSaveConfig = async () => {
-    const success = await saveConfig();
-    if (success) {
-      setSavedConfig(config);
-    }
-    return success;
+    await saveConfig();
   };
 
   const applicableSignature = applicableTabs.map((tab) => tab.value).join(",");
@@ -340,7 +305,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
-      {!isServerRunning && <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} />}
+      {!isServerRunning && <SaveModeControl onManualSave={saveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} />}
 
       <ConfigModeToggle mode={configMode} onChange={setConfigMode} hiddenCount={hiddenTabCount} />
 
@@ -419,7 +384,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
               {showBackupsTab && (
                 <TabsContent value="backups" className="space-y-4 mt-0">
-                  <BackupsTab config={config} updateConfig={updateConfig} />
+                  <BackupsTab key={serverId} config={config} updateConfig={updateConfig} />
                 </TabsContent>
               )}
 

@@ -83,7 +83,7 @@ docker compose -f docker-compose.test.yml up -d
 `pnpm verify` (lint + typecheck + backend tests, ~30s) is the single gate. It runs:
 
 - on every `git push`, via `.husky/pre-push`
-- in CI (`.github/workflows/ci.yml`, on every branch push; it additionally builds both apps)
+- in CI (`.github/workflows/ci.yml`, on every branch push; it additionally builds both apps and runs frontend Chromium regression tests)
 
 Docker images are only published by `docker-publish.yml` after a green CI run
 (`workflow_run`), so a red `main` never ships `latest`. Every release rebuilds all three
@@ -209,3 +209,5 @@ file per season) into an `art.json` committed in both apps (the docs build canno
 `doc/`); edit the models, never the JSON. Everything loads lazily, so out of season it costs one
 store check. Easter eggs only start on a user action, never on their own, and
 `NEXT_PUBLIC_SEASONAL_THEME=false` turns every season off.
+
+Java restic restores use a stopped server, verified staging data and a retained copy of the previous mc-data directory. Use the full server-scoped snapshot ID.

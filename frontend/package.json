@@ -22,6 +22,7 @@
     "build:turbopack": "next build --turbopack",
     "start": "next start -p 3000",
     "lint": "eslint src",
+    "test:browser": "playwright test",
     "lint:fix": "eslint src --fix"
   },
   "dependencies": {
@@ -64,6 +65,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.7",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",

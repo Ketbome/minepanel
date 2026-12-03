@@ -449,7 +449,7 @@ describe('ServerManagementService', () => {
 
   describe('restartServer', () => {
     it('should restart server successfully', async () => {
-      (fs.pathExists as jest.Mock).mockResolvedValue(true);
+      (fs.pathExists as jest.Mock).mockImplementation(async (file) => file === '/app/servers/myserver/docker-compose.yml');
       mockExec
         .mockResolvedValueOnce({ stdout: '' })
         .mockResolvedValueOnce({ stdout: '' });

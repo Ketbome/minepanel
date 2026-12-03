@@ -304,7 +304,7 @@ while the server is stopped because it reads the world files directly.
 
 | Feature        | Description                                |
 | -------------- | ------------------------------------------ |
-| Player list    | Search and filter by online, whitelisted, operator or banned; last seen, play time and advancements at a glance |
+| Player list    | Search and filter by online, whitelisted, operator or banned; last seen, play time and advancements at a glance. A failed live query shows the online count as unknown while saved profiles remain available |
 | Profile        | Health, hunger, XP level, game mode and active effects; play time, deaths, mob and PvP kills, distance, blocks mined, last position and spawn point |
 | Statistics     | Every vanilla (and modded) statistic, by category, searchable |
 | Inventory      | Inventory, armor, offhand and ender chest with the game's own item icons, including renamed items and what carried shulker boxes and bundles hold. Hovering an item shows an in-game style tooltip with enchantments and durability; damaged tools show a durability bar and enchanted items shimmer |
@@ -461,7 +461,7 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Backups run on the interval; there is no one-click backup or restore button yet. Archives land
+Backups run on the configured interval. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
 it is the default `servers/<id>/backups`.
 
@@ -486,7 +486,7 @@ remote destination. Any S3-compatible provider works:
 | **Repository password** | Encrypts the repository. Store it somewhere safe — without it snapshots cannot be restored |
 | **Retention policy** | `restic forget` flags applied after each backup (default `--keep-within 7d`, e.g. `--keep-daily 7 --keep-weekly 4`) |
 
-The panel lists existing **snapshots** in the same section (the backup sidecar must be running).
+The same section lists restic snapshots associated with this server ID. Snapshots of the full `/data` source have a restore action. It uses a temporary backup container, so the server can stay stopped.
 
 ::: warning Credentials on disk
 Restic credentials are written to the server's generated `docker-compose.yml` under
@@ -494,27 +494,16 @@ Restic credentials are written to the server's generated `docker-compose.yml` un
 access keys scoped to it.
 :::
 
-Manual restore (until one-click restore ships):
+#### Restore a snapshot
 
-```bash
-# 1. List snapshots
-docker exec <serverId>-backup restic snapshots
+Panel restore requires the game container to mount the server’s `mc-data` directory at `/data`. For a custom data volume, restore manually to its actual location.
 
-# 2. Stop the server from the panel, then restore into the data volume
-docker exec <serverId>-backup restic restore latest --target /data
-```
+1. Stop the Java server from Minepanel. Open **Backups** and choose **Refresh snapshots**.
+2. As an administrator, choose **Restore** next to the snapshot you want. Confirm the snapshot ID. The restore uses the saved repository settings.
+3. Wait for verification to finish. The panel replaces `mc-data` with the files included in the snapshot and shows the directory holding the previous data (`mc-data.before-*` inside the server directory). Files excluded from the backup are available in that previous directory. Ensure there is space for both copies.
+4. Start the server when ready and check the world. Keep the previous data until you have verified the restored server.
 
-`/data` inside the backup container is the server's `mc-data` directory. Note the default
-`/data` mount is read-only (`:ro`); for a restore, run a one-off container with the same
-repository env vars and a writable mount instead:
-
-```bash
-docker run --rm \
-  -e RESTIC_REPOSITORY=... -e RESTIC_PASSWORD=... \
-  -e AWS_ACCESS_KEY_ID=... -e AWS_SECRET_ACCESS_KEY=... \
-  -v ${BASE_DIR}/servers/<serverId>/mc-data:/data \
-  restic/restic restore latest --target /
-```
+The server remains stopped throughout the restore. A download or verification failure leaves the current data in place. Snapshots from older installations with a different restic hostname, or snapshots of selected subdirectories, can be inspected and restored manually to a fresh directory using the [backup guide](/guides/minecraft-server-backup-docker).
 
 ## Configuration
 
@@ -531,6 +520,7 @@ Edit from UI:
 | Concept | How it works |
 | ------- | ------------ |
 | Tabs | Grouped by the question you are asking, not by where the value is stored: **Type**, **Game**, **Worlds**, **Access**, **Network**, **Resources**, **Lifecycle**, mods/plugins/addons, **Backups** and **Advanced** |
+| Save Changes | Only edited settings are sent. The form shows the port assigned by the server and picks up changes another administrator saved to other fields. Edits made while a save is in progress remain available for the next save. |
 | Locking | Configuration tabs are disabled while the server is running — stop it to change anything there. Logs, metrics and scheduled tasks stay available; commands need the server up |
 | Simple / Advanced | The toggle above the tabs decides how much is shown. Simple hides Network, Lifecycle and Advanced plus the JVM options, unless the server already has something set in one of them — a tab you have configured is never hidden. The choice is per browser and applies to every server |
 | Ctrl/Cmd+K | Palette that jumps straight to any tab or setting by name (accents optional) and scrolls to the field; picking a setting simple mode hides switches to Advanced. Tabs locked by the server state show greyed out there too |
@@ -738,7 +728,7 @@ The Files tab opens `server.properties` as searchable settings grouped by catego
 
 - API tokens and an MCP server for automations and AI agents (in development)
 - Bedrock console commands in the Commands tab
-- One-click backup and restore from a backup snapshot
+- Trigger a new backup from the panel
 - More flexible backup scheduling (beyond the current interval)
 
 **→ Full roadmap:** [Roadmap](/roadmap)

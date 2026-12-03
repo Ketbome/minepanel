@@ -1,3 +1,4 @@
+import { ResticBackup } from './restic-restore';
 import { EventEmitter } from 'node:events';
 import { SHUTDOWN_BUFFER_SECONDS } from './dto/server-config.model';
 
@@ -759,20 +760,45 @@ describe('ServerManagementService lifecycle', () => {
   });
 
   describe('backups and players', () => {
-    it('getBackupSnapshots parses restic output and maps errors', async () => {
-      route(/restic snapshots/, { stdout: JSON.stringify([{ id: 'abcdef1234567890', time: 't', paths: ['/data'], tags: ['x'], hostname: 'h' }, { short_id: 's', paths: 'nope' }]) });
-      const result = await service.getBackupSnapshots('srv');
-      expect(result.success).toBe(true);
-      expect(result.snapshots).toEqual([
-        { id: 'abcdef1234567890', shortId: 'abcdef12', time: 't', paths: ['/data'], tags: ['x'], hostname: 'h' },
-        { id: '', shortId: 's', time: '', paths: [], tags: [], hostname: '' },
-      ]);
-
-      route(/restic snapshots/, () => Promise.reject(new Error('Error: No such container: srv-backup')));
-      expect((await service.getBackupSnapshots('srv')).error).toBe('Backup container is not running');
-      route(/restic snapshots/, () => Promise.reject(new Error('repo locked')));
+    it('lists only restic snapshots for this server and hides repository errors', async () => {
+      const id = 'a'.repeat(64);
+      const snapshot = { id, time: 't', paths: ['/data'], hostname: 'srv' };
+      mockExec.mockResolvedValueOnce({ stdout: JSON.stringify([snapshot, { ...snapshot, hostname: 'other' }, { ...snapshot, id: 'short' }]) });
+      expect(await service.getBackupSnapshots('srv')).toEqual({ success: true, snapshots: [{ ...snapshot, shortId: id.slice(0, 8), tags: [] }] });
+      expect(mockExec).toHaveBeenCalledWith('docker', expect.arrayContaining(['snapshots', '--host', 'srv']), expect.anything());
+      mockExec.mockRejectedValueOnce(new Error('repo locked'));
       expect((await service.getBackupSnapshots('srv')).error).toMatch(/Could not list/);
       expect((await service.getBackupSnapshots('bad id')).error).toBe('Invalid server ID');
+    });
+
+    it('excludes other restores and lifecycle operations until a failed restore settles', async () => {
+      let rejectRestore: (error: Error) => void;
+      const restore = jest.spyOn(ResticBackup.prototype, 'restore')
+        .mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectRestore = reject; }))
+        .mockResolvedValue({ previousData: 'mc-data.before-test' });
+      try {
+        const first = service.restoreBackup('srv', 'snapshot');
+        await expect(service.restoreBackup('srv', 'snapshot')).rejects.toThrow(/operation is in progress/);
+        for (const operation of ['startServer', 'stopServer', 'restartServer', 'forceStopServer', 'clearServerData', 'deleteServer'] as const) {
+          expect(await service[operation]('srv')).toBe(false);
+        }
+        expect(await service.restoreBackup('other', 'snapshot')).toEqual({ previousData: 'mc-data.before-test' });
+        rejectRestore(new Error('failed'));
+        await expect(first).rejects.toThrow('failed');
+        expect(await service.restoreBackup('srv', 'snapshot')).toEqual({ previousData: 'mc-data.before-test' });
+      } finally {
+        restore.mockRestore();
+      }
+    });
+
+    it('rejects a restore while an earlier stop is pending', async () => {
+      let finish: () => void;
+      route(/docker compose down/, () => new Promise((resolve) => { finish = () => resolve({ stdout: '' }); }));
+      const stopping = service.stopServer('srv');
+      await expect(service.restoreBackup('srv', 'snapshot')).rejects.toThrow(/operation is in progress/);
+      await settle();
+      finish();
+      await stopping;
     });
 
     it('executeCommand on Bedrock only reports delivery', async () => {
@@ -793,29 +819,43 @@ describe('ServerManagementService lifecycle', () => {
       expect((spawn as jest.Mock).mock.calls[(spawn as jest.Mock).mock.calls.length - 1][1]).toEqual(['exec', 'abc123', 'rcon-cli', '--port', '25575', '--password', 'pw', 'list']);
 
       spawnQueue.push({ stdout: 'There are 0 of a max of 20 players online:', exitCode: 0 });
-      expect((await service.getOnlinePlayers('srv', '25575')).players).toEqual([]);
+      expect(await service.getOnlinePlayers('srv', '25575')).toEqual({ online: 0, max: 20, players: [], supportsRcon: true });
 
       spawnQueue.push({ stdout: 'something else', exitCode: 0 });
-      expect((await service.getOnlinePlayers('srv', '25575')).online).toBe(0);
+      expect((await service.getOnlinePlayers('srv', '25575')).online).toBeNull();
 
       spawnQueue.push({ stdout: '', exitCode: 1 });
-      expect((await service.getOnlinePlayers('srv', '25575')).online).toBe(0);
+      expect((await service.getOnlinePlayers('srv', '25575')).online).toBeNull();
     });
 
     it('getOnlinePlayers reads the Bedrock list from the logs', async () => {
       compose = COMPOSE_BEDROCK;
-      route(/docker logs --tail 20/, { stdout: 'There are 1/10 players online: steve\n' });
-      expect(await service.getOnlinePlayers('srv', '19132')).toEqual({ online: 1, max: 10, players: ['steve'], supportsRcon: false });
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      const query = async (stdout: string) => {
+        spawnQueue.push({ exitCode: 0 }, { stdout, exitCode: 0 });
+        return service.getOnlinePlayers('srv', '19132');
+      };
+      const since = new Date(Date.now() - 1).toISOString();
+      const logs = 'There are 1/10 players online: stale\n[INFO] There are 2/10 players online:\n[INFO] Alex One, Steve\n';
+      expect(await query(logs)).toEqual({ online: 2, max: 10, players: ['Alex One', 'Steve'], supportsRcon: false });
+      const processCalls = (spawn as jest.Mock).mock.calls.map((call) => call[1]);
+      expect(processCalls).toContainEqual(['exec', 'abc123', 'send-command', 'list']);
+      const logArgs = processCalls.find((args) => args[0] === 'logs');
+      expect(logArgs).toEqual(['logs', '--since', expect.any(String), '--tail', '100', 'abc123']);
+      expect(Date.parse(logArgs[2])).toBeGreaterThanOrEqual(Date.parse(since));
 
-      route(/docker logs --tail 20/, { stdout: 'nothing\n' });
-      expect((await service.getOnlinePlayers('srv', '19132')).online).toBe(0);
+      expect(await query('There are 0/10 players online:\n[INFO] unrelated')).toEqual({ online: 0, max: 10, players: [], supportsRcon: false });
+      const unavailable = { online: null, max: null, players: [], supportsRcon: false };
+      expect(await query('There are 1/10 players online:\n[INFO] Player disconnected: bob')).toEqual(unavailable);
+      expect(await query('[INFO] <steve> There are 1/10 players online: steve')).toEqual(unavailable);
+      spawnQueue.push({ exitCode: 1 });
+      expect(await service.getOnlinePlayers('srv', '19132')).toEqual(unavailable);
+      spawnQueue.push({ exitCode: 0 }, { exitCode: 1 });
+      expect(await service.getOnlinePlayers('srv', '19132')).toEqual(unavailable);
 
       route(/docker compose ps -aq mc/, { stdout: '' });
       route(/docker ps -a --filter/, { stdout: '' });
-      expect((await service.getOnlinePlayers('srv', '19132')).supportsRcon).toBe(false);
-
-      route(/docker ps -a --filter/, () => Promise.reject(new Error('gone')));
-      expect((await service.getOnlinePlayers('srv', '19132')).online).toBe(0);
+      expect(await service.getOnlinePlayers('srv', '19132')).toEqual(unavailable);
     });
 
     it('reads ops and banned players from mc-data', async () => {

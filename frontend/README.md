@@ -30,6 +30,10 @@ pnpm start
 pnpm lint
 ```
 
+## Browser regression tests
+
+From `frontend/`, run `pnpm exec playwright install --only-shell chromium`, `pnpm build`, then `pnpm test:browser`. Playwright starts the standalone dashboard on port 3417 and intercepts API calls with test fixtures. The moderation regression opens Players, switches profiles while a response is delayed, and checks the outgoing command target. The settings regression checks that the form sends only edited fields, uses the assigned port from the response, and retains changes made while saving. The frontend CI job runs this suite after the production build.
+
 ## Base Path
 
 - `NEXT_PUBLIC_BASE_PATH` mounts the frontend under a subpath such as `/minepanel`.

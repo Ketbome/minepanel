@@ -270,7 +270,7 @@ export class ServerManagementController {
     return user;
   }
 
-  // The panel submits the whole server form on every save, so non-admins are only
+  // Older clients can submit the whole server form, so non-admins are only
   // blocked when a host-affecting field actually differs from what is persisted.
   private assertCanChangeAdvancedConfig(user: Users | null, incoming: Partial<ServerConfig>, current: ServerConfig): void {
     if (this.accessControlService.isAdmin(user)) {
@@ -1001,6 +1001,23 @@ export class ServerManagementController {
       throw new BadRequestException('Snapshots are only available for the restic backup method');
     }
     return this.managementService.getBackupSnapshots(id);
+  }
+
+  @Post(':id/backups/snapshots/:snapshotId/restore')
+  async restoreBackup(@Request() req, @Param('id') id: string, @Param('snapshotId') snapshotId: string) {
+    const user = await this.requireAdmin(req);
+    this.accessControlService.assertServerAccess(user, id);
+    const config = await this.dockerComposeService.getServerConfig(id);
+    if (!config?.serverExists) throw new NotFoundException('Server not found');
+    if (config.edition === 'BEDROCK' || !config.enableBackup || config.backupMethod !== 'restic') {
+      throw new BadRequestException('Restore requires a Java server with restic backups enabled');
+    }
+    if (!this.dockerComposeService.hasRestorableDataMount(config)) {
+      throw new BadRequestException('Panel restore requires the server’s mc-data directory to be mounted at /data');
+    }
+    const result = await this.managementService.restoreBackup(id, snapshotId);
+    await this.recordServerAudit(user, 'restore_backup', id, `Restored snapshot ${snapshotId} for ${id}`, 'success', result);
+    return result;
   }
 
   @Get(':id/logs')

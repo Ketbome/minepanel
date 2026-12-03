@@ -845,8 +845,9 @@ export class DockerComposeService implements OnApplicationBootstrap {
     }
 
     try {
-      await this.store.writeConfig(config);
+      const stored = await this.store.storeImportedConfig(config);
       this.logger.log(`Imported ${id} from docker-compose.yml into server.json`);
+      return this.withDerivedState(stored, id);
     } catch (error) {
       // Importing is best-effort: the compose file is still there to try again.
       this.logger.error(`Failed to store imported config for ${id}`, error);
@@ -960,13 +961,7 @@ export class DockerComposeService implements OnApplicationBootstrap {
    */
   async refreshComposeFile(id: string, proxyEnabled: ComposeEdge): Promise<boolean> {
     try {
-      const config = await this.getServerConfig(id);
-      if (!config?.serverExists) {
-        return false;
-      }
-
-      await this.generateDockerComposeFile(config, proxyEnabled, true);
-      return true;
+      return !!(await this.updateStoredCompose(id, {}, proxyEnabled, true));
     } catch (error) {
       // The existing compose file is still usable, so a failure here must not
       // block starting the server.
@@ -988,9 +983,7 @@ export class DockerComposeService implements OnApplicationBootstrap {
 
     for (const id of serverIds) {
       try {
-        const config = await this.getServerConfig(id);
-        if (config) {
-          await this.generateDockerComposeFile(config, proxyEnabled);
+        if (await this.updateServerConfig(id, {}, proxyEnabled)) {
           updated.push(id);
           this.logger.log(`Regenerated docker-compose for ${id}`);
         }
@@ -1045,8 +1038,7 @@ export class DockerComposeService implements OnApplicationBootstrap {
       ...config,
     });
 
-    await this.generateDockerComposeFile(serverConfig, proxyEnabled);
-    return serverConfig;
+    return this.generateDockerComposeFile(serverConfig, proxyEnabled);
   }
 
   private async detectAndMigrateMisplacedData(serverPath: string, mcDataPath: string): Promise<void> {
@@ -1089,19 +1081,20 @@ export class DockerComposeService implements OnApplicationBootstrap {
   }
 
   async updateServerConfig(id: string, config: Partial<ServerConfig>, proxyEnabled: ComposeEdge = false): Promise<ServerConfig | null> {
-    const currentConfig = await this.getServerConfig(id);
-    if (!currentConfig) {
-      return null;
+    return this.updateStoredCompose(id, config, proxyEnabled, false);
+  }
+
+  private async updateStoredCompose(id: string, changes: Partial<ServerConfig>, edge: ComposeEdge, keepPort: boolean): Promise<ServerConfig | null> {
+    const update = () => this.store.updateConfig(id, async (stored) => {
+      const next = await this.writeComposeFile({ ...stored, ...changes, id }, edge, keepPort);
+      Object.assign(stored, next);
+    });
+    let updated = await update();
+    if (!updated && await this.importFromDockerCompose(id)) {
+      updated = await update();
+      if (!updated) throw new Error(`Could not persist imported configuration for ${id}`);
     }
-
-    const updatedConfig = this.normalizeAutoStopRestartPolicy({
-      ...currentConfig,
-      ...config,
-      id,
-    } as ServerConfig);
-
-    await this.generateDockerComposeFile(updatedConfig, proxyEnabled);
-    return updatedConfig;
+    return updated && this.withDerivedState(updated, id);
   }
 
   private parseVolumes(config: ServerConfig): string[] {
@@ -1136,6 +1129,33 @@ export class DockerComposeService implements OnApplicationBootstrap {
     }
 
     return volumes;
+  }
+
+  hasRestorableDataMount(config: ServerConfig): boolean {
+    if (!config.dockerVolumes) return false;
+    const mc = { volumes: this.parseVolumes(config) as Array<string | { type?: string; source?: string; target?: string }> };
+    applyComposeSnippets({ services: { mc } }, config.composeSnippets);
+    const serverDir = path.join(this.SERVERS_HOST_DIR, config.id);
+    const canonical = path.join(serverDir, 'mc-data');
+    let found = false;
+    if (!Array.isArray(mc.volumes)) return false;
+    for (const mount of mc.volumes) {
+      let source: string | undefined;
+      let target: string | undefined;
+      if (typeof mount === 'string') {
+        const parts = mount.split(':');
+        target = parts.length === 1 ? parts[0] : parts[1];
+        source = parts.length > 1 ? parts[0] : undefined;
+      } else if (mount) {
+        target = mount.target;
+        source = mount.type === 'bind' ? mount.source : undefined;
+      }
+      if (typeof target !== 'string' || target.includes('$')) return false;
+      if (path.resolve('/', target) !== '/data') continue;
+      if (typeof source !== 'string' || !(source.startsWith('.') || path.isAbsolute(source)) || path.resolve(serverDir, source) !== canonical) return false;
+      found = true;
+    }
+    return found;
   }
 
   private enforceReadOnlyWorldLibraryMount(volume: string): string {
@@ -1514,7 +1534,13 @@ export class DockerComposeService implements OnApplicationBootstrap {
    * config was saved, so regenerating before a start must not move the server to
    * a different one.
    */
-  async generateDockerComposeFile(config: ServerConfig, proxyEnabled: ComposeEdge = false, keepPort = false): Promise<void> {
+  async generateDockerComposeFile(config: ServerConfig, proxyEnabled: ComposeEdge = false, keepPort = false): Promise<ServerConfig> {
+    const saved = await this.writeComposeFile(config, proxyEnabled, keepPort);
+    await this.store.writeConfig(saved);
+    return saved;
+  }
+
+  private async writeComposeFile(config: ServerConfig, proxyEnabled: ComposeEdge, keepPort: boolean): Promise<ServerConfig> {
     const normalizedConfig = this.normalizeAutoStopRestartPolicy(config);
 
     const serverDir = path.join(this.SERVERS_DIR, config.id);
@@ -1563,6 +1589,6 @@ export class DockerComposeService implements OnApplicationBootstrap {
     // Every writer funnels through here, and ensurePortAvailable may have picked
     // a different port above, so this is the point where the stored config is
     // known to match what the compose file says.
-    await this.store.writeConfig({ ...normalizedConfig, port: useProxy ? normalizedConfig.port : availablePort });
+    return { ...normalizedConfig, port: useProxy ? normalizedConfig.port : availablePort };
   }
 }
