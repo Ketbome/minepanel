@@ -7,10 +7,11 @@ export interface CommandEntry {
   command: string;
   output: string;
   success: boolean;
+  delivery?: "sent" | "unconfirmed";
   time: number;
 }
 
-export function useServerCommands(serverId: string, rconPort: string, rconPassword: string) {
+export function useServerCommands(serverId: string, rconPort: string, rconPassword: string, bedrock = false) {
   const { t } = useLanguage();
   const [command, setCommand] = useState<string>("");
   const [response, setResponse] = useState<string>("");
@@ -37,16 +38,12 @@ export function useServerCommands(serverId: string, rconPort: string, rconPasswo
       mcToast.error(t("enterACommandToExecute"));
       return false;
     }
-    if (!rconPort) {
+    if (!bedrock && !rconPort) {
       mcToast.error(t("rconPortNotConfigured"));
       return false;
     }
 
-    const body = {
-      command: commandToExecute,
-      rconPort: rconPort,
-      rconPassword: rconPassword,
-    };
+    const body = bedrock ? { command: commandToExecute } : { command: commandToExecute, rconPort, rconPassword };
 
     const requestGeneration = generation.current;
     pending.current = true;
@@ -54,10 +51,13 @@ export function useServerCommands(serverId: string, rconPort: string, rconPasswo
     try {
       const result = await executeServerCommand(serverId, body);
       if (requestGeneration !== generation.current) return false;
-      setHistory((entries) => [...entries, { command: commandToExecute, output: result.output, success: result.success, time: Date.now() }].slice(-50));
+      const delivery: CommandEntry["delivery"] = result.success && bedrock ? result.delivery ?? "unconfirmed" : undefined;
+      const output = delivery ? t(delivery === "sent" ? "bedrockCommandSent" : "bedrockDeliveryUnknown") : result.output;
+      setHistory((entries) => [...entries, { command: commandToExecute, output, success: result.success, delivery, time: Date.now() }].slice(-50));
       if (result.success) {
-        setResponse(result.output);
-        mcToast.success(t("commandExecutedSuccessfully"));
+        setResponse(output);
+        if (delivery === "unconfirmed") mcToast.info(output);
+        else mcToast.success(delivery ? output : t("commandExecutedSuccessfully"));
         setCommand("");
         return true;
       } else {

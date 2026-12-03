@@ -53,7 +53,7 @@ export class BedrockServerStrategy implements IServerStrategy {
       DIFFICULTY: config.difficulty,
       MAX_PLAYERS: config.maxPlayers,
       ONLINE_MODE: String(config.onlineMode),
-      WHITE_LIST: String(config.whiteList ?? false),
+      ALLOW_LIST: String(config.whiteList ?? false),
       VIEW_DISTANCE: config.viewDistance,
       PLAYER_IDLE_TIMEOUT: config.playerIdleTimeout || '0',
       // 26.60+ clients only join over NetherNet. Set explicitly so servers that ran with
@@ -100,6 +100,12 @@ export class BedrockServerStrategy implements IServerStrategy {
 
     if (config.worldLevelName) {
       env['LEVEL_NAME'] = config.worldLevelName;
+    }
+
+    // The image rewrites allowlist.json whenever ALLOW_LIST_USERS is supplied.
+    // Leave native entries alone unless an operator explicitly manages the list.
+    if (config.whiteList && config.whitelistPlayers?.trim()) {
+      env.ALLOW_LIST_USERS = config.whitelistPlayers.trim();
     }
 
     // OPS uses XUIDs in Bedrock

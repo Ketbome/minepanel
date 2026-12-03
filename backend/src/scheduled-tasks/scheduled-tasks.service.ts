@@ -1,5 +1,5 @@
 import { NotificationsService } from 'src/notifications/notifications.service';
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, Repository } from 'typeorm';
 import { CronExpressionParser } from 'cron-parser';
@@ -7,9 +7,10 @@ import { ScheduledTask, ScheduleKind } from './entities/scheduled-task.entity';
 import { CreateScheduledTaskDto } from './dto/create-scheduled-task.dto';
 import { UpdateScheduledTaskDto } from './dto/update-scheduled-task.dto';
 import { ServerManagementService } from 'src/server-management/server-management.service';
+import type { ServerConfig } from 'src/server-management/dto/server-config.model';
 import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 
-interface TaskRunResult { outcome: 'success' | 'failed' | 'skipped'; text: string }
+interface TaskRunResult { outcome: 'success' | 'sent' | 'failed' | 'skipped'; text: string }
 
 const CHECK_INTERVAL_MS = 30_000;
 const MAX_ANNOUNCEMENTS = 20;
@@ -25,8 +26,10 @@ export const announcementLines = (text: string | null | undefined): string[] =>
 // `tellraw` instead of `say`, so the message is not prefixed with [Server]. The text
 // goes through JSON.stringify, so quotes or braces in a message cannot break out of it.
 // &-codes become § so admins can colour messages the way they do in plugin configs.
-export const announcementCommand = (message: string): string =>
-  `tellraw @a ${JSON.stringify({ text: message.replace(/&([0-9a-fk-or])/gi, '§$1') })}`;
+export const announcementCommand = (message: string, bedrock = false): string => {
+  const component = { text: message.replace(/&([0-9a-fk-or])/gi, '§$1') };
+  return `tellraw @a ${JSON.stringify(bedrock ? { rawtext: [component] } : component)}`;
+};
 
 @Injectable()
 export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
@@ -134,6 +137,7 @@ export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
   async runNow(serverId: string, taskId: number, canUseConsole = true): Promise<ScheduledTask> {
     const task = await this.getOwnedTask(serverId, taskId);
     this.assertCanRunCommands(task.type, canUseConsole);
+    if (this.inFlight.has(task.id)) throw new ConflictException('Task is already running');
     await this.executeTask(task);
     return task;
   }
@@ -172,12 +176,10 @@ export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
         const ok = notifyFailure ? await this.serverManagement.restartServer(task.serverId, false) : await this.serverManagement.restartServer(task.serverId);
         task.lastResult = ok ? 'Server restarted' : 'Failed to restart server';
         failed = !ok;
-      } else if (task.type === 'announce') {
-        const result = await this.executeAnnouncementTask(task);
-        task.lastResult = result.text; failed = result.outcome === 'failed';
       } else {
-        const result = await this.executeCommandTask(task);
-        task.lastResult = result.text; failed = result.outcome === 'failed';
+        const result = await this.executeConsoleTask(task);
+        task.lastResult = result.text;
+        failed = result.outcome === 'failed';
       }
     } catch (error) {
       failed = true;
@@ -201,39 +203,44 @@ export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async executeAnnouncementTask(task: ScheduledTask): Promise<TaskRunResult> {
-    const messages = announcementLines(task.command);
-    if (messages.length === 0) {
-      return { outcome: 'skipped', text: 'No messages configured' };
-    }
-    // Bedrock has no working command path yet; "sent" there would silently skip messages.
+  private async executeConsoleTask(task: ScheduledTask): Promise<TaskRunResult> {
     const config = await this.dockerComposeService.getServerConfig(task.serverId);
-    if (config?.edition === 'BEDROCK') {
-      return { outcome: 'skipped', text: 'Announcement skipped: announcements are only supported on Java servers' };
+    if (task.type === 'command') {
+      if (!task.command) return { outcome: 'skipped', text: 'No command configured' };
+      return this.sendTaskCommand(task.serverId, config, task.command);
     }
+
+    const messages = announcementLines(task.command);
+    if (messages.length === 0) return { outcome: 'skipped', text: 'No messages configured' };
     const index = (task.announcementIndex ?? 0) % messages.length;
-    const result = await this.executeCommandTask(task, announcementCommand(messages[index]));
-    // Advance only when the message went out, so a stopped server does not skip one.
-    if (result.outcome === 'success') {
+    const command = announcementCommand(messages[index], config?.edition === 'BEDROCK');
+    const result = await this.sendTaskCommand(task.serverId, config, command);
+    if (result.outcome === 'success' || result.outcome === 'sent') {
       task.announcementIndex = (index + 1) % messages.length;
-      return { outcome: 'success', text: `Announced ${index + 1}/${messages.length}: ${messages[index]}` };
+      const action = result.outcome === 'sent' ? 'Sent announcement' : 'Announced';
+      return { outcome: result.outcome, text: `${action} ${index + 1}/${messages.length}: ${messages[index]}` };
     }
     return result;
   }
 
-  private async executeCommandTask(task: ScheduledTask, command = task.command): Promise<TaskRunResult> {
-    if (!command) {
-      return { outcome: 'skipped', text: 'No command configured' };
+  private async sendTaskCommand(serverId: string, config: ServerConfig | null, command: string): Promise<TaskRunResult> {
+    if (config?.edition === 'BEDROCK') {
+      const status = await this.serverManagement.getServerStatus(serverId);
+      if (status === 'stopped' || status === 'starting') {
+        return { outcome: 'skipped', text: `Command skipped: server is ${status}` };
+      }
+      if (status !== 'running') return { outcome: 'failed', text: 'Command failed: server status unavailable' };
+
+      const result = await this.serverManagement.executeCommand(serverId, command);
+      if (!result.success) return { outcome: 'failed', text: `Command failed: ${result.output}` };
+      if (result.delivery !== 'sent') return { outcome: 'failed', text: 'Command delivery unconfirmed' };
+      return { outcome: 'sent', text: 'Command sent to the Bedrock console' };
     }
 
-    const config = await this.dockerComposeService.getServerConfig(task.serverId);
-    if (config?.edition === 'BEDROCK') return { outcome: 'skipped', text: 'Command skipped: commands are only supported on Java servers' };
-    const rconPort = config?.rconPort;
-    if (!rconPort) {
+    if (!config?.rconPort) {
       return { outcome: 'skipped', text: 'Command skipped: RCON port not configured for this server' };
     }
-
-    const result = await this.serverManagement.executeCommand(task.serverId, command, rconPort, config?.rconPassword);
+    const result = await this.serverManagement.executeCommand(serverId, command, config.rconPort, config.rconPassword);
     return { outcome: result.success ? 'success' : 'failed', text: result.success ? result.output || 'Command executed' : `Command failed: ${result.output}` };
   }
 

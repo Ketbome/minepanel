@@ -1,7 +1,7 @@
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { announcementCommand, announcementLines, ScheduledTasksService } from './scheduled-tasks.service';
 import { ScheduledTask } from './entities/scheduled-task.entity';
 import { ServerManagementService } from 'src/server-management/server-management.service';
@@ -11,7 +11,7 @@ describe('ScheduledTasksService', () => {
   let notifications: { getAlertRules: jest.Mock; sendOperationalAlert: jest.Mock };
   let service: ScheduledTasksService;
   let taskRepo: { create: jest.Mock; save: jest.Mock; findOne: jest.Mock; find: jest.Mock; remove: jest.Mock };
-  let serverManagement: { restartServer: jest.Mock; executeCommand: jest.Mock };
+  let serverManagement: { restartServer: jest.Mock; executeCommand: jest.Mock; getServerStatus: jest.Mock };
   let dockerCompose: { getServerConfig: jest.Mock };
 
   beforeEach(async () => {
@@ -23,7 +23,7 @@ describe('ScheduledTasksService', () => {
       find: jest.fn(),
       remove: jest.fn(),
     };
-    serverManagement = { restartServer: jest.fn(), executeCommand: jest.fn() };
+    serverManagement = { restartServer: jest.fn(), executeCommand: jest.fn(), getServerStatus: jest.fn() };
     dockerCompose = { getServerConfig: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -355,16 +355,58 @@ describe('ScheduledTasksService', () => {
       expect((await service.create('srv', { name: 'a', type: 'announce', command: long, intervalMinutes: 5 } as any)).command).toBe(long);
     });
 
-    it('skips Bedrock servers without advancing the rotation', async () => {
-      const task = owned({ announcementIndex: 1 });
+    it('sends literal Bedrock rawtext, preserves rotation while stopped, and resumes with the next line', async () => {
+      const task = owned({ command: '§aHello "there"\nSecond message' });
       taskRepo.findOne.mockResolvedValue(task);
-      dockerCompose.getServerConfig.mockResolvedValue({ edition: 'BEDROCK', rconPort: '25575' });
+      dockerCompose.getServerConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      serverManagement.getServerStatus.mockResolvedValue('running');
+      serverManagement.executeCommand.mockResolvedValue({ success: true, delivery: 'sent' });
+
+      await service.runNow('srv', 7, false);
+      expect(task.lastResult).toBe('Sent announcement 1/2: §aHello "there"');
+      const [id, command] = serverManagement.executeCommand.mock.calls[0];
+      expect(id).toBe('srv');
+      expect(JSON.parse(command.slice('tellraw @a '.length))).toEqual({ rawtext: [{ text: '§aHello "there"' }] });
+      expect(task.announcementIndex).toBe(1);
+
+      serverManagement.getServerStatus.mockResolvedValueOnce('stopped');
+      await service.runNow('srv', 7);
+      expect(task.lastResult).toBe('Command skipped: server is stopped');
+      expect(serverManagement.executeCommand).toHaveBeenCalledTimes(1);
+      expect(task.announcementIndex).toBe(1);
 
       await service.runNow('srv', 7);
+      expect(task.lastResult).toBe('Sent announcement 2/2: Second message');
+      expect(serverManagement.executeCommand).toHaveBeenLastCalledWith('srv', 'tellraw @a {"rawtext":[{"text":"Second message"}]}');
+      expect(task.announcementIndex).toBe(0);
+    });
 
-      expect(serverManagement.executeCommand).not.toHaveBeenCalled();
-      expect(task.lastResult).toBe('Announcement skipped: announcements are only supported on Java servers');
-      expect(task.announcementIndex).toBe(1);
+    it('distinguishes Bedrock delivery, unconfirmed delivery, failed dispatch, and an unavailable server', async () => {
+      const task = owned({ type: 'command', command: 'list' });
+      taskRepo.findOne.mockResolvedValue(task);
+      dockerCompose.getServerConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      serverManagement.getServerStatus.mockResolvedValue('running');
+      serverManagement.executeCommand.mockResolvedValueOnce({ success: true, delivery: 'sent' });
+      await service.runNow('srv', 7);
+      expect(serverManagement.executeCommand).toHaveBeenLastCalledWith('srv', 'list');
+      expect(task.lastResult).toBe('Command sent to the Bedrock console');
+
+      const announce = owned({ announcementIndex: 1 });
+      taskRepo.findOne.mockResolvedValue(announce);
+      for (const [response, expected] of [
+        [{ success: true }, 'Command delivery unconfirmed'],
+        [{ success: false, output: 'helper exited' }, 'Command failed: helper exited'],
+      ] as const) {
+        serverManagement.executeCommand.mockResolvedValueOnce(response);
+        await service.runNow('srv', 7);
+        expect(announce.lastResult).toBe(expected);
+        expect(announce.announcementIndex).toBe(1);
+      }
+      serverManagement.getServerStatus.mockResolvedValueOnce('not_found');
+      await service.runNow('srv', 7);
+      expect(announce.lastResult).toBe('Command failed: server status unavailable');
+      expect(announce.announcementIndex).toBe(1);
+      expect(serverManagement.executeCommand).toHaveBeenCalledTimes(3);
     });
 
     it('never runs the same task twice at once', async () => {
@@ -376,7 +418,7 @@ describe('ScheduledTasksService', () => {
 
       const first = service.runNow('srv', 7);
       await new Promise((resolve) => setImmediate(resolve));
-      await service.runNow('srv', 7);
+      await expect(service.runNow('srv', 7)).rejects.toThrow(ConflictException);
       release();
       await first;
 

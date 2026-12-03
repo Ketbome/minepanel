@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Check, CircleAlert, History, LoaderCircle, Send, Terminal, Trash, Undo2 } from "lucide-react";
+import { Check, CircleAlert, Info, History, LoaderCircle, Send, Terminal, Trash, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,20 +12,20 @@ import { cn } from "@/lib/utils";
 interface CommandPreset {
   label: string;
   command: string;
-  category: string;
 }
 
 interface CommandWorkbenchProps {
   serverId: string;
-  rconPort: string;
-  rconPassword: string;
+  rconPort?: string;
+  rconPassword?: string;
   isServerRunning: boolean;
   commands: CommandPreset[];
+  bedrock?: boolean;
 }
 
-export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRunning, commands }: CommandWorkbenchProps) {
+export function CommandWorkbench({ serverId, rconPort = "", rconPassword = "", isServerRunning, commands, bedrock = false }: CommandWorkbenchProps) {
   const { t } = useLanguage();
-  const { command, setCommand, executing, executeCommand, history, clearHistory } = useServerCommands(serverId, rconPort, rconPassword);
+  const { command, setCommand, executing, executeCommand, history, clearHistory } = useServerCommands(serverId, rconPort, rconPassword, bedrock);
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const outputRef = useRef<HTMLDivElement>(null);
@@ -34,7 +34,7 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
   const [selected, setSelected] = useState(-1);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const draft = useRef("");
-  const available = isServerRunning && Boolean(rconPort);
+  const available = isServerRunning && (bedrock || Boolean(rconPort));
   const query = command.trim().replace(/^\//, "").toLowerCase();
   const suggestions = query ? commands.filter((entry) => entry.command.toLowerCase().includes(query) || entry.label.toLowerCase().includes(query)).slice(0, 5) : [];
   const showSuggestions = suggesting && suggestions.length > 0 && available && !executing;
@@ -81,6 +81,9 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
     } else if (showSuggestions && (event.key === "Tab" && !event.shiftKey || event.key === "Enter" && selected >= 0)) {
       event.preventDefault();
       insert(suggestions[Math.max(0, selected)].command);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      void send();
     } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && history.length > 0) {
       event.preventDefault();
       if (historyIndex === -1) draft.current = command;
@@ -100,12 +103,12 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
             <Trash aria-hidden="true" />{t("consoleClearHistory")}
           </Button>
         </div>
-        <div ref={outputRef} tabIndex={0} role="region" aria-label={t("serverResponse")} className="h-80 overflow-auto border border-gray-700 bg-gray-950 p-4 focus-visible:outline-2 focus-visible:outline-emerald-400 sm:h-96">
+        <div ref={outputRef} tabIndex={0} role="region" aria-label={bedrock ? t("consoleHistory") : t("serverResponse")} className="h-80 overflow-auto border border-gray-700 bg-gray-950 p-4 focus-visible:outline-2 focus-visible:outline-emerald-400 sm:h-96">
           {history.length === 0 && !executing && (
             <div className="flex h-full flex-col items-start justify-center gap-3 text-gray-400">
               <Terminal className="size-6 text-emerald-400" aria-hidden="true" />
               <p className="font-medium text-gray-200">{t("consoleEmpty")}</p>
-              <p className="max-w-md text-sm leading-relaxed">{t("consoleEmptyHint")}</p>
+              {!bedrock && <p className="max-w-md text-sm leading-relaxed">{t("consoleEmptyHint")}</p>}
             </div>
           )}
           <ol className="flex flex-col gap-5">
@@ -118,23 +121,22 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-gray-400">
                   <time dateTime={new Date(entry.time).toISOString()}>{new Date(entry.time).toLocaleTimeString()}</time>
-                  {entry.success ? <Check className="size-3 text-emerald-400" aria-hidden="true" /> : <CircleAlert className="size-3 text-red-400" aria-hidden="true" />}
-                  <span>{entry.success ? t("consoleReplyReceived") : t("errorExecutingCommand")}</span>
+                  {entry.delivery === "unconfirmed" ? <Info className="size-3" aria-hidden="true" /> : entry.success ? <Check className="size-3 text-emerald-400" aria-hidden="true" /> : <CircleAlert className="size-3 text-red-400" aria-hidden="true" />}
+                  <span>{entry.delivery ? entry.output : entry.success ? t("consoleReplyReceived") : t("errorExecutingCommand")}</span>
                 </div>
-                <pre className={cn("whitespace-pre-wrap break-words font-mono text-sm leading-relaxed", entry.success ? "text-gray-300" : "text-red-300")}>{entry.output || t("consoleNoOutput")}</pre>
+                {!entry.delivery && <pre className={cn("whitespace-pre-wrap break-words font-mono text-sm leading-relaxed", entry.success ? "text-gray-300" : "text-red-300")}>{entry.output || t("consoleNoOutput")}</pre>}
               </li>
             ))}
           </ol>
           {executing && <p className="mt-4 flex items-center gap-2 text-sm text-gray-400"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{t("sending")}</p>}
         </div>
         <p className="sr-only" role="status">{executing ? t("sending") : history.length ? `${history.at(-1)?.command}: ${history.at(-1)?.output || t("consoleNoOutput")}` : ""}</p>
-        {/* Nested in the server config form: without stopPropagation, sending also saves the whole config. */}
-        <form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void send(); }}>
+        <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-input`}>{t("sendCommand")}</Label>
           <div className="relative">
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input id={`${id}-input`} ref={inputRef} value={command} autoComplete="off" spellCheck={false} role="combobox" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={showSuggestions ? `${id}-suggestions` : undefined} aria-activedescendant={showSuggestions && selected >= 0 ? `${id}-option-${selected}` : undefined} aria-describedby={`${id}-hint`} onKeyDown={onKeyDown} onBlur={() => setSuggesting(false)} onChange={(event) => { setCommand(event.target.value); setSuggesting(true); setSelected(-1); setHistoryIndex(-1); }} placeholder={t("enterMinecraftCommand")} disabled={!available} readOnly={executing} className="min-w-0 flex-1 font-mono text-base" />
-              <Button type="submit" variant="minepanel" disabled={!available || executing || !command.trim()}><Send aria-hidden="true" />{executing ? t("sending") : t("send")}</Button>
+              <Button type="button" onClick={send} variant="minepanel" disabled={!available || executing || !command.trim()}><Send aria-hidden="true" />{executing ? t("sending") : t("send")}</Button>
             </div>
             {showSuggestions && (
               <ul id={`${id}-suggestions`} role="listbox" aria-label={t("quickCommands")} className="absolute bottom-full z-10 mb-2 max-h-60 w-full overflow-auto border border-gray-600 bg-gray-900 shadow-lg">
@@ -146,9 +148,9 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
               </ul>
             )}
           </div>
-          <p id={`${id}-hint`} className="text-xs leading-relaxed text-gray-400">{!rconPort ? t("rconPortNotConfigured") : !isServerRunning ? t("startServerToExecute") : t("consoleKeyboardHint")}</p>
+          <p id={`${id}-hint`} className="text-xs leading-relaxed text-gray-400">{!bedrock && !rconPort ? t("rconPortNotConfigured") : !isServerRunning ? t("startServerToExecute") : t("consoleKeyboardHint")}</p>
           <p className="text-xs text-gray-500">{t("consoleSessionHint")}</p>
-        </form>
+        </div>
       </section>
       <aside className="flex min-w-0 flex-col gap-3" aria-label={t("quickCommands")}>
         <Label htmlFor={`${id}-search`}>{t("consoleFindPreset")}</Label>

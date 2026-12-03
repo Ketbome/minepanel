@@ -339,6 +339,16 @@ describe('DockerComposeService', () => {
       expect(bedrock?.whiteList).toBe(true);
     });
 
+    it('imports native Bedrock allowlist settings over legacy keys without leaving overrides', async () => {
+      const read = (environment: Record<string, string>) => loadFromCompose('bedrock', {
+        services: { mc: { image: 'itzg/minecraft-bedrock-server:latest', environment } },
+      });
+      const managed = await read({ ALLOW_LIST_USERS: 'Player One:25300000000000000', WHITE_LIST: 'true', FOO: 'keep' });
+      expect(managed).toMatchObject({ whiteList: true, whitelistPlayers: 'Player One:25300000000000000', envVars: 'FOO=keep' });
+      expect(await read({ WHITE_LIST: 'true', ALLOW_LIST: 'false' })).toMatchObject({ whiteList: false });
+      expect(await read({ WHITE_LIST_USERS: 'Legacy Player' })).toMatchObject({ whiteList: true, whitelistPlayers: 'Legacy Player' });
+    });
+
     it('should read the auto-scale opt-out label', async () => {
       const compose = {
         services: {
@@ -575,6 +585,12 @@ describe('DockerComposeService', () => {
       const [, yamlContent] = (fs.writeFile as unknown as jest.Mock).mock.calls[0];
       return (yaml.load(yamlContent as string) as any).services.mc;
     };
+
+    it('preserves the existing Bedrock backup schedule when regenerating Compose', async () => {
+      await generateBedrock({ enableBackup: true, backupInterval: '8h' });
+      const [, content] = (fs.writeFile as unknown as jest.Mock).mock.calls[0];
+      expect((yaml.load(content) as any).services.backup.environment.BACKUP_INTERVAL).toBe('8h');
+    });
 
     it('should publish the Bedrock game port over UDP and TCP for NetherNet', async () => {
       const mc = await generateBedrock({ extraPorts: ['8080:8080'] });

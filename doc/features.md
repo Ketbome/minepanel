@@ -188,7 +188,7 @@ References: [itzg commands](https://docker-minecraft-server.readthedocs.io/en/la
 | -------------- | --------------------------------------------------------- |
 | Basic controls | Start, Stop, Restart, Delete                              |
 | Force stop     | Stops now instead of waiting for the shutdown announcement (`STOP_SERVER_ANNOUNCE_DELAY`, 60s by default). Sends `stop` over RCON so the world is still saved, and kills the container after 10s if it does not exit |
-| Console        | Commands tab over RCON (Java). Bedrock has no Commands tab yet; its commands go through `send-command` |
+| Console        | Java RCON and Bedrock `send-command`, with edition-specific presets and session history |
 | Quick actions  | Save world, toggle whitelist, set time/weather, broadcast |
 | Scheduled tasks | Auto restarts and scheduled console commands, per server in the Tasks tab. Schedule by fixed interval or standard 5-field cron expression (e.g. `0 4 * * *` = daily at 04:00, backend timezone). Rotating announcements: see below |
 
@@ -209,8 +209,12 @@ installed mods. You can also type your own commands, with or without a leading `
 - The console keeps the last 50 command/reply pairs, including failures and empty replies.
   **Clear history** clears the display. History is only in memory: leaving the tab,
   changing servers or refreshing clears it. Switching between Commands and World keeps it.
-- A running server and an RCON port are required. While a command is pending, another
-  cannot be submitted. Bedrock command execution remains in the Logs tab.
+- Java commands require a running server and an RCON port.
+
+On Bedrock, open **Commands** on a running server and send `list` to see who is online.
+The history records delivery to the server console. With **View logs**, recent server
+output appears in the same tab, including chat, other commands and game messages.
+Only the **Use console** permission is needed to send commands. Bedrock needs no RCON settings.
 
 ### Event commands
 
@@ -249,7 +253,7 @@ message per run, in order, and starts again after the last one.
 | Formatting | `&` color and format codes work (`&a` green, `&l` bold, `&r` reset) |
 | Delivery | Sent with `tellraw`, so they show without a `[Server]` prefix |
 | Server stopped | The due message is sent on the next run instead of being skipped. Editing the list starts again from the first message |
-| Edition | Java only: it uses RCON, as command tasks do; Bedrock servers skip the task |
+| Edition | Java uses RCON. Bedrock sends a native console line and records whether it was delivered. Game responses appear in the server log |
 
 ## Roles and Access Control
 
@@ -433,7 +437,26 @@ Operational notes:
 
 ## Backups
 
-Backups run the `itzg/mc-backup` sidecar next to the server; the
+### Bedrock world snapshots
+
+Open **Backups** on a running Bedrock server and choose **Back up world**. The panel waits for
+the game to prepare its save, copies the world to local storage, and tells the game to resume
+saving. Pack activation files and structures inside that world are included. Server settings,
+other worlds and shared packs outside the world folder are separate. Snapshots require the panel’s
+managed `mc-data:/data` bind and do not support custom mounts within `/data/worlds`.
+
+To restore, stop the server, select a snapshot and confirm the world name and timestamp.
+Changes in that world since the snapshot are replaced. Start the server after the restore. If the panel reports pending cleanup, it has installed
+the restored world and will retry cleanup automatically before allowing the server to start.
+Viewing snapshots requires permission to view or manage server files. Creating and restoring
+them requires permission to manage those files. Local snapshots are stored under
+`servers/<id>/backups/bedrock/`; keep a separate copy for recovery from disk loss.
+
+Existing Bedrock configurations with an enabled backup sidecar keep their schedule when the panel regenerates Compose. The **Back up world** action creates a separate local snapshot.
+
+### Java sidecar backups
+
+Java backups run the `itzg/mc-backup` sidecar next to the server; the
 [backup guide](/guides/minecraft-server-backup-docker) explains how it works under the hood.
 
 ```mermaid
@@ -461,7 +484,7 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Backups run on the interval; there is no one-click backup or restore button yet. Archives land
+Java sidecar backups run on the configured interval. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
 it is the default `servers/<id>/backups`.
 
@@ -715,10 +738,10 @@ flowchart LR
 | ------------- | --------------------------- | ----------------------- |
 | Server Types  | Vanilla, Paper, Forge, etc. | Vanilla only            |
 | Default Port  | 25565 (TCP)                 | 19132 (TCP + UDP)       |
-| Commands      | RCON console                | send-command (via logs) |
+| Commands      | RCON console                | Send in **Commands** with **Use console**. Reading shared output also requires **View logs**. |
 | Proxy Support | Yes (mc-router or Velocity) | No                      |
 | Mods/Plugins  | Full support                | Addons/Behavior Packs   |
-| Backups       | Backups tab                 | No Backups tab          |
+| Backups       | Scheduled sidecar backups   | Live local snapshots and stopped-world restore |
 
 ::: tip Bedrock Commands
 Bedrock servers use `send-command` instead of RCON. Command output appears in server logs rather than returning directly.
@@ -736,8 +759,6 @@ The Files tab opens `server.properties` as searchable settings grouped by catego
 
 ## Coming Soon
 
-- API tokens and an MCP server for automations and AI agents (in development)
-- Bedrock console commands in the Commands tab
 - One-click backup and restore from a backup snapshot
 - More flexible backup scheduling (beyond the current interval)
 
@@ -759,7 +780,7 @@ flowchart LR
 | Edition | Where | What you see |
 | ------- | ----- | ------------ |
 | Java | **Players → (a player) → Sessions** | Recorded playtime, totals, the weekday pattern, day streak and paginated sessions; with the [activity log](#activity-log) on, each session also gets its stat deltas, chat and advancements |
-| Bedrock | **Players** | Recorded players with first/last observation and their sessions |
+| Bedrock | **Players** | Recorded sessions, Bedrock access lists and operator permissions |
 
 How sessions are recorded:
 

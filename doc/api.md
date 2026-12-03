@@ -96,7 +96,9 @@ These routes do not require an authenticated session:
 | `POST` | `/servers/autoscale` | mc-router auto-scaling webhook; disabled unless auto-scaling is enabled in Settings |
 | `GET` | `/item-textures/:version/:item` | Cached vanilla item PNG, so `<img>` tags load without credentials; never starts a download |
 
-All other endpoints require JWT authentication. See [Single Sign-On](/sso) for SSO setup.
+Protected REST routes accept a dashboard session or a scoped [API token](#api-tokens). Account
+and credential management require a dashboard session. The [MCP endpoint](/mcp) requires
+an API token. See [Single Sign-On](/sso) for dashboard login setup.
 
 ```mermaid
 flowchart LR
@@ -214,10 +216,19 @@ Typical examples:
 Log endpoints need the **view logs** permission. `since`/`timestamp` accept an ISO 8601
 timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything else is `400`.
 
+- `POST /servers/:id/command` requires console permission. For Bedrock send `{ "command": "list" }`. A successful dispatch returns `{ success: true, delivery: "sent", output }`. The game writes to its shared log. Java uses `{ command, rconPort, rconPassword? }` and returns the RCON reply in `output`.
 - `GET /servers/:id/gamerules` — `{ supported, complete, rules: [{ name, value }] }`, read over
   RCON; needs the **console** permission. Bedrock answers `supported: false`. `complete: false`
   means the list is the vanilla one and modded rules may be missing (1.21.11+ no longer lists
   rules in `help gamerule`)
+- `GET /servers/:id/backups/bedrock` lists local snapshots with `id`, `world`, `createdAt` and
+  `bytes`. Requires server access and permission to view or manage server files.
+- `POST /servers/:id/backups/bedrock` takes a snapshot of the running Bedrock world.
+  `POST /servers/:id/backups/bedrock/:snapshotId/restore` replaces that snapshot’s named world
+  on a stopped server. Both require permission to manage server files. A conflicting server
+  operation or a custom world mount returns HTTP 409. A completed restore returns
+  `{ success: true, world, cleanupPending }`. When `cleanupPending` is true, the replacement
+  is installed. The panel retries cleanup and allows the next start after it succeeds.
 - `GET /servers/:id/backups/snapshots` — restic snapshots of the server's backups; `400` unless
   the backup method is `restic`. Failures come back as `{ success: false, error }`
 - `GET /servers/:id/players/whitelist`, `GET /servers/:id/players/ops`,
@@ -461,15 +472,17 @@ Per-server restarts, console commands and rotating announcements. Requires acces
 - `PUT /scheduled-tasks/:serverId/:taskId` — same fields, all optional
 - `DELETE /scheduled-tasks/:serverId/:taskId`
 - `POST /scheduled-tasks/:serverId/:taskId/run` — runs it now and returns the task with its
-  `lastResult`
+  `lastResult`, or `409` when the task is already running
 
 `type` is `restart`, `command` or `announce`:
 
-- `command` runs `command` (up to 1024 characters) over RCON and needs the **console**
-  permission, for creating, editing and running it
+- `command` sends up to 1024 characters through Java RCON or the Bedrock console.
+  Creating, editing and running command tasks requires the **console** permission.
 - `announce` takes one message per line in `command` (up to 20 lines of 256 characters). Each run
   sends the next line with `tellraw`, so there is no `[Server]` prefix; `&` colour codes are
-  converted. Java only: on Bedrock the run is skipped with that reason in `lastResult`
+  converted. Bedrock dispatch is recorded as sent, and game feedback appears in the
+  shared logs. A stopped or starting Bedrock server skips that run and keeps its next
+  announcement. A dispatch failure also keeps the current message.
 - `restart` ignores `command`
 
 `scheduleKind` is `interval` (default; `intervalMinutes` 1–43200) or `cron` (`cronExpression`,

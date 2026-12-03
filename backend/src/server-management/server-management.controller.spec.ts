@@ -1316,6 +1316,13 @@ describe('ServerManagementController', () => {
       serverService.executeCommand.mockResolvedValue({ success: true, output: 'ok' });
       expect(await controller.executeCommand(req, 'a', { command: 'say hi', rconPort: '25575' } as any)).toEqual({ success: true, output: 'ok' });
       expect(accessControlService.assertUseConsole).toHaveBeenCalled();
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'execute_server_command', outcome: 'success' }));
+
+      serverService.executeCommand.mockResolvedValueOnce({ success: false, output: 'Container not running' });
+      expect((await controller.executeCommand(req, 'a', { command: 'list', rconPort: '25575' })).success).toBe(false);
+      expect(auditLogService.record).toHaveBeenLastCalledWith(expect.objectContaining({
+        action: 'execute_server_command', outcome: 'error', serverId: 'a', metadata: { command: 'list' },
+      }));
 
       serverService.getGamerules.mockResolvedValue({ success: true, supported: true, complete: true, rules: [] });
       expect((await controller.getGamerules(req, 'a')).success).toBe(true);

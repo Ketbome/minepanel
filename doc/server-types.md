@@ -126,6 +126,22 @@ Player XUIDs are logged when they join the server. You can also use online XUID 
 
 ### Allowlist
 
+In the server's **Access** tab, enable **Online mode** and the allowlist. Enter comma-separated
+gamertags or use `gamertag:XUID` for every entry. The image rewrites `allowlist.json` from
+a populated field on every start. To keep managing the native list with in-game commands,
+leave the field empty. Clearing the field keeps existing entries. To revoke the last player,
+clear and save the field, start the server, then run `allowlist remove "Gamertag"` in **Commands**.
+Existing settings keep the panel's saved allowlist toggle when the
+server restarts. Legacy compose imports recognize both `ALLOW_LIST` and `WHITE_LIST`.
+
+**Players → Online Players → Refresh** requests a fresh count and names from the running
+Bedrock console. Session history still comes from recorded joins and leaves.
+
+**Players → Access Control** reads `allowlist.json` and the operators in `permissions.json`
+even while the server is stopped. Operator IDs are shown as XUIDs, alongside the gamertag
+when the allowlist supplies one.
+
+
 ```bash
 # Enable allowlist with specific players
 -e ALLOW_LIST=true
@@ -137,11 +153,11 @@ Player XUIDs are logged when they join the server. You can also use online XUID 
 Bedrock doesn't support RCON. Commands are executed via `send-command`:
 
 ```bash
-docker exec CONTAINER_NAME send-command gamerule dofiretick false
+docker exec CONTAINER_NAME entrypoint-demoter --match /data send-command "gamerule dofiretick false"
 ```
 
 ::: warning Command Output
-Command output appears in server logs, not as a direct response. Check the Logs tab after executing commands.
+Open **Commands** to send a command and see its delivery status. With log permission, you can follow output in the same tab or in **Logs**.
 :::
 
 ---

@@ -6,9 +6,10 @@ export class ExecuteCommandDto {
   @MaxLength(1024, { message: 'command must be at most 1024 characters' })
   command: string;
 
+  @IsOptional()
   @IsString()
   @Matches(/^\d{1,5}$/, { message: 'rconPort must be a valid port number' })
-  rconPort: string;
+  rconPort?: string;
 
   @IsOptional()
   @IsString()

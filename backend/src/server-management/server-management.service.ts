@@ -25,6 +25,7 @@ import { InstanceSettingsService } from 'src/settings/instance-settings.service'
 import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { VelocityForwardingService } from 'src/proxy/velocity-forwarding.service';
 import { getComposeLabel, getComposeLabelFlag } from 'src/common/compose/compose-labels';
+import { parseBedrockPlayerList } from './bedrock-player-list';
 import { MinecraftStatusProbe, parseMinecraftStatus } from './minecraft-status.util';
 import { assertContained } from 'src/common/fs/contained-path';
 import { isVelocityBackend } from 'src/proxy/velocity-backend';
@@ -53,10 +54,6 @@ const DOCKER_COMMANDS = {
   // Single command to get all running containers stats at once (much faster)
   STATS_ALL: String.raw`docker stats --no-stream --format "{{.Container}}\t{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"`,
   LOGS: (containerId: string, lines: number) => `docker logs --tail ${lines} --timestamps ${containerId} 2>&1`,
-  // Bedrock: TODO - commands disabled due to TTY/permission issues with send-command
-  EXEC_BEDROCK: (_containerId: string, _command: string) => {
-    return `echo "Commands not supported for Bedrock servers yet"`;
-  },
   RESTIC_SNAPSHOTS: (serverId: string) => `docker exec ${serverId}-backup restic snapshots --json`,
   // `name=` matches substrings, so it would also catch other stacks' volumes.
   VOLUME_LIST: (project: string) => `docker volume ls --filter "label=com.docker.compose.project=${project}" --format "{{.Name}}"`,
@@ -111,6 +108,7 @@ export interface ServerLogsResponse {
 }
 
 export interface CommandExecutionResponse {
+  delivery?: 'sent';
   success: boolean;
   output: string;
 }
@@ -164,6 +162,41 @@ export class ServerManagementService {
   registerDeletionGuard(guard: ServerDeletionGuard): () => void {
     this.deletionGuards.add(guard);
     return () => { this.deletionGuards.delete(guard); };
+  }
+
+  // World replacement and Compose transitions must not interleave, including scheduler starts.
+  private readonly worldOperations = new Set<string>();
+  private readonly pendingWorldRestores = new Set<string>();
+
+  acquireWorldOperation(serverId: string, recovery = false): (() => void) | undefined {
+    if (this.worldOperations.has(serverId) || (!recovery && this.pendingWorldRestores.has(serverId))) return undefined;
+    this.worldOperations.add(serverId);
+    return () => { this.worldOperations.delete(serverId); };
+  }
+
+  setWorldRestorePending(serverId: string, pending: boolean): void {
+    if (pending) this.pendingWorldRestores.add(serverId);
+    else this.pendingWorldRestores.delete(serverId);
+  }
+
+  // A failed Docker lookup must never be mistaken for a stopped world during restore.
+  async getBackupContainer(serverId: string): Promise<{ id: string; status: string; startedAt: string; usesPanelWorldMount: boolean } | null> {
+    if (!this.validateServerId(serverId)) throw new BadRequestException('Invalid server ID');
+    const result = await this.execComposeCommand(serverId, DOCKER_COMMANDS.COMPOSE_PS_SERVICE);
+    const id = result.stdout.toString().trim();
+    if (!id) return null;
+    if (!/^[a-f0-9]{12,64}$/i.test(id)) throw new Error('Could not identify the Minecraft container');
+    const format = '[{{json .State.Status}},{{json .State.StartedAt}},{{json .Mounts}},{{json .HostConfig.Tmpfs}}]';
+    const state = await this.executeProcess('docker', ['inspect', '--format', format, id], { timeout: 5000 }, 128 * 1024);
+    if (state.exitCode !== 0) throw new Error('Could not inspect the Minecraft container');
+    const [status, startedAt, mounts, tmpfs] = JSON.parse(state.stdout);
+    const expected = path.join(this.SERVERS_HOST_DIR, serverId, 'mc-data');
+    const coversWorld = (target: string) => target === '/' || target === '/data' || target === '/data/worlds' || target.startsWith('/data/worlds/');
+    const worldMounts = mounts.filter((mount: { Destination: string }) => coversWorld(mount.Destination));
+    const [data] = worldMounts;
+    const usesPanelWorldMount = worldMounts.length === 1 && data.Destination === '/data' && data.Type === 'bind'
+      && data.Source === expected && !Object.keys(tmpfs ?? {}).some(coversWorld);
+    return { id, status, startedAt, usesPanelWorldMount };
   }
 
   private readonly logger = new Logger(ServerManagementService.name);
@@ -557,6 +590,7 @@ export class ServerManagementService {
     command: string,
     args: string[],
     options?: SpawnOptionsWithoutStdio,
+    maxOutputChars = Infinity,
   ): Promise<{ stdout: string; stderr: string; exitCode: number | null }> {
     return new Promise((resolve, reject) => {
       const child = spawn(command, args, {
@@ -568,11 +602,11 @@ export class ServerManagementService {
       let stderr = '';
 
       child.stdout.on('data', (chunk) => {
-        stdout += chunk.toString();
+        if (stdout.length < maxOutputChars) stdout += chunk.toString().slice(0, maxOutputChars - stdout.length);
       });
 
       child.stderr.on('data', (chunk) => {
-        stderr += chunk.toString();
+        if (stderr.length < maxOutputChars) stderr += chunk.toString().slice(0, maxOutputChars - stderr.length);
       });
 
       child.on('error', (error) => {
@@ -786,18 +820,9 @@ export class ServerManagementService {
   }
 
   private async getServerEdition(serverId: string): Promise<ServerEdition> {
-    try {
-      const dockerComposePath = this.getDockerComposePath(serverId);
-      if (await fs.pathExists(dockerComposePath)) {
-        const content = await fs.readFile(dockerComposePath, 'utf8');
-        const config = yaml.load(content) as any;
-        const image = config?.services?.mc?.image ?? '';
-        return image.includes('bedrock') ? 'BEDROCK' : 'JAVA';
-      }
-    } catch (error) {
-      this.logger.warn(`Failed to get edition for server ${serverId}`, error);
-    }
-    return 'JAVA';
+    const config = (await this.store.readConfig(serverId)) ?? (await this.composeService.getServerConfig(serverId));
+    if (!config) throw new Error('Server configuration not found');
+    return config.edition ?? 'JAVA';
   }
 
   // Named by what the config points at: the pack's title would cost a CurseForge
@@ -839,8 +864,7 @@ export class ServerManagementService {
       if (modpack) enrichedDetails.modpack ??= modpack;
 
       // Get server edition - proxy only works with Java
-      const edition = await this.getServerEdition(serverName);
-      const supportsProxy = edition === 'JAVA';
+      const supportsProxy = (config?.edition ?? 'JAVA') === 'JAVA';
 
       // Priority: 1. Proxy hostname (Java only), 2. Settings IP, 3. ENV, 4. undefined
       if (supportsProxy && userSettings.proxyEnabled && userSettings.proxyBaseDomain) {
@@ -977,6 +1001,8 @@ export class ServerManagementService {
   }
 
   async restartServer(serverId: string, notifyFailure = true): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -1011,10 +1037,14 @@ export class ServerManagementService {
       this.logger.error(`Failed to restart server ${serverId}`, error);
       if (notifyFailure) void this.sendServerNotification('error', serverId, { reason: 'Failed to restart server' });
       return false;
+    } finally {
+      release();
     }
   }
 
   async clearServerData(serverId: string): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -1042,6 +1072,8 @@ export class ServerManagementService {
     } catch (error) {
       this.logger.error(`Failed to clear data for server "${serverId}"`, error);
       return false;
+    } finally {
+      release();
     }
   }
 
@@ -1241,6 +1273,8 @@ export class ServerManagementService {
   async deleteServer(serverId: string): Promise<boolean> {
     const releases: Array<() => void> = [];
     let ownsDeletion = false;
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -1315,6 +1349,7 @@ export class ServerManagementService {
     } finally {
       for (const release of releases.reverse()) release();
       if (ownsDeletion) this.deletingServers.delete(serverId);
+      release();
     }
   }
 
@@ -1553,7 +1588,9 @@ export class ServerManagementService {
     const generation = this.cancelReadyWatch(serverId);
     const deadline = Date.now() + this.READY_TIMEOUT_MS;
     const isCurrent = () => this.readyWatches.get(serverId) === generation;
-    const edition = await this.getServerEdition(serverId);
+    // The server may have been removed after compose returned.
+    const edition = await this.getServerEdition(serverId).catch(() => null);
+    if (!edition) return;
 
     while (isCurrent()) {
       const status = await this.getServerStatus(serverId);
@@ -2080,13 +2117,30 @@ export class ServerManagementService {
     return rules;
   }
 
-  async executeCommand(serverId: string, command: string, rconPort: string, rconPassword?: string): Promise<CommandExecutionResponse> {
+  // send-command writes one line to the game's stdin. Replies arrive separately in Docker logs.
+  private async sendBedrockCommand(containerId: string, command: string): Promise<CommandExecutionResponse> {
+    // Match the image's startup identity (UID/GID or /data ownership) to open the game's stdin.
+    const args = ['exec', containerId, 'entrypoint-demoter', '--match', '/data', 'send-command', command];
+    const { exitCode, stdout, stderr } = await this.executeProcess('docker', args, { timeout: 5_000 }, 4096);
+    if (exitCode !== 0) {
+      const reason = this.sanitizeCommandOutput(stderr || stdout).trim() || (exitCode === null ? 'send-command was interrupted' : `send-command exited with code ${exitCode}`);
+      return { success: false, output: `Execution failed: ${reason}` };
+    }
+    return { success: true, delivery: 'sent', output: 'Command sent (output visible in server logs)' };
+  }
+
+  async executeCommand(serverId: string, command: string, rconPort?: string, rconPassword?: string): Promise<CommandExecutionResponse> {
+    let release: (() => void) | undefined;
     try {
       if (!this.validateServerId(serverId)) {
         return { success: false, output: 'Invalid server ID' };
       }
 
       const normalizedCommand = this.normalizeCommandInput(command);
+      if (/^\/?save\s+(?:hold|query|resume)\b/i.test(normalizedCommand)) {
+        release = this.acquireWorldOperation(serverId);
+        if (!release) return { success: false, output: 'A server operation is in progress' };
+      }
       if (!normalizedCommand) {
         return { success: false, output: 'Invalid command payload: command is empty after normalization' };
       }
@@ -2104,18 +2158,13 @@ export class ServerManagementService {
 
       // Use different command execution based on edition
       if (edition === 'BEDROCK') {
-        // Bedrock uses send-command script (output only visible in container logs)
-        const { stderr } = await execAsync(DOCKER_COMMANDS.EXEC_BEDROCK(containerId, normalizedCommand));
-        const sanitizedStderr = this.sanitizeCommandOutput(stderr || '');
-
-        if (sanitizedStderr) {
-          this.logger.warn(`Command execution error on ${serverId}: ${sanitizedStderr}`);
-          return { success: false, output: `Execution failed: ${sanitizedStderr}` };
+        if (command.includes('\0') || /[\r\n]/.test(command)) {
+          return { success: false, output: 'Invalid command payload: send one line per command' };
         }
-
-        this.logger.log(`Bedrock command executed on ${serverId}: ${normalizedCommand}`);
-        return { success: true, output: 'Command sent (output visible in server logs)' };
+        return await this.sendBedrockCommand(containerId, normalizedCommand);
       }
+
+      if (!rconPort) return { success: false, output: 'RCON port is required for Java commands' };
 
       // Java uses RCON with fallback argument styles for cross-platform reliability.
       const rconResult = await this.executeRconWithFallback(containerId, rconPort, rconPassword, normalizedCommand);
@@ -2138,10 +2187,14 @@ export class ServerManagementService {
     } catch (error) {
       this.logger.error(`Error executing command on server ${serverId}`, error);
       return { success: false, output: `Execution failed: ${(error as Error).message}` };
+    } finally {
+      release?.();
     }
   }
 
   async startServer(serverId: string): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2192,6 +2245,8 @@ export class ServerManagementService {
       this.logger.error(`Failed to start server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to start server' });
       return false;
+    } finally {
+      release();
     }
   }
 
@@ -2237,6 +2292,8 @@ export class ServerManagementService {
   // chat and waits STOP_SERVER_ANNOUNCE_DELAY (60s by default) before stopping.
   // RCON "stop" skips the announcement and still saves the world.
   async forceStopServer(serverId: string): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId, true);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2252,8 +2309,11 @@ export class ServerManagementService {
       this.alertsService.markExpectedStop(serverId);
       this.cancelReadyWatch(serverId);
 
-      const edition = await this.getServerEdition(serverId);
-      if (edition !== 'BEDROCK') {
+      const edition = await this.getServerEdition(serverId).catch((error: Error) => {
+        this.logger.warn(`Could not determine edition for ${serverId}, proceeding with compose shutdown: ${error.message}`);
+        return null;
+      });
+      if (edition === 'JAVA') {
         await this.requestRconStop(serverId);
       }
 
@@ -2268,6 +2328,8 @@ export class ServerManagementService {
       this.logger.error(`Failed to force stop server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to force stop server' });
       return false;
+    } finally {
+      release();
     }
   }
 
@@ -2298,6 +2360,8 @@ export class ServerManagementService {
   }
 
   async stopServer(serverId: string): Promise<boolean> {
+    const release = this.acquireWorldOperation(serverId, true);
+    if (!release) return false;
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2322,13 +2386,15 @@ export class ServerManagementService {
       this.logger.error(`Failed to stop server ${serverId}`, error);
       void this.sendServerNotification('error', serverId, { reason: 'Failed to stop server' });
       return false;
+    } finally {
+      release();
     }
   }
 
   // ==================== PLAYER MANAGEMENT ====================
   // Las acciones (whitelist add/remove, op/deop, kick, ban, pardon) usan executeCommand directamente
 
-  async getOnlinePlayers(serverId: string, rconPort: string, rconPassword?: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean }> {
+  async getOnlinePlayers(serverId: string, rconPort?: string, rconPassword?: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean; available?: false }> {
     try {
       const edition = await this.getServerEdition(serverId);
 
@@ -2365,45 +2431,57 @@ export class ServerManagementService {
     }
   }
 
-  private async getBedrockOnlinePlayers(serverId: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean }> {
+  private async getBedrockOnlinePlayers(serverId: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean; available?: false }> {
     try {
       const containerId = await this.findContainerId(serverId);
       if (!containerId) {
-        return { online: 0, max: 0, players: [], supportsRcon: false };
+        return { online: 0, max: 0, players: [], supportsRcon: false, available: false };
       }
 
-      // Send list command
-      await execAsync(DOCKER_COMMANDS.EXEC_BEDROCK(containerId, 'list'));
+      const since = new Date().toISOString();
+      if (!(await this.sendBedrockCommand(containerId, 'list')).success) {
+        return { online: 0, max: 0, players: [], supportsRcon: false, available: false };
+      }
 
-      // Wait for command to process
       await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // Read recent logs to find the response
-      const { stdout: logs } = await execRead(DOCKER_COMMANDS.LOGS(containerId, 20));
-
-      // Bedrock format: "There are X/Y players online:"
-      const match = /There are (\d+)\/(\d+) players online[:\s]*(.*)/i.exec(logs);
-      if (match) {
-        const online = Number.parseInt(match[1], 10);
-        const max = Number.parseInt(match[2], 10);
-        const playerList = match[3]?.trim();
-        const players = playerList
-          ? playerList
-              .split(',')
-              .map((p) => p.trim())
-              .filter(Boolean)
-          : [];
-        return { online, max, players, supportsRcon: false };
+      // Only consume a list response from this request's window. Chat and adjacent log lines
+      // must never be returned to callers of the player endpoint.
+      const { stdout, stderr, exitCode } = await this.executeProcess('docker', ['logs', '--since', since, '--tail', '20', containerId], { timeout: 5_000 }, 8192);
+      if (exitCode === 0) {
+        const roster = parseBedrockPlayerList(stdout) ?? parseBedrockPlayerList(stderr);
+        if (roster) return { ...roster, supportsRcon: false };
       }
 
-      return { online: 0, max: 0, players: [], supportsRcon: false };
+      return { online: 0, max: 0, players: [], supportsRcon: false, available: false };
     } catch (error) {
       this.logger.error(`Failed to get Bedrock online players for ${serverId}`, error);
-      return { online: 0, max: 0, players: [], supportsRcon: false };
+      return { online: 0, max: 0, players: [], supportsRcon: false, available: false };
     }
   }
 
-  async getWhitelist(serverId: string): Promise<Array<{ uuid: string; name: string }>> {
+  private async readBedrockAccess(serverId: string, fileName: 'allowlist.json' | 'permissions.json'): Promise<Record<string, unknown>[]> {
+    const root = this.getMcDataPath(serverId);
+    const filePath = path.join(root, fileName);
+    await assertContained(root, filePath);
+    try {
+      const stat = await fs.stat(filePath);
+      if (!stat.isFile() || stat.size > 4 * 1024 * 1024) throw new Error('Invalid Bedrock access file');
+      const rows: unknown = JSON.parse(await fs.readFile(filePath, 'utf-8'));
+      if (!Array.isArray(rows)) throw new Error('Invalid Bedrock access list');
+      return rows.filter((row) => row && typeof row === 'object' && !Array.isArray(row));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
+    }
+  }
+
+  async getWhitelist(serverId: string): Promise<Array<{ uuid: string; name: string } | { xuid?: string; name: string }>> {
+    if ((await this.getServerEdition(serverId)) === 'BEDROCK') {
+      const rows = await this.readBedrockAccess(serverId, 'allowlist.json');
+      return rows.flatMap(({ name, xuid }) => typeof name === 'string' && name
+        ? [{ name, ...(typeof xuid === 'string' && /^\d+$/.test(xuid) ? { xuid } : {}) }]
+        : []);
+    }
     try {
       const whitelistPath = path.join(this.getMcDataPath(serverId), 'whitelist.json');
       if (!(await fs.pathExists(whitelistPath))) {
@@ -2418,7 +2496,13 @@ export class ServerManagementService {
     }
   }
 
-  async getOps(serverId: string): Promise<Array<{ uuid: string; name: string; level: number; bypassesPlayerLimit: boolean }>> {
+  async getOps(serverId: string): Promise<Array<{ uuid: string; name: string; level: number; bypassesPlayerLimit: boolean } | { xuid: string; permission: 'operator' }>> {
+    if ((await this.getServerEdition(serverId)) === 'BEDROCK') {
+      const rows = await this.readBedrockAccess(serverId, 'permissions.json');
+      return rows.flatMap(({ xuid, permission }) => permission === 'operator' && typeof xuid === 'string' && /^\d+$/.test(xuid)
+        ? [{ xuid, permission: 'operator' as const }]
+        : []);
+    }
     try {
       const opsPath = path.join(this.getMcDataPath(serverId), 'ops.json');
       if (!(await fs.pathExists(opsPath))) {

@@ -894,6 +894,31 @@ describe('ServerManagementService', () => {
       expect(result).toEqual(mockWhitelist);
     });
   });
+  describe('Bedrock access lists', () => {
+    beforeEach(() => {
+      mockStore.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      (fs.stat as unknown as jest.Mock).mockResolvedValue({ size: 300, isFile: () => true });
+    });
+
+    it('reads native allowlisted names and exact-string XUIDs; operators exclude member and visitor entries', async () => {
+      (fs.readFile as unknown as jest.Mock).mockImplementation(async (file: string) => JSON.stringify(file.endsWith('allowlist.json') ? [
+        { name: 'Alex One', xuid: '25300000000000001', ignoresPlayerLimit: false }, { name: 'New Player' }, null, { name: 5 },
+      ] : [
+        { permission: 'operator', xuid: '25300000000000001' }, { permission: 'member', xuid: '2' }, { permission: 'visitor', xuid: '3' }, { permission: 'operator', xuid: 4 },
+      ]));
+      expect(await service.getWhitelist('bedrock')).toEqual([{ name: 'Alex One', xuid: '25300000000000001' }, { name: 'New Player' }]);
+      expect(await service.getOps('bedrock')).toEqual([{ permission: 'operator', xuid: '25300000000000001' }]);
+    });
+
+    it('distinguishes missing native files from unreadable or malformed lists', async () => {
+      (fs.stat as unknown as jest.Mock).mockRejectedValueOnce(Object.assign(new Error('Missing'), { code: 'ENOENT' }));
+      expect(await service.getOps('bedrock')).toEqual([]);
+      (fs.readFile as unknown as jest.Mock).mockResolvedValue('{}');
+      await expect(service.getWhitelist('bedrock')).rejects.toThrow('Invalid Bedrock access list');
+      (fs.stat as unknown as jest.Mock).mockResolvedValue({ size: 5 * 1024 * 1024, isFile: () => true });
+      await expect(service.getOps('bedrock')).rejects.toThrow('Invalid Bedrock access file');
+    });
+  });
   describe('getServerRuntimeStats', () => {
     // Frozen so the uptime assertion cannot straddle a second between the stub and the read.
     const NOW = 1_700_000_000_000;

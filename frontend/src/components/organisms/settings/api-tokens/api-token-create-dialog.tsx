@@ -69,6 +69,7 @@ function ApiTokenForm({ user, servers, onCreated, onClose }: Omit<Props, 'open' 
   const [allServers, setAllServers] = useState(canAllServers);
   const [serverAccess, setServerAccess] = useState<string[]>(servers);
   const [isSaving, setIsSaving] = useState(false);
+  const [mcpClient, setMcpClient] = useState('claude');
   const [created, setCreated] = useState<CreatedApiToken | null>(null);
 
   const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((current) => current !== value) : [...list, value]);
@@ -100,8 +101,16 @@ function ApiTokenForm({ user, servers, onCreated, onClose }: Omit<Props, 'open' 
 
   if (created) {
     const mcpUrl = getMcpUrl();
-    const claudeCommand = `claude mcp add --transport http minepanel ${mcpUrl} --header "Authorization: Bearer ${created.token}"`;
-    const jsonConfig = JSON.stringify({ mcpServers: { minepanel: { type: 'http', url: mcpUrl, headers: { Authorization: `Bearer ${created.token}` } } } }, null, 2);
+    const headers = { Authorization: `Bearer ${created.token}` };
+    const server = { type: 'http', url: mcpUrl, headers };
+    const snippets: Record<string, string> = {
+      claude: `claude mcp add --transport http minepanel '${mcpUrl.replaceAll("'", "'\\''")}' --header "Authorization: ${headers.Authorization}"`,
+      cursor: JSON.stringify({ mcpServers: { minepanel: server } }, null, 2),
+      vscode: JSON.stringify({
+        servers: { minepanel: { ...server, headers: { Authorization: 'Bearer ${input:minepanelToken}' } } },
+        inputs: [{ id: 'minepanelToken', type: 'promptString', description: t('apiTokenSecretTitle'), password: true }],
+      }, null, 2),
+    };
 
     return (
       <div className="space-y-5">
@@ -117,12 +126,16 @@ function ApiTokenForm({ user, servers, onCreated, onClose }: Omit<Props, 'open' 
         <div className="space-y-3 border-t border-gray-700/60 pt-4">
           <p className="font-minecraft text-sm text-white">{t('apiTokenMcpTitle')}</p>
           <div className="space-y-2">
-            <Label className="text-gray-400">{t('apiTokenMcpClaudeCode')}</Label>
-            <CopyBlock value={claudeCommand} />
-          </div>
-          <div className="space-y-2">
-            <Label className="text-gray-400">{t('apiTokenMcpJson')}</Label>
-            <CopyBlock value={jsonConfig} />
+            <Label htmlFor="api-token-mcp-client" className="text-gray-400">{t('apiTokenMcpClient')}</Label>
+            <Select value={mcpClient} onValueChange={setMcpClient}>
+              <SelectTrigger id="api-token-mcp-client"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="claude">Claude Code</SelectItem>
+                <SelectItem value="cursor">Cursor · ~/.cursor/mcp.json</SelectItem>
+                <SelectItem value="vscode">VS Code · .vscode/mcp.json</SelectItem>
+              </SelectContent>
+            </Select>
+            <CopyBlock value={snippets[mcpClient]} />
           </div>
           <p className="flex items-start gap-1.5 text-xs text-amber-300">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />

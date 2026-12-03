@@ -202,8 +202,8 @@ export class DockerComposeService implements OnApplicationBootstrap {
         difficulty: env.DIFFICULTY ?? 'hard',
         maxPlayers: env.MAX_PLAYERS ?? '10',
         ops: env.OPS ?? '',
-        whitelistPlayers: env.WHITELIST ?? '',
-        whiteList: edition === 'BEDROCK' ? env.WHITE_LIST === 'true' : env.ENABLE_WHITELIST === 'true' || Boolean(env.WHITELIST),
+        whitelistPlayers: edition === 'BEDROCK' ? env.ALLOW_LIST_USERS ?? env.WHITE_LIST_USERS ?? '' : env.WHITELIST ?? '',
+        whiteList: edition === 'BEDROCK' ? String(env.ALLOW_LIST ?? env.WHITE_LIST).toLowerCase() === 'true' || Boolean(env.ALLOW_LIST_USERS || env.WHITE_LIST_USERS) : env.ENABLE_WHITELIST === 'true' || Boolean(env.WHITELIST),
         playerIdleTimeout: env.PLAYER_IDLE_TIMEOUT ?? '60',
         onlineMode: env.ONLINE_MODE === 'true',
         pvp: env.PVP === 'true',
@@ -306,7 +306,7 @@ export class DockerComposeService implements OnApplicationBootstrap {
         ...this.parseRestart(mcService.restart),
         stopDelay: env.STOP_SERVER_ANNOUNCE_DELAY ?? '60',
         execDirectly: env.EXEC_DIRECTLY === 'true',
-        envVars: this.extractCustomEnvVars(env),
+        envVars: this.extractCustomEnvVars(env, edition),
         dockerLabels: this.extractDockerLabels(mcService.labels),
         extraPorts: extraPorts,
         forgeBuild: '',
@@ -385,9 +385,12 @@ export class DockerComposeService implements OnApplicationBootstrap {
     return 'local';
   }
 
-  private extractCustomEnvVars(env: any): string {
+  private extractCustomEnvVars(env: any, edition?: ServerEdition): string {
     const knownEnvVars = new Set(['ID_MANAGER', 'EULA', 'MOTD', 'SERVER_NAME', 'DIFFICULTY', 'MAX_PLAYERS', 'OPS', 'WHITELIST', 'ENABLE_WHITELIST', 'TZ', 'ONLINE_MODE', 'PVP', 'ENABLE_COMMAND_BLOCK', 'ALLOW_FLIGHT', 'VIEW_DISTANCE', 'SIMULATION_DISTANCE', 'STOP_SERVER_ANNOUNCE_DELAY', 'ENABLE_ROLLING_LOGS', 'EXEC_DIRECTLY', 'PLAYER_IDLE_TIMEOUT', 'ENTITY_BROADCAST_RANGE_PERCENTAGE', 'LEVEL_TYPE', 'MODE', 'HARDCORE', 'SPAWN_ANIMALS', 'SPAWN_MONSTERS', 'SPAWN_NPCS', 'GENERATE_STRUCTURES', 'ALLOW_NETHER', 'UID', 'GID', 'INIT_MEMORY', 'MAX_MEMORY', 'SEED', 'VERSION', 'TYPE', 'ENABLE_AUTOSTOP', 'AUTOSTOP_TIMEOUT_EST', 'AUTOSTOP_TIMEOUT_INIT', 'ENABLE_AUTOPAUSE', 'AUTOPAUSE_TIMEOUT_EST', 'AUTOPAUSE_TIMEOUT_INIT', 'AUTOPAUSE_KNOCK_INTERFACE', 'PREVENT_PROXY_CONNECTIONS', 'OP_PERMISSION_LEVEL', 'ENABLE_RCON', 'RCON_PORT', 'RCON_PASSWORD', 'BROADCAST_RCON_TO_OPS', 'USE_AIKAR_FLAGS', 'ENABLE_JMX', 'JMX_HOST', 'JVM_OPTS', 'JVM_XX_OPTS', 'JVM_DD_OPTS', 'EXTRA_ARGS', 'LOG_TIMESTAMP', 'FORGE_VERSION', 'NEOFORGE_VERSION', 'FABRIC_LOADER_VERSION', 'FABRIC_LAUNCHER_VERSION', 'FABRIC_LAUNCHER', 'FABRIC_LAUNCHER_URL', 'FABRIC_FORCE_REINSTALL', 'MODRINTH_PROJECTS', 'MODRINTH_DOWNLOAD_DEPENDENCIES', 'MODRINTH_PROJECTS_DEFAULT_VERSION_TYPE', 'MODRINTH_LOADER', 'MODRINTH_MODPACK', 'VERSION_FROM_MODRINTH_PROJECTS', 'CF_API_KEY', 'CURSEFORGE_FILES', 'CF_PAGE_URL', 'CF_SLUG', 'CF_FILE_ID', 'CF_FORCE_SYNCHRONIZE', 'CF_FORCE_INCLUDE_MODS', 'CF_EXCLUDE_MODS', 'CF_FILENAME_MATCHER', 'CF_MODPACK_ZIP', 'GENERIC_PACK', 'CF_PARALLEL_DOWNLOADS', 'CF_OVERRIDES_SKIP_EXISTING', 'CF_SET_LEVEL_FROM', 'MODPACK_PLATFORM', 'CF_SERVER_MOD', 'CF_BASE_DIR', 'USE_MODPACK_START_SCRIPT', 'FTB_LEGACYJAVAFIXER', 'SPIGET_RESOURCES', 'SKIP_DOWNLOAD_DEFAULTS', 'PAPER_BUILD', 'PAPER_CHANNEL', 'PAPER_DOWNLOAD_URL', 'BUKKIT_DOWNLOAD_URL', 'BUILD_FROM_SOURCE', 'SPIGOT_DOWNLOAD_URL', 'PUFFERFISH_BUILD', 'USE_FLARE_FLAGS', 'PURPUR_BUILD', 'PURPUR_DOWNLOAD_URL', 'LEAF_BUILD', 'FOLIA_BUILD', 'FOLIA_CHANNEL', 'FOLIA_DOWNLOAD_URL', 'GAMEMODE', 'WHITE_LIST', 'ALLOW_CHEATS', 'TICK_DISTANCE', 'MAX_THREADS', 'DEFAULT_PLAYER_PERMISSION_LEVEL', 'TEXTUREPACK_REQUIRED', 'SPAWN_PROTECTION', 'LEVEL_SEED', 'SERVER_PORT_V6', 'RCON_CMDS_STARTUP', 'RCON_CMDS_FIRST_CONNECT', 'RCON_CMDS_ON_CONNECT', 'RCON_CMDS_ON_DISCONNECT', 'RCON_CMDS_LAST_DISCONNECT', 'VANILLATWEAKS_SHARECODE']);
 
+    if (edition === 'BEDROCK') {
+      for (const key of ['ALLOW_LIST', 'ALLOW_LIST_USERS', 'WHITE_LIST_USERS']) knownEnvVars.add(key);
+    }
     const knownWorldVars = new Set(['LEVEL', 'LEVEL_NAME', 'WORLD', 'FORCE_WORLD_COPY']);
     const knownGtnhVars = new Set(['GTNH_PACK_VERSION', 'GTNH_DELETE_BACKUPS', 'SKIP_GTNH_UPDATE_CHECK']);
     const knownFtbVars = new Set(['FTB_MODPACK_ID', 'FTB_MODPACK_VERSION_ID']);
@@ -1102,6 +1105,36 @@ export class DockerComposeService implements OnApplicationBootstrap {
 
     await this.generateDockerComposeFile(updatedConfig, proxyEnabled);
     return updatedConfig;
+  }
+
+  usesPanelWorldMount(config: ServerConfig): boolean {
+    if (!config.dockerVolumes) return false;
+    const expected = path.join(this.SERVERS_HOST_DIR, config.id, 'mc-data');
+    const doc = { services: { mc: { volumes: this.parseVolumes(config) } } };
+    applyComposeSnippets(doc, config.composeSnippets);
+    const mc = doc.services?.mc as Record<string, unknown>;
+    if (!mc || typeof mc !== 'object' || 'extends' in mc || 'volumes_from' in mc || 'include' in doc || !Array.isArray(mc.volumes)) return false;
+    const worldTarget = (target: string) => {
+      const normalized = path.posix.resolve('/', target);
+      return normalized === '/' || normalized === '/data' || normalized === '/data/worlds' || normalized.startsWith('/data/worlds/');
+    };
+    let dataBinds = 0;
+    for (const mount of mc.volumes) {
+      const [source, destination] = typeof mount === 'string' ? mount.split(':') : [mount?.source, mount?.target];
+      const target = destination ?? source;
+      if (typeof target !== 'string' || target.includes('$')) return false;
+      if (!worldTarget(target)) continue;
+      if (path.posix.resolve('/', target) !== '/data' || !destination || source !== expected) return false;
+      if (typeof mount !== 'string' && (mount.type !== 'bind' || mount.bind?.subpath)) return false;
+      dataBinds++;
+    }
+    // Compose can also mount tmpfs, configs or secrets on top of the world bind.
+    for (const entry of [mc.tmpfs, mc.configs, mc.secrets].flat().filter(Boolean)) {
+      const target = typeof entry === 'string' ? entry.split(':')[0]
+        : typeof entry === 'object' && 'target' in entry ? entry.target : undefined;
+      if (target && (typeof target !== 'string' || target.includes('$') || worldTarget(target))) return false;
+    }
+    return dataBinds === 1;
   }
 
   private parseVolumes(config: ServerConfig): string[] {

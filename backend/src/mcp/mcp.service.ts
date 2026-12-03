@@ -62,7 +62,7 @@ export class McpService {
     server.registerTool(
       'list_endpoints',
       {
-        description: 'List every panel REST endpoint this token can call with call_endpoint (method, path pattern, area). Use it for anything the other tools do not cover.',
+        description: 'List REST routes supported by call_endpoint (method, path pattern, area). Read-only tokens see GET routes. The API checks user permissions and server access on each call.',
         inputSchema: z.object({ filter: z.string().optional().describe('Substring to match against the path or area, e.g. "proxy" or "modpacks"') }),
         annotations: { readOnlyHint: true, openWorldHint: false },
       },

@@ -40,13 +40,15 @@ export interface ResourcesData {
 }
 
 interface LogsTabProps {
+  bedrock: boolean;
+  canUseConsole: boolean;
   serverId: string;
   rconPort?: string;
   rconPassword?: string;
   serverStatus?: string;
 }
 
-export function LogsTab({ serverId, rconPort, rconPassword, serverStatus }: Readonly<LogsTabProps>) {
+export function LogsTab({ serverId, rconPort, rconPassword, serverStatus, bedrock, canUseConsole }: Readonly<LogsTabProps>) {
   const { t } = useLanguage();
   const { logs, logEntries, filteredLogEntries, loading, lineCount, error, hasErrors, lastUpdate, isRealTime, searchTerm, levelFilter, regex, sinceMinutes, fetchLogs, setLogLines, clearError, toggleRealTime, setSearchTerm, setLevelFilter, setRegex, setSinceMinutes } = useServerLogs(serverId);
 
@@ -203,7 +205,7 @@ export function LogsTab({ serverId, rconPort, rconPassword, serverStatus }: Read
       <LogsLastUpdate lastUpdate={lastUpdate} error={error} />
       <LogsResources resources={resources} loadingResources={loadingResources} resourcesError={resourcesError} />
       <LogsDisplay logsContainerRef={logsContainerRef} filteredLogEntries={filteredLogEntries} logs={logs} loading={loading} error={error} hasErrors={hasErrors} handleRefreshLogs={handleRefreshLogs} compact={compact} groupRepeats={groupRepeats} highlight={highlight} />
-      <QuickCommandConsole serverId={serverId} rconPort={rconPort || ""} rconPassword={rconPassword || ""} serverStatus={serverStatus || "stopped"} />
+      {canUseConsole && <QuickCommandConsole bedrock={bedrock} serverId={serverId} rconPort={rconPort || ""} rconPassword={rconPassword || ""} serverStatus={serverStatus || "stopped"} />}
       <LogsFooter error={error} hasErrors={hasErrors} isRealTime={isRealTime} lastUpdate={lastUpdate} filteredLogEntries={filteredLogEntries} logEntries={logEntries} loadingResources={loadingResources} fetchServerResources={fetchServerResources} resourcesError={resourcesError} />
       <style jsx global>{`
         .minecraft-log {

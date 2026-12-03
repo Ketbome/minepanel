@@ -82,7 +82,7 @@ describe('ServerManagementService lifecycle', () => {
   let discord: { sendServerNotification: jest.Mock };
   let alerts: { markExpectedStop: jest.Mock; clearState: jest.Mock };
   let store: { removeFromIndex: jest.Mock; readConfig: jest.Mock };
-  let composeService: { refreshComposeFile: jest.Mock };
+  let composeService: { refreshComposeFile: jest.Mock; getServerConfig: jest.Mock };
   let instanceSettings: { getNetwork: jest.Mock; getProxy: jest.Mock; getComposeEdge: jest.Mock; getRouterSettings: jest.Mock };
   let velocityForwarding: { apply: jest.Mock };
   let compose: string;
@@ -152,7 +152,7 @@ describe('ServerManagementService lifecycle', () => {
     discord = { sendServerNotification: jest.fn().mockResolvedValue(undefined) };
     alerts = { markExpectedStop: jest.fn(), clearState: jest.fn() };
     store = { removeFromIndex: jest.fn().mockResolvedValue(undefined), readConfig: jest.fn().mockResolvedValue({ edition: 'JAVA', maxPlayers: '20', cpuLimit: '2', maxMemory: '6G' }) };
-    composeService = { refreshComposeFile: jest.fn().mockResolvedValue(undefined) };
+    composeService = { refreshComposeFile: jest.fn().mockResolvedValue(undefined), getServerConfig: jest.fn() };
     instanceSettings = {
       getNetwork: jest.fn().mockResolvedValue({ publicIp: '1.2.3.4', lanIp: '10.0.0.2' }),
       getProxy: jest.fn().mockResolvedValue({ enabled: false, baseDomain: null }),
@@ -280,6 +280,7 @@ describe('ServerManagementService lifecycle', () => {
 
     it('stopServer honours stop_grace_period and falls back to the default', async () => {
       compose = COMPOSE_BEDROCK;
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
       await service.stopServer('srv');
       expect(execCalls()).toContain('docker compose down --timeout 45');
 
@@ -328,6 +329,7 @@ describe('ServerManagementService lifecycle', () => {
 
     it('startServer fixes bedrock permissions, stops a stale container and starts', async () => {
       compose = COMPOSE_BEDROCK;
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
       existing.push('/app/servers/srv/mc-data');
       (fs.readdir as unknown as jest.Mock).mockResolvedValue([]);
 
@@ -361,6 +363,7 @@ describe('ServerManagementService lifecycle', () => {
 
     it('startServer survives a failing permission fix', async () => {
       compose = COMPOSE_BEDROCK;
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
       existing.push('/app/servers/srv/mc-data');
       spawnQueue.push({ error: new Error('no docker') });
       expect(await service.startServer('srv')).toBe(true);
@@ -375,6 +378,14 @@ describe('ServerManagementService lifecycle', () => {
       expect(execCalls()).toContain('docker compose down --timeout 10');
     });
 
+    it('force stops through compose when the stored configuration is unreadable', async () => {
+      store.readConfig.mockRejectedValue(new SyntaxError('invalid server.json'));
+      expect(await service.forceStopServer('srv')).toBe(true);
+      expect(spawn).not.toHaveBeenCalled();
+      expect(execCalls()).toContain('docker compose down --timeout 10');
+      expect(composeService.getServerConfig).not.toHaveBeenCalled();
+    });
+
     it('forceStopServer falls back to compose when RCON is rejected or unavailable', async () => {
       spawnQueue.push({ stdout: 'nope', exitCode: 1 });
       expect(await service.forceStopServer('srv')).toBe(true);
@@ -382,6 +393,7 @@ describe('ServerManagementService lifecycle', () => {
       expect(await service.forceStopServer('srv')).toBe(true);
 
       compose = COMPOSE_BEDROCK;
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
       (spawn as jest.Mock).mockClear();
       expect(await service.forceStopServer('srv')).toBe(true);
       expect(spawn).not.toHaveBeenCalled();
@@ -775,16 +787,64 @@ describe('ServerManagementService lifecycle', () => {
       expect((await service.getBackupSnapshots('bad id')).error).toBe('Invalid server ID');
     });
 
+    it('locks the world from save command submission until Docker completes dispatch', async () => {
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() });
+      const dispatch = new Promise<void>((resolve) => {
+        (spawn as jest.Mock).mockImplementationOnce(() => {
+          resolve();
+          return child;
+        });
+      });
+      const command = service.executeCommand('srv', '/save resume');
+      expect(service.acquireWorldOperation('srv')).toBeUndefined();
+      await dispatch;
+      expect(service.acquireWorldOperation('srv')).toBeUndefined();
+      expect(await service.executeCommand('srv', 'save hold')).toEqual({ success: false, output: 'A server operation is in progress' });
+      child.emit('close', 0);
+      expect(await command).toMatchObject({ success: true });
+      spawnQueue.push({ error: new Error('Docker unavailable') });
+      expect(await service.executeCommand('srv', 'save query')).toMatchObject({ success: false, output: expect.stringContaining('Docker unavailable') });
+      const release = service.acquireWorldOperation('srv');
+      expect(release).toBeDefined();
+      release?.();
+    });
+
     it('executeCommand on Bedrock only reports delivery', async () => {
-      compose = COMPOSE_BEDROCK;
-      route(/Commands not supported/, { stdout: '', stderr: '' });
-      expect(await service.executeCommand('srv', 'list', '19132')).toEqual({ success: true, output: 'Command sent (output visible in server logs)' });
-      route(/Commands not supported/, { stdout: '', stderr: 'permission denied' });
-      expect(await service.executeCommand('srv', 'list', '19132')).toEqual({ success: false, output: 'Execution failed: permission denied' });
+      // The stored edition wins even if the generated compose still names a Java image.
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      const command = 'say "Welcome to the server!"';
+      expect(await service.executeCommand('srv', command)).toEqual({ success: true, delivery: 'sent', output: 'Command sent (output visible in server logs)' });
+      expect(spawn).toHaveBeenLastCalledWith('docker', ['exec', 'abc123', 'entrypoint-demoter', '--match', '/data', 'send-command', command], expect.objectContaining({ timeout: 5000 }));
+
+      spawnQueue.push({ stdout: 'ERROR: unable to find bedrock server process', exitCode: 2 });
+      expect(await service.executeCommand('srv', 'list')).toEqual({ success: false, output: 'Execution failed: ERROR: unable to find bedrock server process' });
+      spawnQueue.push({ stderr: 'permission denied', exitCode: 1 });
+      expect(await service.executeCommand('srv', 'list')).toEqual({ success: false, output: 'Execution failed: permission denied' });
+      expect(spawn).toHaveBeenCalledTimes(3);
+
+      for (const invalid of ['say hello\rstop', 'say hello\nstop', 'say hello\0stop']) {
+        expect(await service.executeCommand('srv', invalid)).toMatchObject({ success: false });
+      }
+      expect(spawn).toHaveBeenCalledTimes(3);
+      store.readConfig.mockResolvedValue({ edition: 'JAVA' });
+      expect(await service.executeCommand('srv', 'list')).toMatchObject({ success: false, output: expect.stringContaining('RCON port') });
+      expect(spawn).toHaveBeenCalledTimes(3);
 
       expect(await service.executeCommand('bad id', 'list', '1')).toEqual({ success: false, output: 'Invalid server ID' });
       existing = [];
       expect(await service.executeCommand('srv', 'list', '1')).toEqual({ success: false, output: 'Server not found' });
+    });
+
+    it('resolves a legacy configuration through the importer and bounds failed dispatch output', async () => {
+      store.readConfig.mockResolvedValue(null);
+      composeService.getServerConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      spawnQueue.push({ stderr: 'x'.repeat(5000), exitCode: 1 });
+      expect(await service.executeCommand('srv', 'list')).toEqual({ success: false, output: 'Execution failed: ' + 'x'.repeat(4096) });
+      expect(composeService.getServerConfig).toHaveBeenCalledWith('srv');
+      composeService.getServerConfig.mockResolvedValue(null);
+      expect(await service.executeCommand('srv', 'list')).toEqual({ success: false, output: 'Execution failed: Server configuration not found' });
+      expect(spawn).toHaveBeenCalledTimes(1);
     });
 
     it('getOnlinePlayers parses the Java list output', async () => {
@@ -804,10 +864,15 @@ describe('ServerManagementService lifecycle', () => {
 
     it('getOnlinePlayers reads the Bedrock list from the logs', async () => {
       compose = COMPOSE_BEDROCK;
-      route(/docker logs --tail 20/, { stdout: 'There are 1/10 players online: steve\n' });
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      spawnQueue.push({ exitCode: 0 }, { stdout: '[2026-12-03 08:01:02:123 INFO] There are 1/10 players online: steve\n' });
+      const since = new Date().toISOString();
       expect(await service.getOnlinePlayers('srv', '19132')).toEqual({ online: 1, max: 10, players: ['steve'], supportsRcon: false });
 
-      route(/docker logs --tail 20/, { stdout: 'nothing\n' });
+      const logArgs = (spawn as jest.Mock).mock.lastCall[1];
+      expect(logArgs).toEqual(['logs', '--since', expect.any(String), '--tail', '20', 'abc123']);
+      expect(logArgs[2] >= since).toBe(true);
+      spawnQueue.push({ exitCode: 0 }, { stdout: '[INFO] <alex> There are 2/10 players online: fake\n' });
       expect((await service.getOnlinePlayers('srv', '19132')).online).toBe(0);
 
       route(/docker compose ps -aq mc/, { stdout: '' });
