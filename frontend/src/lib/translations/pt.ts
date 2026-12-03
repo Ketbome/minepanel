@@ -891,6 +891,7 @@ export const pt: Record<TranslationKey, string> = {
   backupCreated: "Backup concluído.",
   backupRestored: "Snapshot restaurado. O servidor está parado.",
   backupStopToRestore: "Pare o servidor para restaurar um snapshot.",
+  backupPartialRestoreEffect: "A restauração parcial atualiza as entradas arquivadas e preserva os outros arquivos e uma cópia dos dados anteriores.",
   backupRestoreEffect: "O snapshot substituirá os dados do servidor. Arquivos excluídos do backup ficarão apenas na cópia preservada dos dados anteriores.",
   backupScheduleTitle: "Agendamento de backups",
   backupDaily: "Diariamente",

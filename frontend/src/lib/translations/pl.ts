@@ -880,6 +880,7 @@ export const pl: Record<TranslationKey, string> = {
   backupCreated: "Utworzono kopię zapasową.",
   backupRestored: "Przywrócono migawkę. Serwer jest zatrzymany.",
   backupStopToRestore: "Zatrzymaj serwer, aby przywrócić migawkę.",
+  backupPartialRestoreEffect: "Częściowa migawka aktualizuje zapisane pliki. Pozostałe pliki oraz kopia poprzednich danych zostają zachowane.",
   backupRestoreEffect: "Migawka zastąpi dane serwera. Wykluczone pliki pozostaną tylko w zachowanej kopii poprzednich danych.",
   backupScheduleTitle: "Harmonogram kopii",
   backupDaily: "Codziennie",

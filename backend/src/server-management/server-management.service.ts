@@ -2,6 +2,7 @@ import { NotificationsService } from 'src/notifications/notifications.service';
 import { BadRequestException, ConflictException, ServiceUnavailableException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { exec, execFile, spawn } from 'node:child_process';
 import type { ExecOptions, SpawnOptionsWithoutStdio } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import * as path from 'node:path';
 import * as fs from 'fs-extra';
@@ -37,6 +38,17 @@ const execFileAsync = promisify(execFile);
 // Read-only docker calls behind the polls get a deadline, so a hung daemon cannot pile up
 // one stuck process per poll. Commands that change state (compose up/down) have none:
 // an image pull can legitimately take minutes.
+const BACKUP_TIMEOUT_MS = 6 * 60 * 60 * 1000;
+function backupDiagnostic(error: unknown): string {
+  const failure = error as (NodeJS.ErrnoException & { stderr?: string; signal?: string }) | null;
+  const message = failure?.stderr?.trim() || failure?.message || String(error);
+  const description = `${failure?.code ?? failure?.signal ?? failure?.name ?? 'Error'}: ${message}`;
+  return description.replace(/:\/\/[^\s/]*@/g, '://***@')
+    .replace(/([?&][^=\s]+)=[^&\s]+/g, '$1=***')
+    .replace(/\b((?:password|token|secret|access_key|secret_key)\s*[:=]\s*)\S+/gi, '$1***')
+    .slice(0, 2000);
+}
+
 const DOCKER_READ_TIMEOUT_MS = 15_000;
 const execRead = (command: string, options: ExecOptions = {}) => execAsync(command, { timeout: DOCKER_READ_TIMEOUT_MS, ...options, encoding: 'utf8' });
 
@@ -1990,7 +2002,7 @@ export class ServerManagementService {
       const { stdout } = await execFileAsync('docker', [
         'compose', 'run', '--rm', '--no-deps', '-T', '--entrypoint', 'restic', 'backup',
         'snapshots', '--json', '--host', serverId,
-      ], { ...this.getComposeExecOptions(serverId), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+      ], { ...this.getComposeExecOptions(serverId), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: 120_000, killSignal: 'SIGKILL' });
       const parsed = JSON.parse(stdout) as Array<Partial<ResticSnapshot> & { short_id?: string }> | null;
       const snapshots: ResticSnapshot[] = [];
       for (const item of parsed ?? []) {
@@ -2002,8 +2014,8 @@ export class ServerManagementService {
         });
       }
       return { success: true, snapshots };
-    } catch {
-      this.logger.warn(`Failed to list restic snapshots for server ${serverId}`);
+    } catch (error) {
+      this.logger.warn(`Failed to list restic snapshots for server ${serverId}: ${backupDiagnostic(error)}`);
       return { success: false, snapshots: [], error: 'Could not list snapshots from the restic repository' };
     }
   }
@@ -2025,8 +2037,9 @@ export class ServerManagementService {
       if (!config?.enableBackup || config.edition === 'BEDROCK') throw new BadRequestException('Enable Java backups first');
       const compose = this.getComposeExecOptions(serverId);
       if (!snapshotId) {
-        const { stdout, stderr } = await execAsync('docker compose exec -T backup backup now', { ...compose, maxBuffer: 10 * 1024 * 1024 });
+        const { stdout, stderr } = await execFileAsync('docker', ['compose', 'exec', '-T', 'backup', 'timeout', '-k', '30', String(BACKUP_TIMEOUT_MS / 1000), 'backup', 'now'], { ...compose, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: BACKUP_TIMEOUT_MS + 60_000, killSignal: 'SIGKILL' });
         if (/^\S+\s+(?:ERROR|WARN)\s+Backup failed with exit code [1-9]\d*\s*$/m.test(stdout + '\n' + stderr)) {
+          this.logger.warn(`Backup sidecar reported a failed backup for ${serverId}`);
           throw new ServiceUnavailableException('Backup failed. Check the backup sidecar logs.');
         }
         return;
@@ -2040,20 +2053,39 @@ export class ServerManagementService {
       const snapshot = list.snapshots.find(item => item.id === snapshotId);
       if (!snapshot) throw new BadRequestException('Snapshot does not belong to this server');
       const stage = await fs.mkdtemp(path.join(serverDir, '.restore-'));
+      const containerName = 'minepanel-restore-' + randomUUID();
+      let safeToRemoveStage = false;
       try {
         const hostStage = path.join(this.SERVERS_HOST_DIR, serverId, path.basename(stage));
-        const { exitCode } = await this.executeProcess('docker', [
-          'compose', 'run', '--rm', '--no-deps', '-T', '--volume', hostStage + ':/restore',
-          '--entrypoint', 'restic', 'backup', 'restore', snapshotId, '--target', '/restore', '--verify',
-        ], { cwd: serverDir, env: compose.env });
-        if (exitCode !== 0) throw new ServiceUnavailableException('Restic restore failed');
+        try {
+          await execFileAsync('docker', [
+            'compose', 'run', '--name', containerName, '--rm', '--no-deps', '-T', '--volume', hostStage + ':/restore',
+            '--entrypoint', 'restic', 'backup', 'restore', snapshotId, '--target', '/restore', '--verify',
+          ], { ...compose, timeout: BACKUP_TIMEOUT_MS, killSignal: 'SIGKILL', maxBuffer: 10 * 1024 * 1024 });
+          safeToRemoveStage = true;
+        } catch (error) {
+          this.logger.error(`Restic restore failed for ${serverId}: ${backupDiagnostic(error)}`);
+          // Killing a Docker client need not stop the one-off container.
+          // Leave staging intact if the daemon cannot confirm its removal.
+          try {
+            await execFileAsync('docker', ['rm', '-f', containerName], { timeout: 30_000, killSignal: 'SIGKILL' });
+            safeToRemoveStage = true;
+          } catch (cleanupError) {
+            safeToRemoveStage = /No such container/i.test(cleanupError.stderr ?? '');
+            if (!safeToRemoveStage) this.logger.warn(`Retained restore staging for ${serverId}: ${path.basename(stage)}`);
+          }
+          throw new ServiceUnavailableException('Restic restore failed');
+        }
         await this.assertStoppedForRestore(compose);
         await installRestore(serverDir, stage, snapshot.paths);
       } finally {
-        await fs.remove(stage);
+        if (safeToRemoveStage) {
+          await fs.remove(stage).catch(error => this.logger.warn(`Restore staging cleanup failed for ${serverId}: ${backupDiagnostic(error)}`));
+        }
       }
     } catch (error) {
       if (error instanceof BadRequestException || error instanceof ConflictException || error instanceof ServiceUnavailableException) throw error;
+      this.logger.error(`Backup operation failed for ${serverId}: ${backupDiagnostic(error)}`);
       throw new ServiceUnavailableException('Backup operation failed. Check the backup configuration and sidecar logs.');
     } finally {
       this.runtimeChanges.delete(serverId);

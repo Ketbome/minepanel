@@ -888,6 +888,7 @@ export const de: Record<TranslationKey, string> = {
   backupCreated: "Sicherung abgeschlossen.",
   backupRestored: "Snapshot wiederhergestellt. Der Server ist gestoppt.",
   backupStopToRestore: "Stoppe den Server, um einen Snapshot wiederherzustellen.",
+  backupPartialRestoreEffect: "Der Teilsnapshot aktualisiert die gesicherten Einträge. Andere Dateien und die Kopie der bisherigen Daten bleiben erhalten.",
   backupRestoreEffect: "Der Snapshot ersetzt die Serverdaten. Ausgeschlossene Dateien bleiben nur in der aufbewahrten Kopie der bisherigen Daten.",
   backupScheduleTitle: "Sicherungsplan",
   backupDaily: "Täglich",

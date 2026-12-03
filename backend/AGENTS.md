@@ -486,4 +486,4 @@ Lifecycle operations dispatch notifications in the background; delivery failures
 stop, force-stop, delete or start-error responses. Backup freshness uses the backup sidecar
 StartedAt, since restarting only Minecraft does not reset the backup schedule.
 
-Backup actions resolve the Compose `backup` service. Keep restore and lifecycle operations mutually exclusive. `src/server-management/restore-directory.ts` stages the directory swap and recovers an interrupted rename before the next start.
+Backup actions resolve the Compose `backup` service. Keep restore and lifecycle operations mutually exclusive. `src/server-management/restore-directory.ts` stages the directory swap and recovers an interrupted rename before the next start. Partial restores copy unarchived live entries into staging before the swap. Never remove a stage while a restore container could still be writing to it.

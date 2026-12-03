@@ -1278,6 +1278,16 @@ describe('ServerManagementController', () => {
       expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'restore_backup' }));
     });
 
+    it('audits failed backup and restore operations and rethrows their cause', async () => {
+      const cause = new Error('repository unavailable');
+      mgmt.runBackupAction = jest.fn().mockRejectedValue(cause);
+      await expect(controller.runBackup(req, 'a')).rejects.toBe(cause);
+      await expect(controller.restoreBackup(req, 'a', 'f'.repeat(64))).rejects.toBe(cause);
+      for (const action of ['create_backup', 'restore_backup']) {
+        expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action, serverId: 'a', outcome: 'error' }));
+      }
+    });
+
     it('serves info, snapshots, status and player lists', async () => {
       serverService.getServerInfo.mockResolvedValueOnce({ exists: false, status: 'not_found' });
       await expect(controller.getServerInfo(req, 'a')).rejects.toThrow(NotFoundException);

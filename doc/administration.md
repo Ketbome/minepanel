@@ -569,7 +569,7 @@ Open **Backups** on a running Java server and select **Back up now**. The sideca
 
 ### Restore from Backup
 
-For restic, stop the server from the panel. Open **Backups**, refresh snapshots and select **Restore** for the required timestamp. Review and confirm the replacement. The previous data is kept beside `mc-data`; check excluded files before starting the server. For tar archives, see the [backup and restore guide](/guides/minecraft-server-backup-docker).
+For restic, stop the server from the panel. Open **Backups**, refresh snapshots and select **Restore** for the required timestamp. Review and confirm the replacement. Partial snapshots preserve unrelated files. Full-root snapshots replace the live tree. The previous data is kept beside `mc-data`. For tar archives, see the [backup and restore guide](/guides/minecraft-server-backup-docker).
 
 ## Updates
 

@@ -905,6 +905,7 @@ export const nl: Record<TranslationKey, string> = {
   backupCreated: "Back-up voltooid.",
   backupRestored: "Snapshot hersteld. De server is gestopt.",
   backupStopToRestore: "Stop de server om een snapshot te herstellen.",
+  backupPartialRestoreEffect: "Deze gedeeltelijke snapshot werkt de opgeslagen bestanden bij. Overige bestanden en een kopie van de vorige gegevens blijven behouden.",
   backupRestoreEffect: "De snapshot vervangt de servergegevens. Uitgesloten bestanden blijven alleen in de bewaarde kopie van de vorige gegevens.",
   backupScheduleTitle: "Back-upschema",
   backupDaily: "Dagelijks",

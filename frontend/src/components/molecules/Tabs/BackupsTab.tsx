@@ -23,13 +23,15 @@ import { LINK_BACKUPS_SETTINGS } from '@/lib/providers/constants';
 interface BackupsTabProps {
   serverId: string;
   running: boolean;
+  draft: string | null;
+  setDraft: (value: string | null) => void;
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
 }
 
 // Java only: mc-backup drives the world save over RCON, which Bedrock has no
 // equivalent for, so the tab is hidden rather than shown empty.
-export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, updateConfig }) => {
+export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, updateConfig, draft, setDraft }) => {
   const { t } = useLanguage();
   return (
     <Card className="bg-gray-900/60 border-gray-700/50 shadow-lg">
@@ -76,7 +78,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ serverId, running, config, upd
             />
           </div>
 
-          {config.enableBackup && <BackupSchedule config={config} running={running} updateConfig={updateConfig} />}
+          {config.enableBackup && <BackupSchedule draft={draft} setDraft={setDraft} config={config} running={running} updateConfig={updateConfig} />}
 
           {config.enableBackup && !running && (
             <div className="space-y-5 rounded-md border border-gray-700/70 bg-gray-900/50 p-3 sm:p-5">

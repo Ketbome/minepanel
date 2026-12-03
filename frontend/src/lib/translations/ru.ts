@@ -883,6 +883,7 @@ export const ru: Record<TranslationKey, string> = {
   backupCreated: "Резервная копия создана.",
   backupRestored: "Снимок восстановлен. Сервер остановлен.",
   backupStopToRestore: "Остановите сервер для восстановления снимка.",
+  backupPartialRestoreEffect: "Частичный снимок обновит сохранённые файлы. Остальные файлы и копия прежних данных сохранятся.",
   backupRestoreEffect: "Снимок заменит данные сервера. Исключённые файлы останутся только в сохранённой копии прежних данных.",
   backupScheduleTitle: "Расписание резервных копий",
   backupDaily: "Ежедневно",

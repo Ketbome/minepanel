@@ -905,6 +905,7 @@ export const tr: Record<TranslationKey, string> = {
   backupCreated: "Yedek alındı.",
   backupRestored: "Anlık görüntü geri yüklendi. Sunucu kapalı.",
   backupStopToRestore: "Bir anlık görüntüyü geri yüklemek için sunucuyu durdurun.",
+  backupPartialRestoreEffect: "Kısmi yedekteki dosyalar geri yüklenir. Diğer dosyalar yerinde kalır ve önceki verilerin kopyası saklanır.",
   backupRestoreEffect: "Anlık görüntü sunucu verilerinin yerini alacak. Yedeğe dahil edilmeyen dosyalar yalnızca saklanan önceki veri kopyasında bulunacak.",
   backupScheduleTitle: "Yedekleme planı",
   backupDaily: "Her gün",

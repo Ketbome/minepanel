@@ -891,6 +891,7 @@ export const es: Record<TranslationKey, string> = {
   backupCreated: "Copia completada.",
   backupRestored: "Instantánea restaurada. El servidor está detenido.",
   backupStopToRestore: "Detén el servidor para restaurar una instantánea.",
+  backupPartialRestoreEffect: "La restauración parcial actualiza las entradas archivadas y conserva los demás archivos y una copia de los datos anteriores.",
   backupRestoreEffect: "La instantánea reemplaza los datos del servidor. Los archivos excluidos solo estarán en la copia conservada de los datos anteriores.",
   backupScheduleTitle: "Programación de copias",
   backupDaily: "A diario",

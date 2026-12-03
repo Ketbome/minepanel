@@ -883,6 +883,7 @@ export const fr: Record<TranslationKey, string> = {
   backupCreated: "Sauvegarde terminée.",
   backupRestored: "Instantané restauré. Le serveur est arrêté.",
   backupStopToRestore: "Arrêtez le serveur pour restaurer un instantané.",
+  backupPartialRestoreEffect: "La restauration partielle met à jour les fichiers archivés et conserve les autres fichiers ainsi qu’une copie des anciennes données.",
   backupRestoreEffect: "Cet instantané remplacera les données du serveur. Les fichiers exclus resteront uniquement dans la copie conservée des anciennes données.",
   backupScheduleTitle: "Planification des sauvegardes",
   backupDaily: "Tous les jours",

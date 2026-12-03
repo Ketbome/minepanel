@@ -881,6 +881,7 @@ export const en = {
   backupCreated: "Backup completed.",
   backupRestored: "Snapshot restored. The server is stopped.",
   backupStopToRestore: "Stop the server to restore a snapshot.",
+  backupPartialRestoreEffect: "A partial snapshot updates the archived entries and keeps other files in place. The previous data is also retained.",
   backupRestoreEffect: "The snapshot replaces the server data. Files excluded from the backup will only be available in the retained copy of the previous data.",
   backupScheduleTitle: "Backup schedule",
   backupDaily: "Daily",

@@ -89,7 +89,7 @@ export function BackupActions({ serverId, running, enabled, restic }: BackupActi
                 <AlertDialogDescription asChild>
                   <div className="space-y-2 text-gray-300">
                     <p className="break-all font-medium text-gray-100">{serverId} · {snapshot.shortId} · {new Date(snapshot.time).toLocaleString()}</p>
-                    <p>{t('backupRestoreEffect')}</p>
+                    <p>{t(snapshot.paths.includes('/data') ? 'backupRestoreEffect' : 'backupPartialRestoreEffect')}</p>
                   </div>
                 </AlertDialogDescription>
               </AlertDialogHeader>

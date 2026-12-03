@@ -993,7 +993,12 @@ export class ServerManagementController {
   @Post(':id/backups/run')
   async runBackup(@Request() req, @Param('id') id: string) {
     const user = await this.requireServerAccess(req, id);
-    await this.managementService.runBackupAction(id);
+    try {
+      await this.managementService.runBackupAction(id);
+    } catch (error) {
+      await this.recordServerAudit(user, 'create_backup', id, 'Failed to create backup', 'error');
+      throw error;
+    }
     await this.recordServerAudit(user, 'create_backup', id, `Created backup for ${id}`);
     return { success: true };
   }
@@ -1002,7 +1007,12 @@ export class ServerManagementController {
   async restoreBackup(@Request() req, @Param('id') id: string, @Param('snapshotId') snapshotId: string) {
     const user = await this.requireServerAccess(req, id);
     this.accessControlService.assertServerFiles(user, id, true);
-    await this.managementService.runBackupAction(id, snapshotId);
+    try {
+      await this.managementService.runBackupAction(id, snapshotId);
+    } catch (error) {
+      await this.recordServerAudit(user, 'restore_backup', id, 'Failed to restore snapshot', 'error');
+      throw error;
+    }
     await this.recordServerAudit(user, 'restore_backup', id, `Restored snapshot ${snapshotId}`);
     return { success: true };
   }

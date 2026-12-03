@@ -497,7 +497,7 @@ Restic credentials are written to the server's generated `docker-compose.yml` un
 access keys scoped to it.
 :::
 
-To restore, stop the server from the panel, refresh the snapshots, select **Restore** beside the desired timestamp and confirm. This requires permission to manage the server’s files. Minepanel verifies the restored data in a separate directory before replacing `mc-data`. The server stays stopped. Excluded files, such as mod jars, may need copying from the retained `mc-data-before-restore-*` directory before startup. Allow disk space for both copies and remove the previous copy once satisfied.
+To restore, stop the server from the panel, refresh the snapshots, select **Restore** beside the desired timestamp and confirm. This requires permission to manage the server’s files. Minepanel verifies the restored data in a separate directory before replacing `mc-data`. The server stays stopped. A snapshot of specific include paths updates the archived entries and keeps unrelated files. A full-root snapshot replaces the live tree, so excluded files such as mod jars may need copying back from `mc-data-before-restore-*`. Allow disk space for both copies and remove the previous copy once satisfied.
 
 ## Configuration
 

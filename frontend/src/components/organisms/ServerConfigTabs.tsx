@@ -1,4 +1,5 @@
 import { FormEvent, FC, useEffect, useRef, useState } from "react";
+import { nextBackupOccurrence } from "@/lib/server-config/backup-cron";
 import dynamic from "next/dynamic";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ServerConfig } from "@/lib/types/types";
@@ -209,6 +210,8 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   // server always renders "type", so reading window here would hydrate a
   // different subtree and crash React.
   const [activeTab, setActiveTab] = useState("type");
+  const [customDraft, setCustomDraft] = useState<{ server: string; value: string } | null>(null);
+  const draft = customDraft?.server === serverId ? customDraft.value : null;
   const backupForm = useRef<HTMLFormElement>(null);
   const [hashApplied, setHashApplied] = useState(false);
   const [savedConfig, setSavedConfig] = useState<ServerConfig | null>(null);
@@ -302,6 +305,11 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   };
 
   const handleSaveConfig = async () => {
+    if (showBackupsTab && config.enableBackup && draft !== null && !nextBackupOccurrence(draft.trim(), Date.now())) {
+      setActiveTab("backups");
+      setRequestedField("backupCron");
+      return false;
+    }
     if (activeTab === "backups" && !backupForm.current?.reportValidity()) return false;
     const success = await saveConfig();
     if (success) {
@@ -339,7 +347,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
-      {!isServerRunning && <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} />}
+      {!isServerRunning && <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges || (config.enableBackup && draft !== null && draft.trim() !== config.backupCron)} />}
 
       <ConfigModeToggle mode={configMode} onChange={setConfigMode} hiddenCount={hiddenTabCount} />
 
@@ -418,7 +426,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
               {showBackupsTab && (
                 <TabsContent value="backups" className="space-y-4 mt-0">
-                  <BackupsTab key={serverId} serverId={serverId} running={isServerRunning} config={config} updateConfig={updateConfig} />
+                  <BackupsTab draft={draft} setDraft={value => setCustomDraft(value === null ? null : { server: serverId, value })} key={serverId} serverId={serverId} running={isServerRunning} config={config} updateConfig={updateConfig} />
                 </TabsContent>
               )}
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarClock, Clock3 } from 'lucide-react';
-import { CronExpressionParser } from 'cron-parser';
+import { nextBackupOccurrence } from '@/lib/server-config/backup-cron';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLanguage } from '@/lib/hooks/useLanguage';
@@ -26,29 +26,22 @@ function readSchedule(cron: string) {
   } as const;
 }
 
-function nextOccurrence(expression: string, now: number) {
-  if (expression.length > 100 || !/^[0-9*,/-]+(?: [0-9*,/-]+){4}$/.test(expression)) return null;
-  try {
-    return CronExpressionParser.parse(expression, { tz: 'UTC', currentDate: now }).next().toDate();
-  } catch {
-    return null;
-  }
-}
-
 interface Props {
   config: ServerConfig;
   running: boolean;
+  draft: string | null;
+  setDraft: (value: string | null) => void;
   updateConfig: <K extends keyof ServerConfig>(key: K, value: ServerConfig[K]) => void;
 }
 
-export function BackupSchedule({ config, running, updateConfig }: Props) {
+export function BackupSchedule({ config, running, updateConfig, draft, setDraft }: Props) {
   const { t, language } = useLanguage();
   const cron = config.backupCron ?? '';
   const saved = readSchedule(cron);
-  const [mode, setMode] = useState<Mode>(saved.mode);
+  const [mode, setMode] = useState<Mode>(draft !== null ? 'custom' : saved.mode);
   const [time, setTime] = useState(saved.time);
   const [days, setDays] = useState<readonly number[]>(saved.days);
-  const [custom, setCustom] = useState(saved.mode === 'custom' ? cron : '');
+  const [custom, setCustom] = useState(draft ?? (saved.mode === 'custom' ? cron : ''));
   const cronInput = useRef<HTMLInputElement>(null);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -56,7 +49,7 @@ export function BackupSchedule({ config, running, updateConfig }: Props) {
     return () => window.clearInterval(timer);
   }, []);
   const expression = mode === 'custom' ? custom.trim() : cron;
-  const next = useMemo(() => nextOccurrence(expression, now), [expression, now]);
+  const next = useMemo(() => nextBackupOccurrence(expression, now), [expression, now]);
   useEffect(() => {
     cronInput.current?.setCustomValidity(next ? '' : t('backupInvalidCron'));
   }, [next, t, mode]);
@@ -73,8 +66,10 @@ export function BackupSchedule({ config, running, updateConfig }: Props) {
     if (value === 'custom') {
       const expression = custom || cron || clockCron(time, days, false);
       setCustom(expression);
-      updateConfig('backupCron', expression);
+      setDraft(expression);
+      if (nextBackupOccurrence(expression, now)) updateConfig('backupCron', expression);
     } else {
+      setDraft(null);
       updateConfig('backupCron', value === 'interval' ? '' : clockCron(time, days, value === 'weekly'));
     }
   }
@@ -129,7 +124,8 @@ export function BackupSchedule({ config, running, updateConfig }: Props) {
         <Input id="backupCron" ref={cronInput} className="font-mono" required maxLength={100} value={custom} aria-invalid={!next}
           aria-describedby="backup-cron-hint" onChange={e => {
             setCustom(e.target.value);
-            if (e.target.value.trim()) updateConfig('backupCron', e.target.value.trim());
+            setDraft(e.target.value);
+            if (nextBackupOccurrence(e.target.value.trim(), now)) updateConfig('backupCron', e.target.value.trim());
           }} />
         <p id="backup-cron-hint" className="text-sm text-gray-300">{t('backupCronExample')}</p>
       </div>}
