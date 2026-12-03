@@ -1,18 +1,18 @@
 ---
 title: Roadmap - Minepanel
-description: Minepanel development roadmap. What's shipped (Velocity networks, multi-channel alerts, player insights, mod tracking, roles and SSO) and what's planned (API tokens and MCP server, backup restore, multi-node, public API).
+description: Minepanel development roadmap. Shipped features include scoped API tokens and MCP. Upcoming work covers client setup, backup restore, multi-node management, and API tooling.
 head:
   - - meta
     - property: og:title
       content: Minepanel Roadmap
   - - meta
     - property: og:description
-      content: What's shipped and what's next for Minepanel. API tokens and an MCP server, one-click backup restore, multi-node servers, and a public API.
+      content: Scoped API tokens and MCP are available. Follow the plans for backup restore, multi-node management, and API tooling.
 ---
 
 # Roadmap
 
-What's shipped and what's planned for Minepanel. Current stable line: `v1.13.x`.
+What's shipped and what's planned for Minepanel. See the [latest release](https://github.com/Ketbome/minepanel/releases/latest) for the current stable version.
 
 ```mermaid
 flowchart LR
@@ -41,6 +41,12 @@ Already available in the current stable line.
 - Invitation links with optional SMTP delivery
 - Filterable audit log (logins, invitations, password/email changes, server actions, console commands)
 - Single sign-on with any OpenID Connect provider, with optional password-login disable (see [SSO](/sso))
+
+### ✅ API tokens and MCP server
+
+[v1.13.45](https://github.com/Ketbome/minepanel/releases/tag/v1.13.45) includes personal, revocable
+[API tokens](/api#api-tokens) and an [MCP endpoint](/mcp). Scripts and agents act within the
+token’s scope and the owner’s current permissions.
 
 ### ✅ World Library & Discover Worlds
 
@@ -144,11 +150,11 @@ Already available in the current stable line.
 
 Smaller, high-value items that fit the current single-node architecture.
 
-### API tokens and MCP server (in development)
+### v1.14: MCP client setup and access checks
 
-- Personal, scoped and revocable API tokens, so scripts and automations can call the panel
-- An MCP endpoint so AI agents can operate the panel with exactly a token's permissions
-- Details in [Public API](#public-api)
+- Provide client-specific setup examples for Claude Code, Cursor and VS Code.
+- Verify REST and MCP access end to end, including read-only tokens, changes to server access
+  and token revocation.
 
 ### Bedrock console commands
 
@@ -281,10 +287,8 @@ Velocity networks with Paper-family backends are available (see
 
 ### Public API
 
-- 🚧 In development: token / API-key authentication for automation and third parties
-  (personal, scoped to the user's permissions and servers, read-only option, expiry, revocable)
-- 🚧 In development: MCP server, so AI agents (Claude, Cursor, VS Code…) can operate the panel
-  with exactly the permissions of the token they use
+Building on the existing [API tokens and MCP endpoint](/mcp), the next steps are:
+
 - Reference docs and SDKs (JS, Python)
 - Generic outbound webhooks (custom HTTP endpoints) next to the Discord, email, Telegram, ntfy
   and Slack notifications
@@ -336,7 +340,6 @@ gantt
     v1.13 Insights, Velocity, alerts       :done, a4, 2026-09-27, 2026-10-14
 
     section Next
-    v1.14 API tokens, MCP                  :active, a5, 2026-10-15, 2026-11-30
     v1.15 Backups, Bedrock commands        :a6, 2026-12-01, 2027-02-28
 
     section Later
@@ -352,7 +355,7 @@ gantt
 | Jun–Aug 2026    | v1.11       | **Shipped** ✅ | Roles & audit log, invitations, scheduled tasks, metrics history, command palette |
 | Aug–Sep 2026    | v1.12       | **Shipped** ✅ | `server.json` as source of truth, pinned mods, panel-managed mc-router, in-panel updates |
 | Sep–Oct 2026    | v1.13       | **Shipped** ✅ | Player insights, Mod Watch, Velocity, multi-channel alerts, guided server.properties editor |
-| Oct–Nov 2026    | v1.14       | **Next**       | API tokens, MCP server                                              |
+| In progress     | v1.14       | **Next**       | MCP client setup and end-to-end REST/MCP access checks              |
 | Dec 2026–Feb 2027 | v1.15     | **Next**       | One-click backup and restore, flexible backup scheduling, Bedrock console commands |
 | Mar–May 2027    | v1.16+      | **Later**      | Public API reference docs and SDKs, generic outbound webhooks       |
 | Jun 2027        | —           | **Spike**      | Multi-node design spike: decides whether v2.x is built at all       |
