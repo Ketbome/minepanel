@@ -33,6 +33,7 @@ interface ModsBrowserDialogProps {
   provider: ModProvider;
   minecraftVersion: string;
   loader?: ModLoader;
+  projectType?: ModProjectType;
   isAdded: (mod: ModSearchItem) => boolean;
   onToggle: (
     mod: ModSearchItem,
@@ -70,6 +71,7 @@ export function ModsBrowserDialog({
   provider,
   minecraftVersion,
   loader,
+  projectType: searchProjectType = 'mod',
   isAdded,
   onToggle,
 }: Readonly<ModsBrowserDialogProps>) {
@@ -92,10 +94,10 @@ export function ModsBrowserDialog({
   const pageSize = PAGE_SIZE_BY_PROVIDER[provider];
   // CurseForge data packs are a separate class that itzg cannot install, so the
   // type switch is Modrinth-only.
-  const supportsDatapacks = provider === 'modrinth';
+  const supportsDatapacks = provider === 'modrinth' && searchProjectType !== 'plugin';
   const isDatapack = supportsDatapacks && projectType === 'datapack';
   // A datapack is installed through its own loader, whatever the server runs.
-  const searchLoader = isDatapack ? undefined : loader;
+  const searchLoader = searchProjectType === 'plugin' ? undefined : (isDatapack ? undefined : loader);
 
   const providerLabel = useMemo(() => {
     return provider === 'curseforge' ? 'CurseForge' : 'Modrinth';
@@ -120,7 +122,7 @@ export function ModsBrowserDialog({
           loader: searchLoader,
           sort,
           category: category === ALL_CATEGORIES ? undefined : category,
-          projectType: isDatapack ? 'datapack' : undefined,
+          projectType: searchProjectType,
           pageSize,
           index: nextPageIndex * pageSize,
           limit: pageSize,
@@ -179,7 +181,7 @@ export function ModsBrowserDialog({
     setCategory(ALL_CATEGORIES);
 
     let cancelled = false;
-    fetchModCategories(provider, isDatapack ? 'datapack' : 'mod')
+    fetchModCategories(provider, searchProjectType === 'plugin' ? 'plugin' : (isDatapack ? 'datapack' : 'mod'))
       .then((items) => {
         if (!cancelled) setCategories(items);
       })
@@ -226,7 +228,7 @@ export function ModsBrowserDialog({
     const ref = insertAs === 'id' ? mod.projectId : mod.slug;
     // Added without a version, so the image resolves the newest compatible one on
     // every start. Pinning stays a deliberate choice in the mod list editor.
-    const status = onToggle(mod, insertAs, undefined, isDatapack ? 'datapack' : 'mod');
+    const status = onToggle(mod, insertAs, undefined, searchProjectType);
 
     if (status === 'added') {
       mcToast.success(`${t('addMod')}: ${ref}`);
@@ -246,7 +248,7 @@ export function ModsBrowserDialog({
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <DialogTitle className="text-xl font-minecraft text-emerald-400 flex items-center gap-2">
               <Search className="h-5 w-5" />
-              {isDatapack ? t('searchDatapacks') : t('searchMods')} - {providerLabel}
+              {searchProjectType === 'plugin' ? t('searchPlugins') : isDatapack ? t('searchDatapacks') : t('searchMods')} - {providerLabel}
             </DialogTitle>
             <p className="text-xs text-gray-400">
               {t('searchModsDesc')} <span className="text-gray-200">{minecraftVersion}</span>
@@ -323,7 +325,7 @@ export function ModsBrowserDialog({
               <Filter className="h-3.5 w-3.5" />
               {t('compatibilityFiltered')}
             </span>
-            {!loader && !isDatapack && (
+            {!loader && !isDatapack && searchProjectType !== 'plugin' && (
               <span className="text-amber-300/90">{t('loaderNotDetected')}</span>
             )}
             {isDatapack && <span className="text-blue-300/90">{t('datapackPrefixHint')}</span>}

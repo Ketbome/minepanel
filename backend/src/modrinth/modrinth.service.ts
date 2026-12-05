@@ -120,7 +120,7 @@ export class ModrinthService {
     offset?: number;
     minecraftVersion: string;
     loader?: ModLoaderName;
-    projectType?: 'mod' | 'datapack';
+    projectType?: 'mod' | 'datapack' | 'plugin';
     sort?: ModSortField;
     category?: string;
   }): Promise<NormalizedModSearchResponse> {
@@ -138,7 +138,7 @@ export class ModrinthService {
 
     // A datapack version carries the "datapack" loader, so filtering by the
     // server loader on top of it drops projects that do ship a datapack.
-    const loaderFilter = query.projectType === 'datapack' ? undefined : query.loader;
+    const loaderFilter = query.projectType === 'plugin' || query.projectType === 'datapack' ? undefined : query.loader;
 
     if (loaderFilter) {
       facets.push([`categories:${loaderFilter}`]);
@@ -161,7 +161,9 @@ export class ModrinthService {
 
       const normalized = response.data.hits
         .map((hit) => this.normalizeHit(hit))
-        .filter((mod) => this.isCompatibleResult(mod, versionFilter, loaderFilter));
+        .filter((mod) =>
+          this.isCompatibleResult(mod, versionFilter, loaderFilter, query.projectType),
+        );
 
       return {
         data: normalized,
@@ -186,7 +188,7 @@ export class ModrinthService {
     }
   }
 
-  async getModCategories(projectType: 'mod' | 'datapack' = 'mod'): Promise<ModCategory[]> {
+  async getModCategories(projectType: 'mod' | 'datapack' | 'plugin' = 'mod'): Promise<ModCategory[]> {
     const cached = this.modCategories.get(projectType);
     if (cached && cached.expiresAt > Date.now()) return cached.data;
 
@@ -254,6 +256,15 @@ export class ModrinthService {
         }
       }),
     );
+  }
+
+  async getVersionDownloadUrl(versionId: string): Promise<string> {
+    const response = await this.apiClient.get<{ files: Array<{ filename: string; url: string; primary: boolean }> }>(
+      `/version/${encodeURIComponent(versionId)}`,
+    );
+    const primary = response.data.files?.find((file) => file.primary) ?? response.data.files?.[0];
+    if (!primary?.url) throw new Error(`No download url found for version ${versionId}`);
+    return primary.url;
   }
 
   async resolveVersions(ids: string[]): Promise<NormalizedModVersion[]> {
@@ -372,13 +383,16 @@ export class ModrinthService {
     mod: NormalizedModSearchResult,
     minecraftVersion?: string,
     loader?: ModLoaderName,
+    projectType: 'mod' | 'datapack' | 'plugin' = 'mod',
   ): boolean {
     if (minecraftVersion) {
       const hasVersion = mod.supportedVersions.some((version) => version === minecraftVersion);
       if (!hasVersion) return false;
     }
 
-    if (!loader) return true;
+    // Plugins and datapacks do not carry a Modrinth loader, so loader
+    // compatibility is meaningless for them.
+    if (!loader || projectType === 'plugin') return true;
     if (mod.supportedLoaders.length === 0) return true;
     return mod.supportedLoaders.includes(loader);
   }

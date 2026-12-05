@@ -28,8 +28,8 @@ export class SearchModrinthModsQueryDto {
   loader?: 'forge' | 'neoforge' | 'fabric' | 'quilt';
 
   @IsOptional()
-  @IsEnum(['mod', 'datapack'])
-  projectType?: 'mod' | 'datapack';
+  @IsEnum(['mod', 'datapack', 'plugin'])
+  projectType?: 'mod' | 'datapack' | 'plugin';
 
   @IsOptional()
   @IsEnum(['relevance', 'downloads', 'updated'])
