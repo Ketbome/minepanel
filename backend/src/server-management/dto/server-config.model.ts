@@ -673,6 +673,14 @@ export class ServerConfigDto {
   @IsOptional()
   spigetResources?: string;
 
+  // Modrinth plugins installed via the plugin catalog (paper-family servers).
+  // Serialized modrinth entries (slug or slug:versionId). Each pinned version is
+  // turned into a Modrinth download URL and served through the PLUGINS env so
+  // itzg installs them into /plugins on startup.
+  @IsString()
+  @IsOptional()
+  modrinthPlugins?: string;
+
   // Paper specific
   @IsString()
   @IsOptional()
