@@ -357,17 +357,21 @@ export class JavaServerStrategy implements IServerStrategy {
     if (config.spigetResources) env['SPIGET_RESOURCES'] = config.spigetResources;
     if (config.skipDownloadDefaults) env['SKIP_DOWNLOAD_DEFAULTS'] = 'true';
 
-    // Plugins chosen from the catalog are pinned to a Modrinth version, so each
-    // entry yields a direct download URL that itzg fetches into /plugins. Only
-    // pinned entries (slug:versionId) produce a determinate URL.
+    // Plugins chosen from the catalog are stored as direct download URLs
+    // (resolved by the frontend from the Modrinth CDN), so they can be served
+    // through the PLUGINS env without an extra HTTP round-trip at startup.
     if (config.modrinthPlugins) {
       const pluginUrls: string[] = [];
       for (const raw of config.modrinthPlugins.split(/[\n,]+/)) {
         const trimmed = raw.trim();
         if (!trimmed) continue;
-        const [ref, version] = trimmed.split(':');
-        if (!ref || !version) continue;
-        pluginUrls.push(`https://api.modrinth.com/v2/versions/${version}/download`);
+        try {
+          const url = new URL(trimmed);
+          if (url.protocol === 'https:') pluginUrls.push(trimmed);
+        } catch {
+          // Not a URL (e.g. a legacy slug:versionId); skip it deterministically.
+          continue;
+        }
       }
       if (pluginUrls.length > 0) env['PLUGINS'] = pluginUrls.join(',');
     }

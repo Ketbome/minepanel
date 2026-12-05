@@ -258,6 +258,15 @@ export class ModrinthService {
     );
   }
 
+  async getVersionDownloadUrl(versionId: string): Promise<string> {
+    const response = await this.apiClient.get<{ files: Array<{ filename: string; url: string; primary: boolean }> }>(
+      `/version/${encodeURIComponent(versionId)}`,
+    );
+    const primary = response.data.files?.find((file) => file.primary) ?? response.data.files?.[0];
+    if (!primary?.url) throw new Error(`No download url found for version ${versionId}`);
+    return primary.url;
+  }
+
   async resolveVersions(ids: string[]): Promise<NormalizedModVersion[]> {
     const unique = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean))).slice(
       0,

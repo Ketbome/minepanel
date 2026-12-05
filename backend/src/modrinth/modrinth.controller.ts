@@ -59,4 +59,9 @@ export class ModrinthController {
       }),
     };
   }
+
+  @Get('versions/:versionId/download-url')
+  async getVersionDownloadUrl(@Param('versionId') versionId: string) {
+    return { url: await this.modrinthService.getVersionDownloadUrl(versionId) };
+  }
 }
