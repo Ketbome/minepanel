@@ -18,7 +18,7 @@
   "author": "Ketbome",
   "license": "AGPL-3.0-only",
   "devDependencies": {
-    "mermaid": "12.3.0",
+    "mermaid": "12.4.1",
     "terser": "^5.51.4",
     "vitepress": "1.6.4",
     "vitepress-plugin-llms": "^1.15.0",
@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "gsap": "^3.15.1",
-    "vue-router": "^5.5.3"
+    "vue-router": "^5.6.1"
   },
   "overrides": {
     "vite": "6.4.5",
