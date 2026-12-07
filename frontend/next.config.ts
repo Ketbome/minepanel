@@ -17,12 +17,29 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: workspaceRoot,
 
-  images: {
-    remotePatterns: [
+  poweredByHeader: false,
+
+  // The panel must not be framed by other sites (clickjacking on admin actions).
+  async headers() {
+    return [
       {
-        protocol: 'https',
-        hostname: '**',
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
       },
+    ];
+  },
+
+  images: {
+    // /_next/image is public, so any allowed host turns it into an open image proxy.
+    // Remote images are only mod/modpack icons from the Modrinth and CurseForge CDNs.
+    remotePatterns: [
+      { protocol: 'https', hostname: 'cdn.modrinth.com' },
+      { protocol: 'https', hostname: '**.forgecdn.net' },
     ],
     // Optimize image formats
     formats: ['image/avif', 'image/webp'],
