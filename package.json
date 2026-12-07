@@ -29,7 +29,7 @@
   },
   "pnpm": {
     "overrides": {
-      "dompurify": "3.4.17",
+      "dompurify": "3.5.1",
       "postcss": "8.5.26",
       "vite": "6.4.5",
       "multer": "2.5.0",
