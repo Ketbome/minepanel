@@ -1,3 +1,4 @@
+import { BedrockBackupsModule } from './bedrock-backups/bedrock-backups.module';
 import { PlayerActivityModule } from './player-activity/player-activity.module';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -51,6 +52,7 @@ import { JwtAuthGuard } from './auth/guards/auth.guard';
     VanillaTweaksModule,
     WorldDiscoveryModule,
     BedrockAddonsModule,
+    BedrockBackupsModule,
     ModpacksModule,
     MetricsModule,
     PlayerActivityModule,

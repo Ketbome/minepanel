@@ -84,3 +84,5 @@ Selecting a preset or reusing a history entry fills the input; sending is explic
 `useServerCommands` keeps at most 50 entries in memory, prevents concurrent submissions,
 and discards late replies after changing servers. History survives the Commands/World
 switch within the tab, but clears when leaving the tab, refreshing or changing servers.
+
+Bedrock’s **Backups** tab lists local world snapshots, creates a backup while running, and confirms the selected snapshot before restoring to a stopped server.

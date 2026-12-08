@@ -73,3 +73,9 @@ Opt-in disk and backup probes run independently every minute, with bounded Docke
 
 Lifecycle controls return after the server operation completes; notification delivery continues
 in the background. Backup freshness follows the backup sidecar startup time.
+
+Bedrock world snapshots use `GET` and `POST /servers/:id/backups/bedrock` to list and create
+local backups. The game must be running to create one. `POST /servers/:id/backups/bedrock/:snapshotId/restore`
+allows an administrator to restore the snapshot’s named world while the game is stopped. The backend retains snapshots under
+the server’s `backups/bedrock/` directory and interrupted-operation journals beside SQLite.
+Both operations require the managed `mc-data:/data` mount. A restore verifies SHA-256 file checksums before replacing the world. The restore response includes `cleanupPending`. When true, the replacement is installed and the panel retries cleanup before allowing the server to start.

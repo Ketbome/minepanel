@@ -163,10 +163,11 @@ export class ServerManagementService {
   private readonly deletingServers = new Set<string>();
 
   private readonly restoring = new Set<string>();
+  private readonly pendingWorldRestores = new Set<string>();
   private readonly lifecycleOperations = new Map<string, number>();
 
-  private async duringLifecycle(serverId: string, operation: () => Promise<boolean>): Promise<boolean> {
-    if (this.restoring.has(serverId)) return false;
+  private async duringLifecycle(serverId: string, operation: () => Promise<boolean>, stopping = false): Promise<boolean> {
+    if (this.restoring.has(serverId) || (!stopping && this.pendingWorldRestores.has(serverId))) return false;
     this.lifecycleOperations.set(serverId, (this.lifecycleOperations.get(serverId) ?? 0) + 1);
     try {
       return await operation();
@@ -175,6 +176,37 @@ export class ServerManagementService {
       if (remaining) this.lifecycleOperations.set(serverId, remaining);
       else this.lifecycleOperations.delete(serverId);
     }
+  }
+
+  acquireWorldOperation(serverId: string, recovery = false): (() => void) | undefined {
+    if (this.lifecycleOperations.has(serverId) || this.restoring.has(serverId) || (!recovery && this.pendingWorldRestores.has(serverId))) return undefined;
+    this.restoring.add(serverId);
+    return () => { this.restoring.delete(serverId); };
+  }
+
+  setWorldRestorePending(serverId: string, pending: boolean): void {
+    if (pending) this.pendingWorldRestores.add(serverId);
+    else this.pendingWorldRestores.delete(serverId);
+  }
+
+  // A failed Docker lookup must never be mistaken for a stopped world during restore.
+  async getBackupContainer(serverId: string): Promise<{ id: string; status: string; startedAt: string; usesPanelWorldMount: boolean } | null> {
+    if (!this.validateServerId(serverId)) throw new BadRequestException('Invalid server ID');
+    const result = await this.execComposeCommand(serverId, DOCKER_COMMANDS.COMPOSE_PS_SERVICE);
+    const id = result.stdout.toString().trim();
+    if (!id) return null;
+    if (!/^[a-f0-9]{12,64}$/i.test(id)) throw new Error('Could not identify the Minecraft container');
+    const format = '[{{json .State.Status}},{{json .State.StartedAt}},{{json .Mounts}},{{json .HostConfig.Tmpfs}}]';
+    const state = await this.executeProcess('docker', ['inspect', '--format', format, id], { timeout: 5000 }, 128 * 1024);
+    if (state.exitCode !== 0) throw new Error('Could not inspect the Minecraft container');
+    const [status, startedAt, mounts, tmpfs] = JSON.parse(state.stdout);
+    const expected = path.join(this.SERVERS_HOST_DIR, serverId, 'mc-data');
+    const coversWorld = (target: string) => target === '/' || target === '/data' || target === '/data/worlds' || target.startsWith('/data/worlds/');
+    const worldMounts = mounts.filter((mount: { Destination: string }) => coversWorld(mount.Destination));
+    const [data] = worldMounts;
+    const usesPanelWorldMount = worldMounts.length === 1 && data.Destination === '/data' && data.Type === 'bind'
+      && data.Source === expected && !Object.keys(tmpfs ?? {}).some(coversWorld);
+    return { id, status, startedAt, usesPanelWorldMount };
   }
 
   registerDeletionGuard(guard: ServerDeletionGuard): () => void {
@@ -575,6 +607,7 @@ export class ServerManagementService {
     command: string,
     args: string[],
     options?: SpawnOptionsWithoutStdio,
+    maxOutputChars = Infinity,
   ): Promise<{ stdout: string; stderr: string; exitCode: number | null }> {
     return new Promise((resolve, reject) => {
       const child = spawn(command, args, {
@@ -586,11 +619,11 @@ export class ServerManagementService {
       let stderr = '';
 
       child.stdout.on('data', (chunk) => {
-        stdout += chunk.toString();
+        if (stdout.length < maxOutputChars) stdout += chunk.toString().slice(0, maxOutputChars - stdout.length);
       });
 
       child.stderr.on('data', (chunk) => {
-        stderr += chunk.toString();
+        if (stderr.length < maxOutputChars) stderr += chunk.toString().slice(0, maxOutputChars - stderr.length);
       });
 
       child.on('error', (error) => {
@@ -2008,12 +2041,12 @@ export class ServerManagementService {
 
   async restoreBackup(serverId: string, snapshotId: string) {
     if (!this.validateServerId(serverId) || !this.hostDirIsKnown(serverId)) throw new BadRequestException('Invalid server directory');
-    if (this.lifecycleOperations.has(serverId) || this.restoring.has(serverId)) throw new ConflictException('A server operation is in progress');
-    this.restoring.add(serverId);
+    const release = this.acquireWorldOperation(serverId);
+    if (!release) throw new ConflictException('A server operation is in progress');
     try {
       return await this.backupFor(serverId).restore(snapshotId);
     } finally {
-      this.restoring.delete(serverId);
+      release();
     }
   }
 
@@ -2112,12 +2145,17 @@ export class ServerManagementService {
   }
 
   async executeCommand(serverId: string, command: string, rconPort: string, rconPassword?: string): Promise<CommandExecutionResponse> {
+    let release: (() => void) | undefined;
     try {
       if (!this.validateServerId(serverId)) {
         return { success: false, output: 'Invalid server ID' };
       }
 
       const normalizedCommand = this.normalizeCommandInput(command);
+      if (/^\/?save\s+(?:hold|query|resume)\b/i.test(normalizedCommand)) {
+        release = this.acquireWorldOperation(serverId);
+        if (!release) return { success: false, output: 'A server operation is in progress' };
+      }
       if (!normalizedCommand) {
         return { success: false, output: 'Invalid command payload: command is empty after normalization' };
       }
@@ -2169,6 +2207,8 @@ export class ServerManagementService {
     } catch (error) {
       this.logger.error(`Error executing command on server ${serverId}`, error);
       return { success: false, output: `Execution failed: ${(error as Error).message}` };
+    } finally {
+      release?.();
     }
   }
 
@@ -2273,7 +2313,7 @@ export class ServerManagementService {
   // chat and waits STOP_SERVER_ANNOUNCE_DELAY (60s by default) before stopping.
   // RCON "stop" skips the announcement and still saves the world.
   async forceStopServer(serverId: string): Promise<boolean> {
-    return this.duringLifecycle(serverId, () => this.forceStopServerInternal(serverId));
+    return this.duringLifecycle(serverId, () => this.forceStopServerInternal(serverId), true);
   }
 
   private async forceStopServerInternal(serverId: string): Promise<boolean> {
@@ -2338,7 +2378,7 @@ export class ServerManagementService {
   }
 
   async stopServer(serverId: string): Promise<boolean> {
-    return this.duringLifecycle(serverId, () => this.stopServerInternal(serverId));
+    return this.duringLifecycle(serverId, () => this.stopServerInternal(serverId), true);
   }
 
   private async stopServerInternal(serverId: string): Promise<boolean> {

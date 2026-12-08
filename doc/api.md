@@ -218,6 +218,15 @@ timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything el
   RCON; needs the **console** permission. Bedrock answers `supported: false`. `complete: false`
   means the list is the vanilla one and modded rules may be missing (1.21.11+ no longer lists
   rules in `help gamerule`)
+- `GET /servers/:id/backups/bedrock` lists local snapshots with `id`, `world`, `createdAt` and
+  `bytes`. Requires server access and permission to view or manage server files.
+- `POST /servers/:id/backups/bedrock` takes a snapshot of the running Bedrock world.
+  `POST /servers/:id/backups/bedrock/:snapshotId/restore` replaces that snapshot’s named world
+  on a stopped server. Creation requires permission to manage server files. Restore requires an administrator. A conflicting server
+  operation or a custom world mount returns HTTP 409. A completed restore returns
+  `{ success: true, world, previousPath, cleanupPending }`. When `cleanupPending` is true, the replacement
+  is installed. The panel retries cleanup and allows the next start after it succeeds.
+  `previousPath` is the replaced world’s retained path relative to the server directory, or `null` if no world was replaced. One rollback copy is retained per server.
 - `GET /servers/:id/backups/snapshots` — restic snapshots of the server's backups; `400` unless
   the backup method is `restic`. Returns snapshots for the server hostname. Failures come back as `{ success: false, error }`
 - `POST /servers/:id/backups/snapshots/:snapshotId/restore` — admin only, Java with restic enabled. Stop the server from the panel first. Pass the full snapshot ID. Returns `{ previousData }` naming the retained directory alongside `mc-data`, or `null` if there was no previous data directory. A conflicting lifecycle operation or an existing game container returns `409`. A successful restore replaces the previous rollback copy. The game must use the server’s `mc-data` mount as its data directory. Additional mounts under `/data` are supported only for the panel-managed read-only world libraries.

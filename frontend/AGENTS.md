@@ -484,3 +484,6 @@ input, keyboard suggestions, searchable presets and response history presentatio
 submissions and stale responses. Preset/history selection only fills the input; it must
 never execute a command. Keep the workbench mounted when switching Commands/World,
 and keyed by server ID so drafts and history cannot cross servers.
+
+Bedrock Backups is an operational tab with live snapshot and stopped-world restore actions.
+Keep the Java sidecar form and its palette shortcuts Java-only. File permissions govern snapshot listing and creation. Only administrators can restore. Confirm the selected world and timestamp before restore.
