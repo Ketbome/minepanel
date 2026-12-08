@@ -43,6 +43,7 @@ describe('server index reconciliation', () => {
             image: 'itzg/minecraft-server:latest',
             environment: { ID_MANAGER: id, TYPE: 'VANILLA', SERVER_NAME: 'Imported', SPAWN_PROTECTION: '16' },
             ports: ['25580:25565'],
+            volumes: ['./mc-data:/data'],
           },
         },
       }),
@@ -380,6 +381,42 @@ describe('server index reconciliation', () => {
       expect(stored?.motd).toBe('changed');
       expect(stored?.maxPlayers).toBe('99');
       expect(stored?.serverName).toBe('Fresh');
+    });
+
+    it('keeps a Mod Watch update queued during compose generation', async () => {
+      await service.createServer('fresh', {});
+      const index = await service.getServerIndex();
+      let modWatchWrite: Promise<unknown>;
+      jest.spyOn(service, 'getServerIndex').mockImplementationOnce(async () => {
+        modWatchWrite = store.updateConfig('fresh', (config) => {
+          config.modNotes = { sodium: 'checked' };
+        });
+        return index;
+      });
+
+      await service.updateServerConfig('fresh', { motd: 'changed' });
+      await modWatchWrite;
+
+      expect(await store.readConfig('fresh')).toMatchObject({ motd: 'changed', modNotes: { sodium: 'checked' } });
+    });
+
+    it('returns the assigned port on creation and update when auto-stop is enabled', async () => {
+      await service.createServer('occupied', { port: '25565' });
+      const created = await service.createServer('fresh', { port: '25565', enableAutoStop: true });
+      expect(created.port).toBe('25566');
+
+      const updated = await service.updateServerConfig('fresh', { port: '25565' });
+      expect(updated?.port).toBe('25566');
+      expect((await store.readConfig('fresh'))?.port).toBe('25566');
+      const compose = yaml.load(await fs.readFile(path.join(serversDir, 'fresh', 'docker-compose.yml'), 'utf8')) as any;
+      expect(compose.services.mc.ports).toContain('25566:25565');
+    });
+
+    it('imports a legacy server before applying its first configuration update', async () => {
+      await writeComposeOnlyServer('legacy');
+      const updated = await service.updateServerConfig('legacy', { motd: 'updated' });
+      expect(updated).toMatchObject({ serverName: 'Imported', motd: 'updated', serverExists: true });
+      expect(await store.readConfig('legacy')).toMatchObject({ motd: 'updated' });
     });
 
     it('ignores an id in the update body, so it cannot redirect the write to another server', async () => {

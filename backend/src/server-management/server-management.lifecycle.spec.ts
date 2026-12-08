@@ -827,29 +827,43 @@ describe('ServerManagementService lifecycle', () => {
       expect((spawn as jest.Mock).mock.calls[(spawn as jest.Mock).mock.calls.length - 1][1]).toEqual(['exec', 'abc123', 'rcon-cli', '--port', '25575', '--password', 'pw', 'list']);
 
       spawnQueue.push({ stdout: 'There are 0 of a max of 20 players online:', exitCode: 0 });
-      expect((await service.getOnlinePlayers('srv', '25575')).players).toEqual([]);
+      expect(await service.getOnlinePlayers('srv', '25575')).toEqual({ online: 0, max: 20, players: [], supportsRcon: true });
 
       spawnQueue.push({ stdout: 'something else', exitCode: 0 });
-      expect((await service.getOnlinePlayers('srv', '25575')).online).toBe(0);
+      expect((await service.getOnlinePlayers('srv', '25575')).online).toBeNull();
 
       spawnQueue.push({ stdout: '', exitCode: 1 });
-      expect((await service.getOnlinePlayers('srv', '25575')).online).toBe(0);
+      expect((await service.getOnlinePlayers('srv', '25575')).online).toBeNull();
     });
 
     it('getOnlinePlayers reads the Bedrock list from the logs', async () => {
       compose = COMPOSE_BEDROCK;
-      route(/docker logs --tail 20/, { stdout: 'There are 1/10 players online: steve\n' });
-      expect(await service.getOnlinePlayers('srv', '19132')).toEqual({ online: 1, max: 10, players: ['steve'], supportsRcon: false });
+      store.readConfig.mockResolvedValue({ edition: 'BEDROCK' });
+      const query = async (stdout: string) => {
+        spawnQueue.push({ exitCode: 0 }, { stdout, exitCode: 0 });
+        return service.getOnlinePlayers('srv', '19132');
+      };
+      const since = new Date(Date.now() - 1).toISOString();
+      const logs = 'There are 1/10 players online: stale\n[INFO] There are 2/10 players online:\n[INFO] Alex One, Steve\n';
+      expect(await query(logs)).toEqual({ online: 2, max: 10, players: ['Alex One', 'Steve'], supportsRcon: false });
+      const processCalls = (spawn as jest.Mock).mock.calls.map((call) => call[1]);
+      expect(processCalls).toContainEqual(['exec', 'abc123', 'entrypoint-demoter', '--match', '/data', 'send-command', 'list']);
+      const logArgs = processCalls.find((args) => args[0] === 'logs');
+      expect(logArgs).toEqual(['logs', '--since', expect.any(String), '--tail', '100', 'abc123']);
+      expect(Date.parse(logArgs[2])).toBeGreaterThanOrEqual(Date.parse(since));
 
-      route(/docker logs --tail 20/, { stdout: 'nothing\n' });
-      expect((await service.getOnlinePlayers('srv', '19132')).online).toBe(0);
+      expect(await query('There are 0/10 players online:\n[INFO] unrelated')).toEqual({ online: 0, max: 10, players: [], supportsRcon: false });
+      const unavailable = { online: null, max: null, players: [], supportsRcon: false };
+      expect(await query('There are 1/10 players online:\n[INFO] Player disconnected: bob')).toEqual(unavailable);
+      expect(await query('[INFO] <steve> There are 1/10 players online: steve')).toEqual(unavailable);
+      spawnQueue.push({ exitCode: 1 });
+      expect(await service.getOnlinePlayers('srv', '19132')).toEqual(unavailable);
+      spawnQueue.push({ exitCode: 0 }, { exitCode: 1 });
+      expect(await service.getOnlinePlayers('srv', '19132')).toEqual(unavailable);
 
       route(/docker compose ps -aq mc/, { stdout: '' });
       route(/docker ps -a --filter/, { stdout: '' });
-      expect((await service.getOnlinePlayers('srv', '19132')).supportsRcon).toBe(false);
-
-      route(/docker ps -a --filter/, () => Promise.reject(new Error('gone')));
-      expect((await service.getOnlinePlayers('srv', '19132')).online).toBe(0);
+      expect(await service.getOnlinePlayers('srv', '19132')).toEqual(unavailable);
     });
 
     it('reads ops and banned players from mc-data', async () => {

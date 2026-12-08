@@ -224,7 +224,7 @@ timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything el
 - `GET /servers/:id/players/whitelist`, `GET /servers/:id/players/ops`,
   `GET /servers/:id/players/banned` — the lists from the server's JSON files
 - `POST /servers/:id/players/online` — body `{ rconPort, rconPassword? }`. `{ online, max,
-  players, supportsRcon }` from the `list` command; Bedrock reads the answer from the log
+  players, supportsRcon }` from the `list` command; Bedrock reads fresh log entries after sending the command. A failed or unrecognized reply returns `online: null`, `max: null` and an empty player array. A confirmed empty server returns `online: 0` and its reported capacity.
 - `GET /servers/:id/runtime-stats` — live status, CPU, memory, player totals, uptime and
   game version for one server
 - `GET /servers/all-runtime-stats` — the same data keyed by server ID, filtered to the servers
@@ -680,9 +680,7 @@ back to the default.
   non-admins on `POST /servers` and `POST /servers/:id/clone` (an admin's clone keeps them), and
   stripped from `PUT /servers/:id`, so this endpoint is the only way to change them.
 
-This is the **only** way to write either field. `PUT /servers/:id` drops them: the panel submits the
-whole config it loaded, so a page opened before a note was written would otherwise put its stale copy
-back.
+The settings form sends only edited fields. The general `PUT /servers/:id` also drops Mod Watch fields from full-config requests sent by older clients.
 
 This is deliberately separate from `PUT /servers/:id`: that regenerates `docker-compose.yml`, and
 regeneration re-runs port allocation. Mod Watch is the one tab that stays usable while the server is

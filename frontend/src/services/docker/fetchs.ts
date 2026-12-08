@@ -327,8 +327,9 @@ export const forceStopServer = async (
 // ==================== PLAYER MANAGEMENT ====================
 
 export interface OnlinePlayersResponse {
-  online: number;
-  max: number;
+  online: number | null;
+  max: number | null;
+  supportsRcon: boolean;
   players: string[];
 }
 

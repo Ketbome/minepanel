@@ -111,6 +111,20 @@ export interface ServerLogsResponse {
   hasNewContent?: boolean;
 }
 
+export interface OnlinePlayers {
+  online: number | null;
+  max: number | null;
+  players: string[];
+  supportsRcon: boolean;
+}
+
+function parsePlayerList(match: RegExpExecArray, names: string, supportsRcon: boolean): OnlinePlayers | null {
+  const online = Number(match[1]);
+  const players = names.split(',').map((name) => name.trim()).filter(Boolean);
+  if (players.length !== online) return null;
+  return { online, max: Number(match[2]), players, supportsRcon };
+}
+
 export interface CommandExecutionResponse {
   success: boolean;
   output: string;
@@ -2372,79 +2386,47 @@ export class ServerManagementService {
   // ==================== PLAYER MANAGEMENT ====================
   // Las acciones (whitelist add/remove, op/deop, kick, ban, pardon) usan executeCommand directamente
 
-  async getOnlinePlayers(serverId: string, rconPort: string, rconPassword?: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean }> {
+  async getOnlinePlayers(serverId: string, rconPort: string, rconPassword?: string): Promise<OnlinePlayers> {
+    const supportsRcon = (await this.getServerEdition(serverId)) !== 'BEDROCK';
+    const unavailable = { online: null, max: null, players: [], supportsRcon };
     try {
-      const edition = await this.getServerEdition(serverId);
+      if (!supportsRcon) return (await this.getBedrockOnlinePlayers(serverId)) ?? unavailable;
 
-      if (edition === 'BEDROCK') {
-        // Bedrock: send 'list' and parse response from logs
-        return await this.getBedrockOnlinePlayers(serverId);
-      }
-
-      // Java: use RCON
       const result = await this.executeCommand(serverId, 'list', rconPort, rconPassword);
-      if (!result.success) {
-        return { online: 0, max: 0, players: [], supportsRcon: true };
-      }
-
-      // Parse "There are X of a max of Y players online: player1, player2"
-      const match = /There are (\d+) of a max of (\d+) players online[:\s]*(.*)/i.exec(result.output);
-      if (match) {
-        const online = Number.parseInt(match[1], 10);
-        const max = Number.parseInt(match[2], 10);
-        const playerList = match[3]?.trim();
-        const players = playerList
-          ? playerList
-              .split(',')
-              .map((p) => p.trim())
-              .filter(Boolean)
-          : [];
-        return { online, max, players, supportsRcon: true };
-      }
-
-      return { online: 0, max: 0, players: [], supportsRcon: true };
+      if (!result.success) return unavailable;
+      const match = /There are (\d+) of a max of (\d+) players online[: \t]*(.*)/i.exec(result.output);
+      return (match && parsePlayerList(match, match[3], true)) ?? unavailable;
     } catch (error) {
-      this.logger.error(`Failed to get online players for ${serverId}`, error);
-      return { online: 0, max: 0, players: [], supportsRcon: true };
+      this.logger.warn(`Failed to get online players for ${serverId}: ${(error as Error).message}`);
+      return unavailable;
     }
   }
 
-  private async getBedrockOnlinePlayers(serverId: string): Promise<{ online: number; max: number; players: string[]; supportsRcon: boolean }> {
-    try {
-      const containerId = await this.findContainerId(serverId);
-      if (!containerId) {
-        return { online: 0, max: 0, players: [], supportsRcon: false };
-      }
+  private async getBedrockOnlinePlayers(serverId: string): Promise<OnlinePlayers | null> {
+    const containerId = await this.findContainerId(serverId);
+    if (!containerId) return null;
+    const since = new Date().toISOString();
+    const options = { timeout: 5_000 };
+    const sent = await this.executeProcess('docker', ['exec', containerId, 'entrypoint-demoter', '--match', '/data', 'send-command', 'list'], options);
+    if (sent.exitCode !== 0) return null;
 
-      // Send list command
-      await execAsync(DOCKER_COMMANDS.EXEC_BEDROCK(containerId, 'list'));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const logs = await this.executeProcess('docker', ['logs', '--since', since, '--tail', '100', containerId], options);
+    if (logs.exitCode !== 0) return null;
 
-      // Wait for command to process
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // Read recent logs to find the response
-      const { stdout: logs } = await execRead(DOCKER_COMMANDS.LOGS(containerId, 20));
-
-      // Bedrock format: "There are X/Y players online:"
-      const match = /There are (\d+)\/(\d+) players online[:\s]*(.*)/i.exec(logs);
-      if (match) {
-        const online = Number.parseInt(match[1], 10);
-        const max = Number.parseInt(match[2], 10);
-        const playerList = match[3]?.trim();
-        const players = playerList
-          ? playerList
-              .split(',')
-              .map((p) => p.trim())
-              .filter(Boolean)
-          : [];
-        return { online, max, players, supportsRcon: false };
-      }
-
-      return { online: 0, max: 0, players: [], supportsRcon: false };
-    } catch (error) {
-      this.logger.error(`Failed to get Bedrock online players for ${serverId}`, error);
-      return { online: 0, max: 0, players: [], supportsRcon: false };
+    const lines = this.stripAnsiEscapeSequences(logs.stdout)
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^(?:NO LOG FILE! - )?\[[^\]]*INFO\]\s*/i, '').trim());
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const match = /^There are (\d+)\/(\d+) players online[: \t]*(.*)$/i.exec(lines[i]);
+      if (!match) continue;
+      // Bedrock can print the gamertags on the next line. Don't consume a different log event.
+      let names = match[3];
+      const nextLine = lines[i + 1] ?? '';
+      if (!names && Number(match[1]) > 0 && /^[\p{L}\p{N} _#,.-]+$/u.test(nextLine)) names = nextLine;
+      return parsePlayerList(match, names, false);
     }
+    return null;
   }
 
   async getWhitelist(serverId: string): Promise<Array<{ uuid: string; name: string }>> {

@@ -62,13 +62,22 @@ export class ServerStoreService {
     return this.serializeConfigWrite(config?.id, () => this.writeConfigUnlocked(config));
   }
 
+  async storeImportedConfig(config: ServerConfig): Promise<ServerConfig> {
+    return this.serializeConfigWrite(config.id, async () => {
+      const existing = await this.readConfig(config.id);
+      if (existing) return existing;
+      await this.writeConfigUnlocked(config);
+      return config;
+    });
+  }
+
   // Holds this server's write lock across the read and the write, so a full save can't
   // slip in between and clobber a partial update (or vice versa).
-  async updateConfig(serverId: string, mutate: (config: ServerConfig) => void): Promise<ServerConfig | null> {
+  async updateConfig(serverId: string, mutate: (config: ServerConfig) => void | Promise<void>): Promise<ServerConfig | null> {
     return this.serializeConfigWrite(serverId, async () => {
       const config = await this.readConfig(serverId);
       if (!config) return null;
-      mutate(config);
+      await mutate(config);
       await this.writeConfigUnlocked(config);
       return config;
     });

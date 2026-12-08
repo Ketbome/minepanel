@@ -270,7 +270,7 @@ export class ServerManagementController {
     return user;
   }
 
-  // The panel submits the whole server form on every save, so non-admins are only
+  // Older clients can submit the whole server form, so non-admins are only
   // blocked when a host-affecting field actually differs from what is persisted.
   private assertCanChangeAdvancedConfig(user: Users | null, incoming: Partial<ServerConfig>, current: ServerConfig): void {
     if (this.accessControlService.isAdmin(user)) {

@@ -31,6 +31,7 @@ jest.mock('fs-extra', () => ({
 // way so these tests keep covering compose generation and parsing.
 const makeStoreStub = () => ({
   readConfig: jest.fn().mockResolvedValue(null),
+  storeImportedConfig: jest.fn(async (config) => config),
   writeConfig: jest.fn().mockResolvedValue(undefined),
   readIndex: jest.fn().mockResolvedValue(null),
   writeIndex: jest.fn().mockResolvedValue(undefined),

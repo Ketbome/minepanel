@@ -13,9 +13,13 @@ import { TranslationKey } from "@/lib/translations";
 export default function ServerConfig() {
   const params = useParams();
   const serverId = params.server as string;
+  return <ServerSettings key={serverId} serverId={serverId} />;
+}
+
+function ServerSettings({ serverId }: { serverId: string }) {
   const [refreshToken, setRefreshToken] = useState(0);
 
-  const { config, loading: configLoading, updateConfig, saveConfig, restartServer, clearServerData, isSaving } = useServerConfig(serverId);
+  const { config, loading: configLoading, updateConfig, saveConfig, restartServer, clearServerData, isSaving, hasUnsavedChanges } = useServerConfig(serverId);
   const { status, isProcessingAction, startServer, stopServer, forceStopServer } = useServerStatus(serverId);
   const { t } = useLanguage();
 
@@ -38,7 +42,7 @@ export default function ServerConfig() {
       </div>
 
       <div className="animate-fade-in stagger-1">
-        <ServerConfigTabs key={serverId} serverId={serverId} config={config} updateConfig={updateConfig} saveConfig={saveConfig} serverStatus={status} isSaving={isSaving} refreshToken={refreshToken} />
+        <ServerConfigTabs serverId={serverId} config={config} updateConfig={updateConfig} saveConfig={saveConfig} hasUnsavedChanges={hasUnsavedChanges} serverStatus={status} isSaving={isSaving} refreshToken={refreshToken} />
       </div>
     </div>
   );

@@ -198,17 +198,13 @@ Path and filesystem patterns (critical):
 - Writing a *subset* of a server's config goes through
   `ServerStoreService.updateConfig(id, mutate)`, never a read-modify-write of your
   own. Every `server.json` write — full or partial — queues on a per-server chain,
-  so a read-modify-write cannot interleave with a full save. It also writes without
-  regenerating the compose file, which is what makes it safe while a server is
-  running: `DockerComposeService.updateServerConfig` regenerates, and regeneration
-  re-runs `ensurePortAvailable`, so it can move a live server's published port.
-- A lock cannot save a field from the whole-form save. The panel submits the entire
-  config it loaded, so a page opened before some other write lands will put its
-  stale copy back — that write is complete and self-consistent, and only the caller
-  knows it is out of date. A field edited outside the main form must therefore be
-  **stripped from `PUT /servers/:id`** (see `updateServer`, which drops `modNotes`
-  and `modWatchTargetVersion`); `updateServerConfig` merges over a fresh read, so
-  what is on disk then survives.
+  including Compose regeneration for existing servers. Keep the read, merge, Compose
+  generation and persistence under the same lock. Create and update responses use
+  the port assigned during generation. Independent metadata edits such as Mod Watch
+  use the store directly so they do not regenerate Compose or reassign a live port.
+- The settings form submits changed fields. Older clients can still send a complete
+  config. Strip independently managed fields from `PUT /servers/:id` so these saves
+  preserve newer Mod Watch, spawn-point and tick-command settings.
 - `server.json` is written temp-then-`rename(2)`, with the temp file fsynced before
   the rename and the directory fsynced after. Do not reach for `fs.move` here: with
   `overwrite` it unlinks the destination first, leaving a window with no config at

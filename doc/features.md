@@ -304,7 +304,7 @@ while the server is stopped because it reads the world files directly.
 
 | Feature        | Description                                |
 | -------------- | ------------------------------------------ |
-| Player list    | Search and filter by online, whitelisted, operator or banned; last seen, play time and advancements at a glance |
+| Player list    | Search and filter by online, whitelisted, operator or banned; last seen, play time and advancements at a glance. A failed live query shows the online count as unknown while saved profiles remain available |
 | Profile        | Health, hunger, XP level, game mode and active effects; play time, deaths, mob and PvP kills, distance, blocks mined, last position and spawn point |
 | Statistics     | Every vanilla (and modded) statistic, by category, searchable |
 | Inventory      | Inventory, armor, offhand and ender chest with the game's own item icons, including renamed items and what carried shulker boxes and bundles hold. Hovering an item shows an in-game style tooltip with enchantments and durability; damaged tools show a durability bar and enchanted items shimmer |
@@ -524,6 +524,7 @@ Edit from UI:
 | Concept | How it works |
 | ------- | ------------ |
 | Tabs | Grouped by the question you are asking, not by where the value is stored: **Type**, **Game**, **Worlds**, **Access**, **Network**, **Resources**, **Lifecycle**, mods/plugins/addons, **Backups** and **Advanced** |
+| Save Changes | Only edited settings are sent. The form shows the port assigned by the server and picks up changes another administrator saved to other fields. Edits made while a save is in progress remain available for the next save. |
 | Locking | Configuration tabs are disabled while the server is running — stop it to change anything there. Logs, metrics and scheduled tasks stay available; commands need the server up |
 | Simple / Advanced | The toggle above the tabs decides how much is shown. Simple hides Network, Lifecycle and Advanced plus the JVM options, unless the server already has something set in one of them — a tab you have configured is never hidden. The choice is per browser and applies to every server |
 | Ctrl/Cmd+K | Palette that jumps straight to any tab or setting by name (accents optional) and scrolls to the field; picking a setting simple mode hides switches to Advanced. Tabs locked by the server state show greyed out there too |

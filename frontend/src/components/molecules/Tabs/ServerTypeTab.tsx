@@ -119,11 +119,11 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
     : !config.dockerImage || config.dockerImage === 'latest' || config.dockerImage === suggestedDockerImage;
 
   useEffect(() => {
-    if (!isJava || isModpack || !dockerImageAuto) return;
+    if (!canChangeVersion || !isJava || isModpack || !dockerImageAuto) return;
     if (config.dockerImage !== suggestedDockerImage) {
       updateConfig('dockerImage', suggestedDockerImage);
     }
-  }, [isJava, isModpack, dockerImageAuto, suggestedDockerImage, config.dockerImage, updateConfig]);
+  }, [canChangeVersion, isJava, isModpack, dockerImageAuto, suggestedDockerImage, config.dockerImage, updateConfig]);
   const showCustomDockerImage =
     customDockerImage || Boolean(config.dockerImage && !KNOWN_JAVA_TAGS.includes(config.dockerImage));
   const dockerImageSelectValue = showCustomDockerImage ? CUSTOM_JAVA_TAG : config.dockerImage || 'latest';
