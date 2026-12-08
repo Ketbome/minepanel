@@ -412,7 +412,7 @@ Routing and data flow:
 
 - `dashboard/servers/[server]` route param is the source of truth for selected server ID.
 - Keep service hooks (`useServerConfig`, `useServerStatus`) aligned with API endpoints.
-- `useServerConfig` compares the draft against the last server response and sends edited settings via `PUT /servers/:id`. Apply the returned configuration, including its assigned port, and preserve subsequent local edits. Fields saved through dedicated endpoints stay out of the request.
+- `useServerConfig` compares the draft against the last server response and sends edited settings via `PUT /servers/:id`. Apply the returned configuration, including its assigned port, and preserve subsequent local edits. The `separatelyManaged` set excludes fields such as spawn coordinates that are saved exclusively through dedicated endpoints. World selection has its own endpoint, but a later settings save can still include changed world fields.
 - Do not move API logic into presentation components.
 
 i18n:
