@@ -17,7 +17,6 @@ interface PlayerProfilePanelProps {
   loading: boolean;
   online: boolean;
   actions: React.ReactNode;
-  inventoryAction: React.ReactNode;
 }
 
 const StatCard: FC<{ label: string; value: string | number }> = ({ label, value }) => (
@@ -30,7 +29,7 @@ const StatCard: FC<{ label: string; value: string | number }> = ({ label, value 
 const formatLocation = (location: PlayerLocation | null) =>
   location ? `${formatDimension(location.dimension)} · ${Math.round(location.x)}, ${Math.round(location.y)}, ${Math.round(location.z)}` : "—";
 
-export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, profile, loading, online, actions, inventoryAction }) => {
+export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, profile, loading, online, actions }) => {
   const { t } = useLanguage();
   const [category, setCategory] = useState("minecraft:custom");
   const [statsQuery, setStatsQuery] = useState("");
@@ -148,7 +147,7 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
         </TabsContent>
 
         <TabsContent value="inventory" className="pt-3">
-          <PlayerInventoryHistory key={serverId + profile.uuid} inventoryAction={inventoryAction} serverId={serverId} profile={profile} />
+          <PlayerInventoryHistory serverId={serverId} profile={profile} />
         </TabsContent>
 
         <TabsContent value="advancements" className="pt-3">

@@ -1,12 +1,12 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./item-creator.module.css";
 import { Check, Gauge, Hammer, Plus, Send, Sparkles, Sword, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/lib/hooks/useLanguage";
-import { executeServerCommand } from "@/services/docker/fetchs";
+import { executeServerCommand, getOnlinePlayers } from "@/services/docker/fetchs";
 import { queueItem } from "@/services/players/item-deliveries.service";
 import { ItemDeliveryHistory, deliveryStatus } from "./item-delivery-history";
 import { Slot as InventorySlot } from "../players/PlayerInventory";
@@ -20,19 +20,39 @@ interface Props {
   rconPassword: string;
   version: string;
   textureVersion?: string;
-  players: string[];
+  running: boolean;
+  onDismiss: () => void;
+  trigger: HTMLButtonElement;
   recipient?: string;
-  disabled: boolean;
 }
 
 const art = ["diamond-sword", "diamond-pickaxe", "diamond_axe", "bow", "diamond_chestplate"];
 const items = ["diamond_sword", "netherite_sword", "iron_sword", "diamond_pickaxe", "diamond_axe", "diamond_shovel", "netherite_pickaxe", "netherite_axe", "netherite_shovel", "bow", "diamond_chestplate", "diamond_boots", "diamond", "golden_apple"] as const;
 type DeliveryReply = { kind: "delivered"; player: string; count: number; itemName: string; item?: (typeof items)[number] } | { kind: "server"; text: string };
 
-export function ItemCreator({ serverId, rconPort, rconPassword, version, textureVersion = version, players, recipient, disabled }: Props) {
+export function ItemCreator({ serverId, rconPort, rconPassword, version, textureVersion = version, running, recipient, onDismiss, trigger }: Props) {
   const { t, language } = useLanguage();
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [onlineNames, setOnlineNames] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!running) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      try {
+        const result = await getOnlinePlayers(serverId, rconPort, rconPassword);
+        if (active) setOnlineNames(result.players);
+      } catch {
+        if (active) setOnlineNames([]);
+      } finally {
+        if (active) timer = setTimeout(refresh, 30000);
+      }
+    };
+    void refresh();
+    return () => { active = false; clearTimeout(timer); };
+  }, [serverId, running, rconPort, rconPassword]);
+  const players = running ? onlineNames ?? [] : [];
+  const disabled = !rconPort || (running && onlineNames === null);
   const [target, setTarget] = useState("");
   const [item, setItem] = useState<string>(presets[0].item);
   const [draftItem, setDraftItem] = useState(item);
@@ -110,9 +130,8 @@ export function ItemCreator({ serverId, rconPort, rconPassword, version, texture
     }
   };
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!pending.current) { setOpen(next); setReply(null); } }}>
-      <DialogTrigger asChild><Button type="button" variant="minepanelOutline" disabled={disabled}><Hammer />{t("createItem")}</Button></DialogTrigger>
-      <DialogContent className={styles.dialog} onKeyDown={(event) => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }}>
+    <Dialog open onOpenChange={(next) => { if (!next && !pending.current) onDismiss(); }}>
+      <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); trigger.focus(); }} className={styles.dialog} onKeyDown={(event) => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }}>
         <header className={styles.header}>
           <Hammer size={22} aria-hidden="true" />
           <DialogTitle className={styles.title}>{t("createItem")}</DialogTitle>
@@ -167,7 +186,7 @@ export function ItemCreator({ serverId, rconPort, rconPassword, version, texture
                     <button type="button" key={key} onClick={() => changeLevel(key, 1)} aria-label={t("addEnchantment") + " · " + t(key)}><Plus size={13} />{t(key)}</button>
                   )}</div>
                 </fieldset>
-                {open && /^[A-Za-z0-9_]{1,16}$/.test(player) && <ItemDeliveryHistory key={serverId + ":" + player} serverId={serverId} player={player} refresh={refresh} />}
+                {/^[A-Za-z0-9_]{1,16}$/.test(player) && <ItemDeliveryHistory key={serverId + ":" + player} serverId={serverId} player={player} refresh={refresh} />}
                 {command && <details className={styles.details}><summary>{t("commandConsole")}</summary><code>{command}</code></details>}
               </div>
             </div>

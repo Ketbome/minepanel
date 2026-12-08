@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useServerStatus } from "@/lib/hooks/useServerStatus";
 import { useServerConfig } from "@/lib/hooks/useServerConfig";
 import { ServerPageHeader } from "@/components/organisms/ServerPageHeader";
+import { ItemCreatorProvider } from "@/components/molecules/commands/create-item-button";
 import { ServerConfigTabs } from "@/components/organisms/ServerConfigTabs";
 import { ServerLoadingSkeleton } from "@/components/organisms/ServerLoadingSkeleton";
 import { useLanguage } from "@/lib/hooks/useLanguage";
@@ -38,7 +39,9 @@ export default function ServerConfig() {
       </div>
 
       <div className="animate-fade-in stagger-1">
-        <ServerConfigTabs key={serverId} serverId={serverId} config={config} updateConfig={updateConfig} saveConfig={saveConfig} serverStatus={status} isSaving={isSaving} refreshToken={refreshToken} />
+        <ItemCreatorProvider key={serverId} serverId={serverId} rconPort={config.rconPort} rconPassword={config.rconPassword} version={config.minecraftVersion} running={status === "running"}>
+          <ServerConfigTabs serverId={serverId} config={config} updateConfig={updateConfig} saveConfig={saveConfig} serverStatus={status} isSaving={isSaving} refreshToken={refreshToken} />
+        </ItemCreatorProvider>
       </div>
     </div>
   );

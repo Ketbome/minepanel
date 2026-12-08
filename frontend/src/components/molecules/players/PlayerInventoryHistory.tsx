@@ -4,11 +4,11 @@ import { useLanguage } from "@/lib/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/translations";
 import { getInventorySnapshot, getInventorySnapshots, SnapshotListItem } from "@/services/activity/activity.service";
 import { PlayerInventoryData, PlayerProfile } from "@/services/players/players.service";
+import { CreateItemButton } from "../commands/create-item-button";
 import { PlayerInventory } from "./PlayerInventory";
 import { humanizeId } from "./player-format";
 
 interface PlayerInventoryHistoryProps {
-  inventoryAction: React.ReactNode;
   serverId: string;
   profile: PlayerProfile;
 }
@@ -39,7 +39,7 @@ const diffItems = (before: PlayerInventoryData, after: PlayerInventoryData) => {
     .sort((x, y) => x.delta - y.delta);
 };
 
-export const PlayerInventoryHistory: FC<PlayerInventoryHistoryProps> = ({ serverId, profile, inventoryAction }) => {
+export const PlayerInventoryHistory: FC<PlayerInventoryHistoryProps> = ({ serverId, profile }) => {
   const { t, language } = useLanguage();
   const [snapshots, setSnapshots] = useState<SnapshotListItem[]>([]);
   const [selected, setSelected] = useState(CURRENT);
@@ -96,7 +96,7 @@ export const PlayerInventoryHistory: FC<PlayerInventoryHistoryProps> = ({ server
             </option>
           ))}
         </select>
-        {selected === CURRENT && <div className="ml-auto">{inventoryAction}</div>}
+        {selected === CURRENT && profile.name && <div className="ml-auto"><CreateItemButton recipient={profile.name} textureVersion={profile.textureVersion ?? undefined} /></div>}
         {loading && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
         {snapshots.length === 0 && <span className="text-xs text-gray-500">{t("noSnapshots")}</span>}
       </div>
