@@ -298,7 +298,7 @@ sequenceDiagram
 ## Player Management
 
 The **Players** tab (Java servers) lists everyone who has joined, with their skin avatar, and works
-while the server is stopped because it reads the world files directly.
+while the server is stopped because it reads the world files directly. On wide screens the roster and selected profile appear side by side. On narrow screens, select a player to open their profile and use **Player list** to return. **Find item** and **Add to whitelist** are in the toolbar.
 
 ![Players tab with a player's profile: health, hunger, stats and last position](/img/player-profiles.webp)
 

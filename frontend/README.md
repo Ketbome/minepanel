@@ -67,6 +67,8 @@ Availability history refreshes every 60 seconds and distinguishes request failur
 unobserved periods. Its daily bars show dates and percentages on hover, keyboard focus or
 tap; narrow screens can scroll through the days.
 
+The Java **Players** workspace pairs a searchable roster with the selected profile. On narrow screens it opens one pane at a time.
+
 **Players** shows persistent player profiles and paginated sessions for both editions,
 including offline players: on Java inside each profile's Sessions tab (`PlayerSessions`), on
 Bedrock as the session list itself (`player-activity.tsx`). Saved Java world statistics are shown separately

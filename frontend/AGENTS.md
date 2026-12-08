@@ -484,3 +484,5 @@ input, keyboard suggestions, searchable presets and response history presentatio
 submissions and stale responses. Preset/history selection only fills the input; it must
 never execute a command. Keep the workbench mounted when switching Commands/World,
 and keyed by server ID so drafts and history cannot cross servers.
+
+Keep Java roster and profile navigation responsive to the container width. Inventory actions follow the UUID of the displayed profile.

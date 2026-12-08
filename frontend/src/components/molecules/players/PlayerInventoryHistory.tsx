@@ -83,7 +83,7 @@ export const PlayerInventoryHistory: FC<PlayerInventoryHistoryProps> = ({ server
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={selected} onChange={(e) => setSelected(e.target.value)} className="mc-input h-8 text-sm bg-gray-900/60 border border-gray-700 px-2 text-gray-200">
+        <select aria-label={t("inventory")} value={selected} onChange={(e) => setSelected(e.target.value)} className="mc-input min-w-0 max-w-full h-8 text-sm bg-gray-900/60 border border-gray-700 px-2 text-gray-200">
           <option value={CURRENT}>
             {t("currentInventory")}
             {profile.lastSeen ? ` · ${new Date(profile.lastSeen).toLocaleString(language)}` : ""}
