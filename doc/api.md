@@ -96,7 +96,9 @@ These routes do not require an authenticated session:
 | `POST` | `/servers/autoscale` | mc-router auto-scaling webhook; disabled unless auto-scaling is enabled in Settings |
 | `GET` | `/item-textures/:version/:item` | Cached vanilla item PNG, so `<img>` tags load without credentials; never starts a download |
 
-All other endpoints require JWT authentication. See [Single Sign-On](/sso) for SSO setup.
+Protected REST routes accept a dashboard session or a scoped [API token](#api-tokens). Account
+and credential management require a dashboard session. The [MCP endpoint](/mcp) requires
+an API token. See [Single Sign-On](/sso) for dashboard login setup.
 
 ```mermaid
 flowchart LR

@@ -16,10 +16,13 @@ The agent acts with an [API token](/api#api-tokens) and can never do more than t
 
 1. In **Settings → API tokens**, create a token. Pick only the permissions and servers the agent
    needs; **Read-only** is enough for an agent that only reads logs and diagnoses.
-2. Copy the token (it is shown once) and the snippet the dialog shows.
+2. Copy the token and the setup snippet for your client while the dialog is open. The panel
+   shows the token only once. Keep any file containing the token private.
 
 The endpoint is `POST <backend URL>/mcp` (Streamable HTTP, stateless). It is the same base URL
-as the [REST API](/api#base-url), including `BASE_PATH`.
+as the [REST API](/api#base-url), including `BASE_PATH`. For example, an API served at
+`https://panel.example.com/mine/api` uses `https://panel.example.com/mine/api/mcp`.
+Use the URL from your panel in the examples below.
 
 **Claude Code**
 
@@ -28,7 +31,9 @@ claude mcp add --transport http minepanel https://panel.example.com/api/mcp \
   --header "Authorization: Bearer mp_..."
 ```
 
-**Cursor, VS Code, Windsurf and other clients with a JSON config**
+**Cursor**
+
+Add the entry under `mcpServers` in your personal `~/.cursor/mcp.json`.
 
 ```json
 {
@@ -41,6 +46,29 @@ claude mcp add --transport http minepanel https://panel.example.com/api/mcp \
   }
 }
 ```
+
+**VS Code**
+
+Add the entry under `servers` in `.vscode/mcp.json`. The `inputs` entry prompts for the
+token when VS Code connects. Paste the token from the panel into that prompt.
+
+```json
+{
+  "servers": {
+    "minepanel": {
+      "type": "http",
+      "url": "https://panel.example.com/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:minepanelToken}" }
+    }
+  },
+  "inputs": [
+    { "type": "promptString", "id": "minepanelToken", "description": "Minepanel API token", "password": true }
+  ]
+}
+```
+
+After connecting, ask the client to run `list_servers`. The result contains the servers
+accessible to the token.
 
 Clients that only speak stdio can bridge with `npx mcp-remote <url> --header "Authorization: Bearer mp_..."`.
 
@@ -64,11 +92,10 @@ client that can send a header (all of the above).
 | Panel | `get_system_stats` |
 | Everything else | `list_endpoints`, `call_endpoint` |
 
-`list_endpoints` lists every REST route the token may call, read from the backend's own routes,
-and `call_endpoint` calls one of them. That covers the rest of the panel (proxy, Bedrock addons,
-modpacks, mod search, alerts, activity…) without a dedicated tool for each.
-
-Read-only tokens only see the tools that read, and `call_endpoint` only accepts `GET` for them.
+`list_endpoints` shows the REST routes available through MCP. A read-only token sees only
+`GET` routes and read tools. Use `call_endpoint` to call a listed route. The REST API checks
+the token’s permissions and server access when the call runs, so a listed route can still
+return a permission error.
 
 ### Fixing a server that won't start
 
