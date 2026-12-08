@@ -1,3 +1,4 @@
+import { withFileMutation } from 'src/common/fs/server-file-operations';
 import { ResticBackup, recoverPendingRestore } from './restic-restore';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -425,9 +426,11 @@ export class ServerManagementService {
 
     const localWorldsPath = this.getWorldsPath(serverId);
     const globalWorldsPath = this.getGlobalWorldsPath();
-    await fs.ensureDir(localWorldsPath);
-    await fs.ensureDir(globalWorldsPath);
-    await this.migrateLegacyWorldsIfNeeded(serverId);
+    await withFileMutation(this.SERVERS_DIR, serverId, async () => {
+      await fs.ensureDir(localWorldsPath);
+      await fs.ensureDir(globalWorldsPath);
+      await this.migrateLegacyWorldsIfNeeded(serverId);
+    });
 
     const localSources = await this.collectWorldSources(localWorldsPath);
     const globalSources = await this.collectWorldSources(globalWorldsPath);

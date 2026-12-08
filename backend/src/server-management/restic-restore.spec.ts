@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import * as fs from 'fs-extra';
+import { FilesService } from 'src/files/files.service';
 import { ResticBackup, recoverPendingRestore } from './restic-restore';
 
 jest.mock('node:child_process', () => ({
@@ -16,6 +17,7 @@ const id = 'a'.repeat(64);
 const snapshot = { id, time: '2026-01-02', paths: ['/data'], hostname: 'survival' };
 
 describe('restic restore', () => {
+  let root: string;
   let directory: string;
   let backup: ResticBackup;
   let live: string;
@@ -25,7 +27,8 @@ describe('restic restore', () => {
   let snapshots: object[];
 
   beforeEach(async () => {
-    directory = await fs.mkdtemp(path.join(tmpdir(), 'minepanel-restic-'));
+    root = await fs.mkdtemp(path.join(tmpdir(), 'minepanel-restic-'));
+    directory = path.join(root, 'survival');
     live = path.join(directory, 'mc-data');
     pending = path.join(directory, 'mc-data.restore-pending');
     await fs.outputFile(path.join(live, 'world/level.dat'), 'original');
@@ -48,7 +51,7 @@ describe('restic restore', () => {
 
   afterEach(async () => {
     jest.restoreAllMocks();
-    await fs.remove(directory);
+    await fs.remove(root);
   });
 
   it('publishes verified snapshot data and preserves the original directory', async () => {
@@ -128,19 +131,78 @@ describe('restic restore', () => {
     expect((await fs.readdir(directory)).filter(name => name !== '.restic-rollback-owned')).toEqual(['mc-data']);
   });
 
-  it('recovers the original data before publication and archives it after publication', async () => {
-    await fs.writeFile(path.join(directory, '.restic-rollback-owned'), '');
+  it('leaves ambiguous legacy directories intact when publication cannot be verified', async () => {
     await fs.rename(live, pending);
+    await fs.outputFile(path.join(live, 'plugins/config'), 'partial');
+    await expect(recoverPendingRestore(directory)).rejects.toThrow(ConflictException);
+    expect(await fs.readFile(path.join(pending, 'world/level.dat'), 'utf8')).toBe('original');
+    expect(await fs.readFile(path.join(live, 'plugins/config'), 'utf8')).toBe('partial');
+    await fs.remove(live);
     await recoverPendingRestore(directory);
     expect(await fs.readFile(path.join(live, 'world/level.dat'), 'utf8')).toBe('original');
-    await fs.rename(live, pending);
-    await fs.outputFile(path.join(live, 'world/level.dat'), 'restored');
-    await recoverPendingRestore(directory);
-    await recoverPendingRestore(directory);
-    const entries = (await fs.readdir(directory)).filter(name => name !== '.restic-rollback-owned');
-    const archive = entries.find((name) => name.startsWith('mc-data.before-'));
-    expect(entries).toHaveLength(2);
-    expect(await fs.readFile(path.join(directory, archive!, 'world/level.dat'), 'utf8')).toBe('original');
+  });
+
+  it('restores the original and saves a recreated directory after publication failure', async () => {
+    const rename = jest.requireActual('node:fs/promises').rename;
+    jest.spyOn(jest.requireActual<typeof fs>('fs-extra'), 'rename').mockImplementation(async (source, target) => {
+      if (path.basename(String(source)) === 'data' && target === live) {
+        await fs.outputFile(path.join(live, 'plugins/config'), 'partial');
+        throw new Error('destination appeared');
+      }
+      await rename(source, target);
+    });
+    await expect(backup.restore(id)).rejects.toThrow('destination appeared');
+    expect(await fs.readFile(path.join(live, 'world/level.dat'), 'utf8')).toBe('original');
+    const unexpected = (await fs.readdir(directory)).find(name => name.startsWith('mc-data.unpublished-'));
+    expect(await fs.readFile(path.join(directory, unexpected!, 'plugins/config'), 'utf8')).toBe('partial');
+    expect(await fs.pathExists(pending)).toBe(false);
+    expect(await fs.pathExists(path.join(directory, '.restic-publication'))).toBe(false);
+  });
+
+  it('allows concurrent recovery requests to archive a verified publication exactly once', async () => {
+    const rename = jest.requireActual('node:fs/promises').rename;
+    const archive = path.join(directory, 'mc-data.before-restore');
+    const interrupted = jest.spyOn(jest.requireActual<typeof fs>('fs-extra'), 'rename').mockImplementation(async (source, target) => {
+      if (source === pending && target === archive) throw new Error('interrupted');
+      await rename(source, target);
+    });
+    await expect(backup.restore(id)).rejects.toThrow('interrupted');
+    interrupted.mockRestore();
+    await Promise.all([recoverPendingRestore(directory), recoverPendingRestore(directory)]);
     expect(await fs.readFile(path.join(live, 'world/level.dat'), 'utf8')).toBe('restored');
+    expect(await fs.readFile(path.join(archive, 'world/level.dat'), 'utf8')).toBe('original');
+    expect(await fs.readdir(live)).toEqual(['world']);
+  });
+
+  it('drains an admitted root-alias write and excludes writes and completed uploads during restore', async () => {
+    const files = new FilesService({ get: () => root } as any);
+    await fs.ensureSymlink(live, path.join(root, 'alias'), 'dir');
+    let releaseWrite: () => void;
+    let enteredWrite: () => void;
+    const entered = new Promise<void>(resolve => { enteredWrite = resolve; });
+    const allowed = new Promise<void>(resolve => { releaseWrite = resolve; });
+    const writeFile = jest.requireActual('node:fs/promises').writeFile;
+    jest.spyOn(jest.requireActual<typeof fs>('fs-extra'), 'writeFile').mockImplementation(async (file, data, options) => {
+      if (String(file).endsWith('notes.txt')) {
+        enteredWrite();
+        await allowed;
+      }
+      await writeFile(file, data, options);
+    });
+    const write = files.writeFile('_root', 'alias/notes.txt', 'saved', true);
+    await entered;
+    const restore = backup.restore(id);
+    expect(docker).not.toHaveBeenCalled();
+    await expect(files.createDirectory('survival', 'plugins')).rejects.toThrow(ConflictException);
+    await expect(files.rename('_root', 'alias/notes.txt', 'moved', true)).rejects.toThrow(ConflictException);
+    await expect(files.deleteFile('survival', 'world/level.dat')).rejects.toThrow(ConflictException);
+    await expect(files.saveUpload('survival', 'plugins/config', path.join(root, 'upload'))).rejects.toThrow(ConflictException);
+    await files.createDirectory('other', 'unrelated', true);
+    releaseWrite();
+    await write;
+    const { previousData } = await restore;
+    expect(await fs.readFile(path.join(directory, previousData!, 'notes.txt'), 'utf8')).toBe('saved');
+    await files.writeFile('survival', 'after.txt', 'allowed');
+    expect(await fs.readFile(path.join(live, 'after.txt'), 'utf8')).toBe('allowed');
   });
 });

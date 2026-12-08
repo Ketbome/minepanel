@@ -881,7 +881,7 @@ export const fr: Record<TranslationKey, string> = {
   resticCredentialsHint: 'Ces identifiants sont stockés dans le docker-compose.yml de ce serveur sur l’hôte. Utilisez un bucket dédié et des clés à permissions limitées.',
   restoreBackup: "Restaurer",
   restoringBackup: "Restauration…",
-  restoreBackupConfirm: "Restaurer {snapshot} ? Les fichiers sauvegardés remplaceront mc-data. Le dossier actuel sera conservé et le serveur restera arrêté.",
+  restoreBackupConfirm: "Restaurer {snapshot} ? Les fichiers sauvegardés remplaceront mc-data. Le dossier actuel sera conservé et le serveur restera arrêté. Toute copie précédente dans mc-data.before-restore sera remplacée. Avant de continuer, copiez ailleurs les fichiers à conserver.",
   restoreBackupRecovered: "Données du serveur restaurées.",
   restoreBackupDone: "Restauration terminée. Les anciennes données sont dans {directory}.",
   restoreBackupFailed: "Échec de la restauration. Vérifiez le serveur et le dépôt.",

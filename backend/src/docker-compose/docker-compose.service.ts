@@ -1140,27 +1140,46 @@ export class DockerComposeService implements OnApplicationBootstrap {
 
   hasRestorableDataMount(config: ServerConfig): boolean {
     if (!config.dockerVolumes) return false;
-    const mc = { volumes: this.parseVolumes(config) as Array<string | { type?: string; source?: string; target?: string }> };
-    applyComposeSnippets({ services: { mc } }, config.composeSnippets);
+    const document = { services: { mc: { volumes: this.parseVolumes(config) } } };
+    applyComposeSnippets(document, config.composeSnippets);
+    const mc = document.services?.mc as Record<string, unknown>;
+    if (!mc || !Array.isArray(mc.volumes) || 'extends' in mc || 'volumes_from' in mc || 'include' in document) return false;
+
     const serverDir = path.join(this.SERVERS_HOST_DIR, config.id);
-    const canonical = path.join(serverDir, 'mc-data');
+    const expectedSources = new Map([
+      ['/data', path.join(serverDir, 'mc-data')],
+      ['/data/.world-library/local', path.join(serverDir, 'worlds')],
+      ['/data/.world-library/global', path.join(this.SERVERS_HOST_DIR, '.world', 'worlds')],
+    ]);
+    const coversData = (target: string) => target === '/' || target === '/data' || target.startsWith('/data/');
     let found = false;
-    if (!Array.isArray(mc.volumes)) return false;
     for (const mount of mc.volumes) {
-      let source: string | undefined;
-      let target: string | undefined;
-      if (typeof mount === 'string') {
-        const parts = mount.split(':');
-        target = parts.length === 1 ? parts[0] : parts[1];
-        source = parts.length > 1 ? parts[0] : undefined;
-      } else if (mount) {
-        target = mount.target;
-        source = mount.type === 'bind' ? mount.source : undefined;
-      }
+      const [source, destination, mode] = typeof mount === 'string' ? mount.split(':') : [mount?.source, mount?.target];
+      const target = destination ?? source;
       if (typeof target !== 'string' || target.includes('$')) return false;
-      if (path.resolve('/', target) !== '/data') continue;
-      if (typeof source !== 'string' || !(source.startsWith('.') || path.isAbsolute(source)) || path.resolve(serverDir, source) !== canonical) return false;
-      found = true;
+      const normalized = path.posix.resolve('/', target);
+      if (!coversData(normalized)) continue;
+      if (!destination || typeof source !== 'string' || !(source.startsWith('.') || path.isAbsolute(source))) return false;
+      if (expectedSources.get(normalized) !== path.resolve(serverDir, source)) return false;
+      if (typeof mount !== 'string' && (mount.type !== 'bind' || mount.bind?.subpath)) return false;
+      if (normalized === '/data') {
+        found = true;
+      } else {
+        const options = mode?.split(',') ?? [];
+        const readOnly = typeof mount === 'string' ? options.includes('ro') && !options.includes('rw') : mount.read_only === true;
+        if (!readOnly) return false;
+      }
+    }
+    // These service fields can overlay the world just as a volume can.
+    for (const kind of ['tmpfs', 'configs', 'secrets']) {
+      const entries = mc[kind];
+      if (entries === undefined) continue;
+      for (const entry of Array.isArray(entries) ? entries : [entries]) {
+        const source = typeof entry === 'string' ? entry.split(':')[0] : entry?.source;
+        const target = typeof entry === 'object' && entry?.target !== undefined ? entry.target
+          : kind === 'secrets' && typeof source === 'string' ? '/run/secrets/' + source : source;
+        if (typeof target !== 'string' || target.includes('$') || coversData(path.posix.resolve('/', target))) return false;
+      }
     }
     return found;
   }

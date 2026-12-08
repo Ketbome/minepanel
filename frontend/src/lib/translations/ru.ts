@@ -881,7 +881,7 @@ export const ru: Record<TranslationKey, string> = {
   resticCredentialsHint: 'Эти учётные данные хранятся в docker-compose.yml сервера на host. Используйте отдельный bucket и ограниченные ключи.',
   restoreBackup: "Восстановить",
   restoringBackup: "Восстановление…",
-  restoreBackupConfirm: "Восстановить снимок {snapshot}? Файлы из копии заменят mc-data. Текущий каталог сохранится, сервер останется остановленным.",
+  restoreBackupConfirm: "Восстановить снимок {snapshot}? Файлы из копии заменят mc-data. Текущий каталог сохранится, сервер останется остановленным. Предыдущая копия в mc-data.before-restore будет заменена. Перед продолжением скопируйте нужные файлы из этого каталога в другое место.",
   restoreBackupRecovered: "Данные сервера восстановлены.",
   restoreBackupDone: "Восстановлено. Прежние данные находятся в {directory}.",
   restoreBackupFailed: "Не удалось восстановить копию. Проверьте сервер и репозиторий.",

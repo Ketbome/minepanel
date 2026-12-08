@@ -1,7 +1,7 @@
 import { getCurrentUser } from '@/services/users/users.service';
-import { isAxiosError } from 'axios';
+import type { useBackupRestore } from '@/lib/hooks/useBackupRestore';
 import { FC, useEffect, useState } from 'react';
-import { getBackupSnapshots, restoreBackupSnapshot, ResticSnapshot } from '@/services/docker/fetchs';
+import { getBackupSnapshots, ResticSnapshot } from '@/services/docker/fetchs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,13 +22,14 @@ import { Switch } from '@/components/ui/switch';
 import { LINK_BACKUPS_SETTINGS } from '@/lib/providers/constants';
 
 interface BackupsTabProps {
+  backupRestore: ReturnType<typeof useBackupRestore>;
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
 }
 
 // Java only: mc-backup drives the world save over RCON, which Bedrock has no
 // equivalent for, so the tab is hidden rather than shown empty.
-export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
+export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRestore }) => {
   const { t } = useLanguage();
   const [snapshots, setSnapshots] = useState<ResticSnapshot[]>([]);
   const [snapshotsError, setSnapshotsError] = useState('');
@@ -36,29 +37,13 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
   const [snapshotsLoaded, setSnapshotsLoaded] = useState(false);
 
   const [isAdmin, setIsAdmin] = useState(false);
-  const [restoring, setRestoring] = useState('');
-  const [restoreStatus, setRestoreStatus] = useState('');
+  const { restoring, restoreStatus, restore } = backupRestore;
 
   useEffect(() => {
     let active = true;
     getCurrentUser().then(user => { if (active) setIsAdmin(user.role === 'ADMIN'); }).catch(() => {});
     return () => { active = false; };
   }, []);
-
-  const restore = async (snapshot: ResticSnapshot) => {
-    if (!window.confirm(t('restoreBackupConfirm').replace('{snapshot}', snapshot.shortId))) return;
-    setRestoring(snapshot.id);
-    setRestoreStatus('');
-    try {
-      const { previousData } = await restoreBackupSnapshot(config.id, snapshot.id);
-      setRestoreStatus(previousData ? t('restoreBackupDone').replace('{directory}', previousData) : t('restoreBackupRecovered'));
-    } catch (error) {
-      setRestoreStatus(isAxiosError(error) && typeof error.response?.data?.message === 'string'
-        ? error.response.data.message : t('restoreBackupFailed'));
-    } finally {
-      setRestoring('');
-    }
-  };
 
   const loadSnapshots = async () => {
     setSnapshotsLoading(true);

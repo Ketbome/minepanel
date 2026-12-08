@@ -1,3 +1,4 @@
+import { withFileMutation } from 'src/common/fs/server-file-operations';
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs-extra';
@@ -240,13 +241,15 @@ export class FilesService {
   }
 
   async writeFile(serverId: string, filePath: string, content: string, admin = false): Promise<void> {
-    const fullPath = await this.validatePath(serverId, filePath, true, true, admin);
-    await fs.ensureDir(path.dirname(fullPath));
-    if (path.basename(fullPath) === 'server.properties' && await fs.pathExists(fullPath)) {
-      const backupPath = `${fullPath}.${new Date().toISOString().replace(/[:.]/g, '-')}.${randomUUID()}.bak`;
-      await fs.copyFile(fullPath, backupPath, constants.COPYFILE_EXCL);
-    }
-    await fs.writeFile(fullPath, content, 'utf-8');
+    return withFileMutation(this.SERVERS_DIR, serverId, async () => {
+      const fullPath = await this.validatePath(serverId, filePath, true, true, admin);
+      await fs.ensureDir(path.dirname(fullPath));
+      if (path.basename(fullPath) === 'server.properties' && await fs.pathExists(fullPath)) {
+        const backupPath = `${fullPath}.${new Date().toISOString().replace(/[:.]/g, '-')}.${randomUUID()}.bak`;
+        await fs.copyFile(fullPath, backupPath, constants.COPYFILE_EXCL);
+      }
+      await fs.writeFile(fullPath, content, 'utf-8');
+    });
   }
 
   // Checked before a chunked upload starts, so a refused target costs no transfer.
@@ -257,56 +260,64 @@ export class FilesService {
 
   // Multer stages complete uploads under UPLOADS_DIR; only then are they moved into place.
   async saveUpload(serverId: string, filePath: string, stagedPath: string, admin = false, overwrite = true): Promise<void> {
-    const fullPath = await this.validatePath(serverId, filePath, true, true, admin);
-    await fs.ensureDir(path.dirname(fullPath));
-    // The move replaces the inode, so a replaced file would end up owned by the panel
-    // and the server could no longer rewrite it.
-    const existing = await fs.stat(fullPath).catch(() => null);
-    assertReplaceable(existing, overwrite);
-    if (existing) {
-      await fs.chown(stagedPath, existing.uid, existing.gid);
-      await fs.chmod(stagedPath, existing.mode);
-    }
-    // The stat above is stale by now (chown, chmod and ensureDir are awaits), so keeping
-    // a file that appeared meanwhile is decided by the move itself.
-    if (overwrite) {
-      await fs.move(stagedPath, fullPath, { overwrite: true });
-    } else {
-      await moveWithoutReplacing(stagedPath, fullPath);
-    }
+    return withFileMutation(this.SERVERS_DIR, serverId, async () => {
+      const fullPath = await this.validatePath(serverId, filePath, true, true, admin);
+      await fs.ensureDir(path.dirname(fullPath));
+      // The move replaces the inode, so a replaced file would end up owned by the panel
+      // and the server could no longer rewrite it.
+      const existing = await fs.stat(fullPath).catch(() => null);
+      assertReplaceable(existing, overwrite);
+      if (existing) {
+        await fs.chown(stagedPath, existing.uid, existing.gid);
+        await fs.chmod(stagedPath, existing.mode);
+      }
+      // The stat above is stale by now (chown, chmod and ensureDir are awaits), so keeping
+      // a file that appeared meanwhile is decided by the move itself.
+      if (overwrite) {
+        await fs.move(stagedPath, fullPath, { overwrite: true });
+      } else {
+        await moveWithoutReplacing(stagedPath, fullPath);
+      }
+    });
   }
 
   async deleteFile(serverId: string, filePath: string, admin = false): Promise<void> {
-    const fullPath = await this.validatePath(serverId, filePath, true, false, admin);
+    return withFileMutation(this.SERVERS_DIR, serverId, async () => {
+      const fullPath = await this.validatePath(serverId, filePath, true, false, admin);
 
-    if (!(await fs.lstat(fullPath).catch(() => null))) {
-      throw new NotFoundException('File not found');
-    }
+      if (!(await fs.lstat(fullPath).catch(() => null))) {
+        throw new NotFoundException('File not found');
+      }
 
-    await fs.remove(fullPath);
+      await fs.remove(fullPath);
+    });
   }
 
   async createDirectory(serverId: string, dirPath: string, admin = false): Promise<void> {
-    const fullPath = await this.validatePath(serverId, dirPath, true, true, admin);
-    await fs.ensureDir(fullPath);
+    return withFileMutation(this.SERVERS_DIR, serverId, async () => {
+      const fullPath = await this.validatePath(serverId, dirPath, true, true, admin);
+      await fs.ensureDir(fullPath);
+    });
   }
 
   async rename(serverId: string, oldPath: string, newName: string, admin = false): Promise<void> {
-    const fullOldPath = await this.validatePath(serverId, oldPath, true, false, admin);
-    const newPath = path.join(path.dirname(fullOldPath), newName);
+    return withFileMutation(this.SERVERS_DIR, serverId, async () => {
+      const fullOldPath = await this.validatePath(serverId, oldPath, true, false, admin);
+      const newPath = path.join(path.dirname(fullOldPath), newName);
 
-    // Validate new path is still within server directory
-    await this.validatePath(serverId, path.join(path.dirname(oldPath), newName), true, false, admin);
+      // Validate new path is still within server directory
+      await this.validatePath(serverId, path.join(path.dirname(oldPath), newName), true, false, admin);
 
-    if (!(await fs.lstat(fullOldPath).catch(() => null))) {
-      throw new NotFoundException('File not found');
-    }
+      if (!(await fs.lstat(fullOldPath).catch(() => null))) {
+        throw new NotFoundException('File not found');
+      }
 
-    if (await fs.pathExists(newPath)) {
-      throw new BadRequestException('A file with that name already exists');
-    }
+      if (await fs.pathExists(newPath)) {
+        throw new BadRequestException('A file with that name already exists');
+      }
 
-    await fs.rename(fullOldPath, newPath);
+      await fs.rename(fullOldPath, newPath);
+    });
   }
 
   async getFileInfo(serverId: string, filePath: string, admin = false): Promise<FileItem> {

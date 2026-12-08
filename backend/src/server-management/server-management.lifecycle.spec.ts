@@ -1,3 +1,4 @@
+import { withRestoreExclusion } from 'src/common/fs/server-file-operations';
 import { ResticBackup } from './restic-restore';
 import { EventEmitter } from 'node:events';
 import { SHUTDOWN_BUFFER_SECONDS } from './dto/server-config.model';
@@ -167,6 +168,13 @@ describe('ServerManagementService lifecycle', () => {
   describe('worlds', () => {
     it('returns nothing for an invalid id', async () => {
       expect(await service.listAvailableWorlds('bad id')).toEqual([]);
+    });
+
+    it('keeps the legacy world migration out of restore publication', async () => {
+      await withRestoreExclusion('/app/servers/srv', async () => {
+        await expect(service.listAvailableWorlds('srv')).rejects.toThrow('busy with restore');
+        expect(fs.move).not.toHaveBeenCalled();
+      });
     });
 
     it('skips a legacy worlds folder or entry that is a link', async () => {

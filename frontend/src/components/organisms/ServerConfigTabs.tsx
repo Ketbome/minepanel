@@ -7,6 +7,7 @@ import { Settings, Server, Cpu, Package, Terminal, ScrollText, Code, Layers, Fol
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { type TabSearchItem } from "./TabSearch";
 import { useServerNavStore, type ServerNavItem } from "@/lib/store/server-nav-store";
+import { useBackupRestore } from "@/lib/hooks/useBackupRestore";
 import { useConfigMode } from "@/lib/hooks/useConfigMode";
 import { advancedTabIsInUse, jvmOptionsInUse } from "@/lib/server-config/advanced-tabs";
 import { ConfigModeToggle } from "../molecules/ConfigModeToggle";
@@ -59,6 +60,7 @@ interface ServerConfigTabsProps {
 
 export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, updateConfig, saveConfig, serverStatus, isSaving, refreshToken = 0 }) => {
   const { t } = useLanguage();
+  const backupRestore = useBackupRestore(serverId);
   const { mode: configMode, setMode: setConfigMode } = useConfigMode();
   const setNav = useServerNavStore((state) => state.setNav);
   const setActiveNav = useServerNavStore((state) => state.setActive);
@@ -358,6 +360,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
         </div>
       )}
 
+      {activeTab !== "backups" && backupRestore.restoring && <p role="status" className="text-sm">{backupRestore.restoreStatus}</p>}
       <form onSubmit={handleSubmit}>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="mc-panel min-w-0 p-2 sm:p-4 text-gray-200 min-h-[400px]">
@@ -419,7 +422,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
               {showBackupsTab && (
                 <TabsContent value="backups" className="space-y-4 mt-0">
-                  <BackupsTab key={serverId} config={config} updateConfig={updateConfig} />
+                  <BackupsTab backupRestore={backupRestore} config={config} updateConfig={updateConfig} />
                 </TabsContent>
               )}
 

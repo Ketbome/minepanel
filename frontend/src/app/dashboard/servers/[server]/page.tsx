@@ -38,7 +38,7 @@ export default function ServerConfig() {
       </div>
 
       <div className="animate-fade-in stagger-1">
-        <ServerConfigTabs serverId={serverId} config={config} updateConfig={updateConfig} saveConfig={saveConfig} serverStatus={status} isSaving={isSaving} refreshToken={refreshToken} />
+        <ServerConfigTabs key={serverId} serverId={serverId} config={config} updateConfig={updateConfig} saveConfig={saveConfig} serverStatus={status} isSaving={isSaving} refreshToken={refreshToken} />
       </div>
     </div>
   );

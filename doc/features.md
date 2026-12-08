@@ -496,14 +496,18 @@ access keys scoped to it.
 
 #### Restore a snapshot
 
-Panel restore requires the game container to mount the server’s `mc-data` directory at `/data`. For a custom data volume, restore manually to its actual location.
+Panel restore requires the game container to mount the server’s `mc-data` directory at `/data`. Custom mounts beneath `/data`, such as a separate `/data/world`, can hide restored files. Use the manual procedure for these layouts. The panel’s read-only world-library mounts are supported.
 
 1. Stop the Java server from Minepanel. Open **Backups** and choose **Refresh snapshots**.
 2. As an administrator, choose **Restore** next to the snapshot you want. Confirm the snapshot ID. The restore uses the saved repository settings.
 3. Wait for verification to finish. The panel replaces `mc-data` with the files included in the snapshot and shows the directory holding the previous data (`mc-data.before-restore` inside the server directory). Files excluded from the backup are available in that previous directory. A subsequent successful restore replaces that rollback copy. Allow space for the current data, the rollback copy and the incoming snapshot during verification.
 4. Start the server when ready and check the world. Keep the previous data until you have verified the restored server.
 
-The server remains stopped throughout the restore. A download or verification failure leaves the current data in place. Snapshots from older installations with a different restic hostname, or snapshots of selected subdirectories, can be inspected and restored manually to a fresh directory using the [backup guide](/guides/minecraft-server-backup-docker).
+![Restic snapshots with IDs, dates and Restore buttons in the Backups tab](/img/restic-snapshot-restore.webp)
+
+If recovery finds files created during an interrupted swap, it keeps them in a sibling `mc-data.unpublished-<id>` directory for inspection and puts the original game data back. An older interrupted restore can leave both `mc-data` and `mc-data.restore-pending` without a publication journal. In that case the panel stops recovery so an administrator can inspect both directories before starting the server.
+
+The server remains stopped throughout the restore. A download or verification failure leaves the current data in place. Snapshots from older installations with a different restic hostname, or snapshots of selected subdirectories, can be recovered with a one-off `backup` container while the game is stopped. Select the full snapshot ID and restore into a persistent host directory as described in the [manual restic recovery procedure](/guides/minecraft-server-backup-docker#manual-restic-restore-to-a-host-directory).
 
 ## Configuration
 

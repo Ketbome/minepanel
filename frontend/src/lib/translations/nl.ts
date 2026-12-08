@@ -903,7 +903,7 @@ export const nl: Record<TranslationKey, string> = {
   resticCredentialsHint: 'Deze inloggegevens worden opgeslagen in de docker-compose.yml van deze server op de host. Gebruik een aparte bucket en sleutels met beperkte rechten.',
   restoreBackup: "Herstellen",
   restoringBackup: "Bezig met herstellen…",
-  restoreBackupConfirm: "Snapshot {snapshot} herstellen? De bestanden in de back-up vervangen mc-data. De huidige map blijft bewaard en de server blijft gestopt.",
+  restoreBackupConfirm: "Snapshot {snapshot} herstellen? De bestanden in de back-up vervangen mc-data. De huidige map blijft bewaard en de server blijft gestopt. Een eerdere kopie in mc-data.before-restore wordt vervangen. Kopieer bestanden die je wilt bewaren eerst naar een andere map.",
   restoreBackupRecovered: "Servergegevens hersteld.",
   restoreBackupDone: "Hersteld. De vorige gegevens staan in {directory}.",
   restoreBackupFailed: "Herstellen mislukt. Controleer de server en de back-upopslag.",
