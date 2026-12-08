@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { ServerConfig } from 'src/server-management/dto/server-config.model';
 import { ConfigService } from '@nestjs/config';
 import { DockerComposeService } from './docker-compose.service';
 import { ServerStoreService } from './server-store.service';
@@ -109,6 +110,20 @@ describe('DockerComposeService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it.each([
+    ['./mc-data:/data', true], ['/app/servers/srv/mc-data:/data:rw', true],
+    ['/old/servers/srv/mc-data:/data', true], ['/srv/custom-world:/data', false],
+    ['mc-data:/data', false], ['/data', false], ['./mc-data:/other', false],
+  ])('checks the generated data mount for restore: %s', (dockerVolumes, expected) => {
+    expect(service.hasRestorableDataMount({ id: 'srv', dockerVolumes } as ServerConfig)).toBe(expected);
+  });
+
+  it('detects a conflicting data mount from a Compose snippet', () => {
+    expect(service.hasRestorableDataMount({
+      id: 'srv', dockerVolumes: './mc-data:/data', composeSnippets: [{ target: 'mc', yaml: 'volumes: [{type: bind, source: /elsewhere, target: /data}]' }],
+    } as ServerConfig)).toBe(false);
   });
 
   describe('getAllServerIds', () => {

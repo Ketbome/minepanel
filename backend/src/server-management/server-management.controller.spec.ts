@@ -39,6 +39,7 @@ describe('ServerManagementController', () => {
       getServerStatus: jest.fn(),
       getAllServersStatus: jest.fn(),
       getServerInfo: jest.fn(),
+      restoreBackup: jest.fn(),
       startServer: jest.fn(),
       stopServer: jest.fn(),
       restartServer: jest.fn(),
@@ -60,6 +61,7 @@ describe('ServerManagementController', () => {
     };
 
     const mockDockerComposeService = {
+      hasRestorableDataMount: jest.fn().mockReturnValue(true),
       createServer: jest.fn(),
       getServerConfig: jest.fn(),
       updateServerConfig: jest.fn(),
@@ -1263,6 +1265,45 @@ describe('ServerManagementController', () => {
       serverService.getServerStatus.mockResolvedValue('running');
       serverService.restartServer.mockResolvedValue(true);
       expect(await controller.selectServerWorld(req, 'a', { worldLevelName: 'x', worldSource: '' } as any)).toEqual({ success: true, restarted: true, config: { id: 'a' } });
+    });
+
+    it('requires admin and server access before restoring', async () => {
+      await expect(controller.restoreBackup(req, 'srv', 'snapshot')).rejects.toThrow(ForbiddenException);
+      accessControlService.isAdmin.mockReturnValue(true);
+      accessControlService.assertServerAccess.mockImplementationOnce(() => { throw new ForbiddenException(); });
+      await expect(controller.restoreBackup(req, 'srv', 'snapshot')).rejects.toThrow(ForbiddenException);
+      expect(dockerComposeService.getServerConfig).not.toHaveBeenCalled();
+      expect(serverService.restoreBackup).not.toHaveBeenCalled();
+    });
+
+    it('rejects missing servers, Bedrock and unavailable restic backups', async () => {
+      accessControlService.isAdmin.mockReturnValue(true);
+      await expect(controller.restoreBackup(req, 'srv', 'snapshot')).rejects.toThrow(NotFoundException);
+      for (const overrides of [{ edition: 'BEDROCK' }, { enableBackup: false }, { backupMethod: 'tar' }]) {
+        dockerComposeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, edition: 'JAVA', enableBackup: true, backupMethod: 'restic', ...overrides } as any);
+        await expect(controller.restoreBackup(req, 'srv', 'snapshot')).rejects.toThrow(BadRequestException);
+      }
+      expect(serverService.restoreBackup).not.toHaveBeenCalled();
+    });
+
+    it('rejects unsupported data mounts before starting a restore', async () => {
+      accessControlService.isAdmin.mockReturnValue(true);
+      dockerComposeService.getServerConfig.mockResolvedValue({ serverExists: true, enableBackup: true, backupMethod: 'restic' } as any);
+      dockerComposeService.hasRestorableDataMount.mockReturnValue(false);
+      await expect(controller.restoreBackup(req, 'srv', 'snapshot')).rejects.toThrow(/mounted at \/data/);
+      expect(serverService.restoreBackup).not.toHaveBeenCalled();
+    });
+
+    it('records the snapshot, server, actor and original data directory after restore', async () => {
+      accessControlService.isAdmin.mockReturnValue(true);
+      dockerComposeService.getServerConfig.mockResolvedValue({ serverExists: true, edition: 'JAVA', enableBackup: true, backupMethod: 'restic' } as any);
+      const result = { previousData: 'mc-data.before-test' };
+      serverService.restoreBackup.mockResolvedValue(result);
+      expect(await controller.restoreBackup(req, 'srv', 'snapshot-id')).toEqual(result);
+      expect(serverService.restoreBackup).toHaveBeenCalledWith('srv', 'snapshot-id');
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({
+        action: 'restore_backup', actorUserId: 1, serverId: 'srv', outcome: 'success', summary: expect.stringContaining('snapshot-id'), metadata: result,
+      }));
     });
 
     it('serves info, snapshots, status and player lists', async () => {

@@ -1,5 +1,7 @@
-import { FC, useState } from 'react';
-import { getBackupSnapshots, ResticSnapshot } from '@/services/docker/fetchs';
+import { getCurrentUser } from '@/services/users/users.service';
+import { isAxiosError } from 'axios';
+import { FC, useEffect, useState } from 'react';
+import { getBackupSnapshots, restoreBackupSnapshot, ResticSnapshot } from '@/services/docker/fetchs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +35,31 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
   const [snapshotsLoading, setSnapshotsLoading] = useState(false);
   const [snapshotsLoaded, setSnapshotsLoaded] = useState(false);
 
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [restoring, setRestoring] = useState('');
+  const [restoreStatus, setRestoreStatus] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser().then(user => { if (active) setIsAdmin(user.role === 'ADMIN'); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const restore = async (snapshot: ResticSnapshot) => {
+    if (!window.confirm(t('restoreBackupConfirm').replace('{snapshot}', snapshot.shortId))) return;
+    setRestoring(snapshot.id);
+    setRestoreStatus('');
+    try {
+      const { previousData } = await restoreBackupSnapshot(config.id, snapshot.id);
+      setRestoreStatus(previousData ? t('restoreBackupDone').replace('{directory}', previousData) : t('restoreBackupRecovered'));
+    } catch (error) {
+      setRestoreStatus(isAxiosError(error) && typeof error.response?.data?.message === 'string'
+        ? error.response.data.message : t('restoreBackupFailed'));
+    } finally {
+      setRestoring('');
+    }
+  };
+
   const loadSnapshots = async () => {
     setSnapshotsLoading(true);
     setSnapshotsError('');
@@ -40,7 +67,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
       const result = await getBackupSnapshots(config.id);
       setSnapshots(result.snapshots || []);
       if (!result.success) {
-        setSnapshotsError(result.error || t('snapshotsUnavailable'));
+        setSnapshotsError(t('snapshotsUnavailable'));
       }
     } catch {
       setSnapshotsError(t('snapshotsUnavailable'));
@@ -280,6 +307,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                         {t('refreshSnapshots')}
                       </Button>
                     </div>
+                    {restoreStatus && <p role="status" className="text-sm">{restoreStatus}</p>}
                     {snapshotsError && <p className="text-xs text-amber-400">{snapshotsError}</p>}
                     {snapshotsLoaded && !snapshotsError && snapshots.length === 0 && (
                       <p className="text-xs text-gray-400">{t('noSnapshotsYet')}</p>
@@ -294,6 +322,11 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                             <span className="text-gray-200 font-mono">{snapshot.shortId}</span>
                             <span className="text-gray-400">{snapshot.time ? new Date(snapshot.time).toLocaleString() : ''}</span>
                             <span className="text-gray-500">{snapshot.tags.join(', ')}</span>
+                            {isAdmin && snapshot.paths.length === 1 && snapshot.paths[0] === '/data' && (
+                              <Button type="button" size="sm" variant="outline" disabled={Boolean(restoring)} onClick={() => restore(snapshot)}>
+                                {restoring === snapshot.id ? t('restoringBackup') : t('restoreBackup')}
+                              </Button>
+                            )}
                           </div>
                         ))}
                       </div>

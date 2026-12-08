@@ -419,7 +419,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
               {showBackupsTab && (
                 <TabsContent value="backups" className="space-y-4 mt-0">
-                  <BackupsTab config={config} updateConfig={updateConfig} />
+                  <BackupsTab key={serverId} config={config} updateConfig={updateConfig} />
                 </TabsContent>
               )}
 

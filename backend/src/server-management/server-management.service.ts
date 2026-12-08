@@ -1,5 +1,6 @@
+import { ResticBackup, recoverPendingRestore } from './restic-restore';
 import { NotificationsService } from 'src/notifications/notifications.service';
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { exec, spawn } from 'node:child_process';
 import type { ExecOptions, SpawnOptionsWithoutStdio } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -57,7 +58,6 @@ const DOCKER_COMMANDS = {
   EXEC_BEDROCK: (_containerId: string, _command: string) => {
     return `echo "Commands not supported for Bedrock servers yet"`;
   },
-  RESTIC_SNAPSHOTS: (serverId: string) => `docker exec ${serverId}-backup restic snapshots --json`,
   // `name=` matches substrings, so it would also catch other stacks' volumes.
   VOLUME_LIST: (project: string) => `docker volume ls --filter "label=com.docker.compose.project=${project}" --format "{{.Name}}"`,
   VOLUME_REMOVE: (volume: string) => `docker volume rm ${volume}`,
@@ -160,6 +160,21 @@ const REGISTRY_GAMERULES = [
 export class ServerManagementService {
   private readonly deletionGuards = new Set<ServerDeletionGuard>();
   private readonly deletingServers = new Set<string>();
+
+  private readonly restoring = new Set<string>();
+  private readonly lifecycleOperations = new Map<string, number>();
+
+  private async duringLifecycle(serverId: string, operation: () => Promise<boolean>): Promise<boolean> {
+    if (this.restoring.has(serverId)) return false;
+    this.lifecycleOperations.set(serverId, (this.lifecycleOperations.get(serverId) ?? 0) + 1);
+    try {
+      return await operation();
+    } finally {
+      const remaining = this.lifecycleOperations.get(serverId)! - 1;
+      if (remaining) this.lifecycleOperations.set(serverId, remaining);
+      else this.lifecycleOperations.delete(serverId);
+    }
+  }
 
   registerDeletionGuard(guard: ServerDeletionGuard): () => void {
     this.deletionGuards.add(guard);
@@ -977,6 +992,10 @@ export class ServerManagementService {
   }
 
   async restartServer(serverId: string, notifyFailure = true): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.restartServerInternal(serverId, notifyFailure));
+  }
+
+  private async restartServerInternal(serverId: string, notifyFailure = true): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -997,6 +1016,7 @@ export class ServerManagementService {
       // of trusting whatever was written the last time someone pressed save. This
       // covers every way a server runs: the UI, the scheduler, and the mc-router
       // wake-up webhook.
+      await recoverPendingRestore(path.dirname(dockerComposePath));
       await this.refreshComposeFile(serverId);
 
       this.alertsService.markExpectedStop(serverId);
@@ -1015,6 +1035,10 @@ export class ServerManagementService {
   }
 
   async clearServerData(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.clearServerDataInternal(serverId));
+  }
+
+  private async clearServerDataInternal(serverId: string): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -1239,6 +1263,10 @@ export class ServerManagementService {
   }
 
   async deleteServer(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.deleteServerInternal(serverId));
+  }
+
+  private async deleteServerInternal(serverId: string): Promise<boolean> {
     const releases: Array<() => void> = [];
     let ownsDeletion = false;
     try {
@@ -1961,28 +1989,28 @@ export class ServerManagementService {
     }
   }
 
-  async getBackupSnapshots(serverId: string): Promise<BackupSnapshotsResponse> {
-    if (!this.validateServerId(serverId)) {
-      return { success: false, snapshots: [], error: 'Invalid server ID' };
-    }
+  private backupFor(serverId: string): ResticBackup {
+    return new ResticBackup(serverId, path.dirname(this.getDockerComposePath(serverId)), path.join(this.SERVERS_HOST_DIR, serverId), this.getComposeProjectName(serverId));
+  }
 
+  async getBackupSnapshots(serverId: string): Promise<BackupSnapshotsResponse> {
+    if (!this.validateServerId(serverId)) return { success: false, snapshots: [], error: 'Invalid server ID' };
     try {
-      const { stdout } = await execAsync(DOCKER_COMMANDS.RESTIC_SNAPSHOTS(serverId), { maxBuffer: 10 * 1024 * 1024 });
-      const parsed = JSON.parse(stdout) as Array<Record<string, any>>;
-      const snapshots = parsed.map((snapshot) => ({
-        id: snapshot.id ?? '',
-        shortId: snapshot.short_id ?? String(snapshot.id ?? '').slice(0, 8),
-        time: snapshot.time ?? '',
-        paths: Array.isArray(snapshot.paths) ? snapshot.paths : [],
-        tags: Array.isArray(snapshot.tags) ? snapshot.tags : [],
-        hostname: snapshot.hostname ?? '',
-      }));
-      return { success: true, snapshots };
-    } catch (error) {
-      const message = (error as Error).message ?? '';
-      this.logger.warn(`Failed to list restic snapshots for server ${serverId}: ${message}`);
-      const friendly = message.includes('No such container') ? 'Backup container is not running' : 'Could not list snapshots from the restic repository';
-      return { success: false, snapshots: [], error: friendly };
+      if (!this.hostDirIsKnown(serverId)) throw new Error();
+      return { success: true, snapshots: await this.backupFor(serverId).snapshots() };
+    } catch {
+      return { success: false, snapshots: [], error: 'Could not list snapshots from the restic repository' };
+    }
+  }
+
+  async restoreBackup(serverId: string, snapshotId: string) {
+    if (!this.validateServerId(serverId) || !this.hostDirIsKnown(serverId)) throw new BadRequestException('Invalid server directory');
+    if (this.lifecycleOperations.has(serverId) || this.restoring.has(serverId)) throw new ConflictException('A server operation is in progress');
+    this.restoring.add(serverId);
+    try {
+      return await this.backupFor(serverId).restore(snapshotId);
+    } finally {
+      this.restoring.delete(serverId);
     }
   }
 
@@ -2142,6 +2170,10 @@ export class ServerManagementService {
   }
 
   async startServer(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.startServerInternal(serverId));
+  }
+
+  private async startServerInternal(serverId: string): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2162,6 +2194,7 @@ export class ServerManagementService {
       // of trusting whatever was written the last time someone pressed save. This
       // covers every way a server runs: the UI, the scheduler, and the mc-router
       // wake-up webhook.
+      await recoverPendingRestore(path.dirname(dockerComposePath));
       await this.refreshComposeFile(serverId);
 
       const mcDataPath = this.getMcDataPath(serverId);
@@ -2237,6 +2270,10 @@ export class ServerManagementService {
   // chat and waits STOP_SERVER_ANNOUNCE_DELAY (60s by default) before stopping.
   // RCON "stop" skips the announcement and still saves the world.
   async forceStopServer(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.forceStopServerInternal(serverId));
+  }
+
+  private async forceStopServerInternal(serverId: string): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);
@@ -2298,6 +2335,10 @@ export class ServerManagementService {
   }
 
   async stopServer(serverId: string): Promise<boolean> {
+    return this.duringLifecycle(serverId, () => this.stopServerInternal(serverId));
+  }
+
+  private async stopServerInternal(serverId: string): Promise<boolean> {
     try {
       if (!this.validateServerId(serverId)) {
         this.logger.error(`Invalid server ID: ${serverId}`);

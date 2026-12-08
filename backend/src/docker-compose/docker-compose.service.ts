@@ -1138,6 +1138,33 @@ export class DockerComposeService implements OnApplicationBootstrap {
     return volumes;
   }
 
+  hasRestorableDataMount(config: ServerConfig): boolean {
+    if (!config.dockerVolumes) return false;
+    const mc = { volumes: this.parseVolumes(config) as Array<string | { type?: string; source?: string; target?: string }> };
+    applyComposeSnippets({ services: { mc } }, config.composeSnippets);
+    const serverDir = path.join(this.SERVERS_HOST_DIR, config.id);
+    const canonical = path.join(serverDir, 'mc-data');
+    let found = false;
+    if (!Array.isArray(mc.volumes)) return false;
+    for (const mount of mc.volumes) {
+      let source: string | undefined;
+      let target: string | undefined;
+      if (typeof mount === 'string') {
+        const parts = mount.split(':');
+        target = parts.length === 1 ? parts[0] : parts[1];
+        source = parts.length > 1 ? parts[0] : undefined;
+      } else if (mount) {
+        target = mount.target;
+        source = mount.type === 'bind' ? mount.source : undefined;
+      }
+      if (typeof target !== 'string' || target.includes('$')) return false;
+      if (path.resolve('/', target) !== '/data') continue;
+      if (typeof source !== 'string' || !(source.startsWith('.') || path.isAbsolute(source)) || path.resolve(serverDir, source) !== canonical) return false;
+      found = true;
+    }
+    return found;
+  }
+
   private enforceReadOnlyWorldLibraryMount(volume: string): string {
     const parts = volume.split(':');
     if (parts.length < 2) return volume;

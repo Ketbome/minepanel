@@ -1003,6 +1003,23 @@ export class ServerManagementController {
     return this.managementService.getBackupSnapshots(id);
   }
 
+  @Post(':id/backups/snapshots/:snapshotId/restore')
+  async restoreBackup(@Request() req, @Param('id') id: string, @Param('snapshotId') snapshotId: string) {
+    const user = await this.requireAdmin(req);
+    this.accessControlService.assertServerAccess(user, id);
+    const config = await this.dockerComposeService.getServerConfig(id);
+    if (!config?.serverExists) throw new NotFoundException('Server not found');
+    if (config.edition === 'BEDROCK' || !config.enableBackup || config.backupMethod !== 'restic') {
+      throw new BadRequestException('Restore requires a Java server with restic backups enabled');
+    }
+    if (!this.dockerComposeService.hasRestorableDataMount(config)) {
+      throw new BadRequestException('Panel restore requires the server’s mc-data directory to be mounted at /data');
+    }
+    const result = await this.managementService.restoreBackup(id, snapshotId);
+    await this.recordServerAudit(user, 'restore_backup', id, `Restored snapshot ${snapshotId} for ${id}`, 'success', result);
+    return result;
+  }
+
   @Get(':id/logs')
   async getServerLogs(@Request() req, @Param('id') id: string, @Query('lines') lines?: number, @Query('since') since?: string, @Query('stream') stream?: string) {
     const user = await this.getCurrentUser(req);

@@ -209,3 +209,5 @@ file per season) into an `art.json` committed in both apps (the docs build canno
 `doc/`); edit the models, never the JSON. Everything loads lazily, so out of season it costs one
 store check. Easter eggs only start on a user action, never on their own, and
 `NEXT_PUBLIC_SEASONAL_THEME=false` turns every season off.
+
+Java restic restores use a stopped server, verified staging data and a retained copy of the previous mc-data directory. Use the full server-scoped snapshot ID.
