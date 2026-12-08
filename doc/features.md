@@ -203,6 +203,8 @@ and timestamped server replies. Selecting a preset or the reuse button fills the
 for editing; **Send** (or Enter) executes it. Preset support depends on the server and
 installed mods. You can also type your own commands, with or without a leading `/`.
 
+On Java, **Create item** in Commands or a player’s current Inventory offers sword, pickaxe, axe, bow and armor templates with item-specific enchantments. On Java 1.21.5+, supported swords and axes can override base main-hand damage and attacks per second. Pick an enchantment with +, edit its level or remove it with ×. The item preview reflects each edit; expand the command to inspect it. A confirmed delivery shows the recipient, quantity and item in the panel language. Custom items use the name returned by Minecraft. Online players receive items immediately. For an offline player, choose **Deliver on login**. The Java backend checks queued recipients every 10 seconds, including when the panel is closed. Reopen the creator for that player to see their latest 30 queued deliveries. An unconfirmed delivery requires checking the player’s inventory before sending again. Saved inventory updates when Minecraft saves the player.
+
 - While typing, use ↑/↓ to select a suggestion and Tab to complete it. Enter accepts
   a selected suggestion; press Enter again to send it. Escape closes suggestions.
 - With suggestions closed, ↑/↓ browse previous commands and return to your draft.

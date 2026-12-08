@@ -443,7 +443,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
               {/* Java reads world player files; Bedrock keeps them in LevelDB, so it gets session history only */}
               <TabsContent value="players" className="space-y-4 mt-0">
                 {isJava ? (
-                  <PlayersTab serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} spawnPoint={resolveSpawnPoint(config)} />
+                  <PlayersTab key={serverId} version={config.minecraftVersion} serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} spawnPoint={resolveSpawnPoint(config)} />
                 ) : (
                   <PlayerActivityTab key={serverId} serverId={serverId} />
                 )}

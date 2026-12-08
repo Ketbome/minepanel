@@ -94,6 +94,19 @@ describe('DatabasePersistenceService', () => {
     expect(driver.databaseConnection.export).toHaveBeenCalledTimes(3);
   });
 
+  it('rejects a required flush during a transaction and reports its own atomic write failure', async () => {
+    driver.queryRunner!.isTransactionActive = true;
+    await expect(service.flushRequired()).rejects.toThrow('transaction');
+    expect(open).not.toHaveBeenCalled();
+    driver.queryRunner!.isTransactionActive = false;
+    file.sync.mockRejectedValueOnce(new Error('sync failed'));
+    const first = service.flushRequired();
+    const next = service.flushRequired();
+    await expect(first).rejects.toThrow('sync failed');
+    await expect(next).resolves.toBeUndefined();
+    expect(rename).toHaveBeenCalledTimes(1);
+  });
+
   it('writes a synced temp file and renames it over the database', async () => {
     await service.flush();
     expect(open).toHaveBeenCalledWith('/data/minepanel.db.tmp', 'w');

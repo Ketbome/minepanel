@@ -489,3 +489,5 @@ stop, force-stop, delete or start-error responses. Backup freshness uses the bac
 StartedAt, since restarting only Minecraft does not reset the backup schedule.
 
 Restic snapshot restore uses a temporary Compose backup service, filters full /data snapshots by server hostname, verifies the staged data, and preserves the previous directory. Keep start, restart, deletion and data reset fenced during restore. Drain admitted file mutations before replacing game data and cover file-browser writes through both server IDs and the admin root. Serialize recovery per server and verify the published directory before rotating the rollback copy.
+
+Offline Java item deliveries live in `src/item-deliveries/`. Persist the dispatch claim before issuing one RCON give. Only a confirmed missing player returns a claim to pending. Server deletion drains workers and removes deliveries in its cleanup transaction.

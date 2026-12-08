@@ -78,6 +78,8 @@ Notification settings group channels beside their test controls and alert rules 
 Integrations show each channel’s last accepted/failed/unknown attempt and expose opt-in task failures, sustained game-query failures and Java/restic overdue-backup rules.
 ## Command console
 
+On Java, **Create item** in Commands or a player’s current Inventory offers sword, pickaxe, axe, bow and armor templates with item-specific enchantments. On Java 1.21.5+, supported swords and axes can override base main-hand damage and attacks per second. Pick an enchantment with +, edit its level or remove it with ×. The item preview reflects each edit; expand the command to inspect it. Online players receive items immediately. For an offline player, choose **Deliver on login**. The Java backend checks queued recipients every 10 seconds, including when the panel is closed. Reopen the creator for that player to see their latest 30 queued deliveries. An unconfirmed delivery requires checking the player’s inventory before sending again. Saved inventory updates when Minecraft saves the player.
+
 The Java Commands tab uses `components/molecules/commands/command-workbench.tsx` for
 searchable presets, keyboard suggestions and a timestamped command/response history.
 Selecting a preset or reusing a history entry fills the input; sending is explicit.

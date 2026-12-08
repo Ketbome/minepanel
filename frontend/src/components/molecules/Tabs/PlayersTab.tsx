@@ -9,6 +9,7 @@ import { executeServerCommand, getOnlinePlayers } from "@/services/docker/fetchs
 import { getPlayerProfile, getPlayers, ItemMatch, PlayerProfile, PlayerSummary, searchItems } from "@/services/players/players.service";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { PlayerActions } from "../players/PlayerActions";
+import { ItemCreator } from "../commands/item-creator";
 import { PlayerProfilePanel } from "../players/PlayerProfilePanel";
 import { formatPlayTime, humanizeId, SpawnPoint } from "../players/player-format";
 
@@ -18,6 +19,7 @@ interface PlayersTabProps {
   rconPort: string;
   rconPassword: string;
   spawnPoint: SpawnPoint;
+  version: string;
 }
 
 type Filter = "all" | "online" | "whitelisted" | "op" | "banned";
@@ -32,7 +34,7 @@ interface PlayerRow {
 
 const COMMAND_SETTLE_MS = 500;
 
-export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPort, rconPassword, spawnPoint }) => {
+export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPort, rconPassword, spawnPoint, version }) => {
   const { t } = useLanguage();
   const [players, setPlayers] = useState<PlayerSummary[]>([]);
   const [onlineNames, setOnlineNames] = useState<string[]>([]);
@@ -263,9 +265,12 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
           <div className="min-w-0">
             <PlayerProfilePanel
               serverId={serverId}
-              profile={profile}
-              loading={loadingProfile}
+              profile={profile?.uuid === selected ? profile : null}
+              loading={loadingProfile && profile?.uuid !== selected}
               online={Boolean(selectedRow?.online)}
+              inventoryAction={profile?.name && profile.uuid === selected && (
+                <ItemCreator key={serverId + profile.uuid} serverId={serverId} rconPort={rconPort} rconPassword={rconPassword} recipient={profile.name} players={onlineNames} version={version} textureVersion={profile.textureVersion ?? version} disabled={!rconPort} />
+              )}
               actions={
                 profile && (
                   <PlayerActions

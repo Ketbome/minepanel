@@ -4,9 +4,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Terminal, AlertTriangle, Shield, MapPin, Heart, Diamond, MessageSquare, Save, ShieldCheck, ShieldOff, Sun, Moon, CloudRain, Globe, Skull, Package, Sparkles, Zap, Target, Swords, Bug, Flame, Eye, EyeOff, Sunrise, Mountain, Wind, Bomb, Gift, Eraser, Navigation } from "lucide-react";
+import { ItemCreator } from "../commands/item-creator";
 import { CommandWorkbench } from "../commands/command-workbench";
 import { useLanguage } from "@/lib/hooks/useLanguage";
-import { executeServerCommand, updateSpawnPoint } from "@/services/docker/fetchs";
+import { executeServerCommand, getOnlinePlayers, updateSpawnPoint } from "@/services/docker/fetchs";
 import { mcToast } from "@/lib/utils/minecraft-toast";
 import Image from "next/image";
 import { GamerulesEditor } from "./GamerulesEditor";
@@ -31,6 +32,25 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
   const [borderSize, setBorderSize] = useState("1000");
 
   const isServerRunning = serverStatus === "running";
+
+  const [onlineNames, setOnlineNames] = useState<string[]>([]);
+  useEffect(() => {
+    setOnlineNames([]);
+    if (!isServerRunning || !rconPort || activeSection !== "commands") return;
+    let active = true;
+    const refresh = async () => {
+      if (document.hidden) return;
+      try {
+        const result = await getOnlinePlayers(serverId, rconPort, rconPassword);
+        if (active) setOnlineNames(result.players);
+      } catch {
+        if (active) setOnlineNames([]);
+      }
+    };
+    void refresh();
+    const timer = setInterval(refresh, 30000);
+    return () => { active = false; clearInterval(timer); };
+  }, [serverId, isServerRunning, rconPort, rconPassword, activeSection]);
 
   // Switching servers reuses this component, so the coordinate inputs have to be re-seeded
   // from the default spawn point that belongs to the server now on screen.
@@ -188,6 +208,9 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
         </div>
 
         <div hidden={activeSection !== "commands"}>
+          <div className="mb-4 flex justify-end">
+            <ItemCreator key={serverId} serverId={serverId} rconPort={rconPort} rconPassword={rconPassword} players={onlineNames} version={config.minecraftVersion} disabled={!isServerRunning || !rconPort} />
+          </div>
           <CommandWorkbench key={serverId} serverId={serverId} rconPort={rconPort} rconPassword={rconPassword} isServerRunning={isServerRunning} commands={allCommands} />
         </div>
 

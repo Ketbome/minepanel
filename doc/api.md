@@ -823,3 +823,7 @@ not a known logout time. Unknown presence and unavailable statistics are null.
 
 Collection runs every 30 seconds from Docker logs; opening these endpoints does not run
 Docker commands. See [player activity limitations](/features#player-profiles-and-session-history).
+
+### Queued Java items
+
+`POST /servers/:serverId/item-deliveries` accepts a Java item creator `give` command for one named player and a client-generated `requestId` (32 lowercase hexadecimal digits). Repeat the same request ID and payload to retrieve the original delivery. Both this route and `GET /servers/:serverId/item-deliveries?player=Steve` require console access to that server. The response includes the player, item ID, quantity, creation time and status. History returns the newest 30 entries for that player. Status is `pending`, `delivered`, `unconfirmed` or `blocked` (sender lost permission).

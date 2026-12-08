@@ -1,5 +1,6 @@
 import { withFileMutation } from 'src/common/fs/server-file-operations';
 import { ResticBackup, recoverPendingRestore } from './restic-restore';
+import { ItemDelivery } from 'src/item-deliveries/item-delivery.entity';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { exec, spawn } from 'node:child_process';
@@ -1308,6 +1309,7 @@ export class ServerManagementService {
       await this.settingsRepo.manager.transaction(async (manager) => {
         await manager.delete(PlayerSession, { serverId });
         await manager.delete(PlayerTracking, { serverId });
+        await manager.delete(ItemDelivery, { serverId });
         await manager.delete(ScheduledTask, { serverId });
         await manager.delete(MetricSample, { serverId });
         await manager.delete(UptimeInterval, { serverId });
@@ -2043,6 +2045,10 @@ export class ServerManagementService {
   // without a container recreate. The command is either fixed or an admin-chosen tick command
   // (see updateTickCommand); it is passed as one argv entry, never through a shell.
   async readTickCommand(serverId: string, command: string, rconPort: string, rconPassword?: string): Promise<CommandExecutionResponse> {
+    return this.runJavaCommandOnce(serverId, command, rconPort, rconPassword);
+  }
+
+  async runJavaCommandOnce(serverId: string, command: string, rconPort: string, rconPassword?: string): Promise<CommandExecutionResponse> {
     if (!this.validateServerId(serverId)) return { success: false, output: '' };
     try {
       if (!(await this.serverExists(serverId))) return { success: false, output: '' };

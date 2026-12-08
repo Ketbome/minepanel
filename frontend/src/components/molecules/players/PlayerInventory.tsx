@@ -25,6 +25,8 @@ const ITEM_ICONS: Record<string, string> = {
   daylight_detector: "daylight-detector.webp",
   diamond: "diamond.webp",
   diamond_pickaxe: "diamond-pickaxe.webp",
+  diamond_axe: "diamond_axe.webp",
+  diamond_chestplate: "diamond_chestplate.webp",
   diamond_sword: "diamond-sword.webp",
   elytra: "elytra.webp",
   emerald: "emerald.webp",
@@ -98,7 +100,7 @@ const ItemTooltip: FC<{ item: PlayerItem }> = ({ item }) => {
   );
 };
 
-const Slot: FC<{ item?: PlayerItem | null; version?: string | null; emptySlot?: number }> = ({ item, version, emptySlot }) => {
+export const Slot: FC<{ item?: PlayerItem | null; version?: string | null; emptySlot?: number }> = ({ item, version, emptySlot }) => {
   const [textureFailed, setTextureFailed] = useState(false);
   if (!item) {
     const sprite = emptySlot === undefined ? undefined : EMPTY_SPRITES[emptySlot];

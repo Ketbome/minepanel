@@ -1,3 +1,4 @@
+import { ItemDelivery } from 'src/item-deliveries/item-delivery.entity';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -488,7 +489,7 @@ describe('ServerManagementService', () => {
       mockExec.mockResolvedValue({ stdout: '' });
 
       expect(await service.deleteServer('survival')).toBe(true);
-      expect(deleted).toEqual([[PlayerSession, { serverId: 'survival' }], [PlayerTracking, { serverId: 'survival' }], [ScheduledTask, { serverId: 'survival' }], [MetricSample, { serverId: 'survival' }], [UptimeInterval, { serverId: 'survival' }], [LogPreset, { serverId: 'survival' }]]);
+      expect(deleted).toEqual([[PlayerSession, { serverId: 'survival' }], [PlayerTracking, { serverId: 'survival' }], [ItemDelivery, { serverId: 'survival' }], [ScheduledTask, { serverId: 'survival' }], [MetricSample, { serverId: 'survival' }], [UptimeInterval, { serverId: 'survival' }], [LogPreset, { serverId: 'survival' }]]);
       expect(saved).toEqual([{ id: 1, serverAccess: ['other'] }, { id: 3, serverAccess: [] }]);
       expect(mockExec).toHaveBeenCalledWith(expect.stringContaining('label=com.docker.compose.project=survival'));
     });

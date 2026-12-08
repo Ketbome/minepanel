@@ -39,15 +39,26 @@ export class DatabasePersistenceService implements OnApplicationBootstrap, Befor
 
   flush(): Promise<void> {
     this.saving ??= this.save().finally(() => (this.saving = undefined));
-    return this.saving;
+    return this.saving.catch(() => undefined);
   }
 
-  private async save() {
+  // A required flush must include this caller's writes, even when another save is in flight.
+  async flushRequired(): Promise<void> {
+    while (this.saving) await this.saving.catch(() => undefined);
+    this.saving = this.save(true).finally(() => (this.saving = undefined));
+    await this.saving;
+  }
+
+  private async save(required = false) {
     const driver = this.dataSource.driver as unknown as SqljsDriver;
     try {
       const [{ changes }] = await this.dataSource.query('SELECT total_changes() AS changes');
       // export() ends an open transaction, so never save in the middle of one.
-      if (changes === this.savedChanges || driver.queryRunner?.isTransactionActive) return;
+      if (driver.queryRunner?.isTransactionActive) {
+        if (required) throw new Error('Database transaction still active');
+        return;
+      }
+      if (changes === this.savedChanges) return;
       // export() reopens the database, which resets total_changes() to 0 and turns foreign
       // keys off; restore them before any query runs.
       const data = driver.databaseConnection.export();
@@ -57,6 +68,7 @@ export class DatabasePersistenceService implements OnApplicationBootstrap, Befor
     } catch (error) {
       this.savedChanges = null;
       this.logger.error('Could not save the database', error);
+      if (required) throw error;
     }
   }
 }
