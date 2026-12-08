@@ -6,7 +6,7 @@ const PROPERTY_LINE = /^([A-Za-z][A-Za-z0-9_.-]*)\s*([=:])\s*(.*)$/;
 const SECRET_KEY = /(?:password|secret|token|api-key)/i;
 
 export const PANEL_KEYS = new Set([
-  "motd", "server-name", "max-players", "difficulty", "gamemode", "pvp", "online-mode", "white-list",
+  "motd", "server-name", "max-players", "difficulty", "gamemode", "pvp", "online-mode", "white-list", "allow-list",
   "enforce-whitelist", "enable-command-block", "allow-flight", "view-distance", "simulation-distance",
   "player-idle-timeout", "spawn-protection", "op-permission-level", "level-name", "level-seed",
   "spawn-animals", "spawn-monsters", "spawn-npcs", "generate-structures", "allow-nether",
@@ -47,7 +47,7 @@ export function propertyCategory(key: string): PropertyCategory {
 
 export function managedTab(key: string): "game" | "access" | "network" {
   if (/port|proxy/.test(key)) return "network";
-  if (/rcon|whitelist|white-list|online-mode|op-permission|allow-flight|command-block/.test(key)) return "access";
+  if (/rcon|whitelist|white-list|allow-list|online-mode|op-permission|allow-flight|command-block/.test(key)) return "access";
   return "game";
 }
 

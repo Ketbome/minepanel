@@ -62,6 +62,7 @@ export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig }) => {
               </Label>
               <Switch
                 id="onlineMode"
+                disabled={isBedrock && !!config.whiteList && config.onlineMode !== false}
                 checked={config.onlineMode !== false}
                 onCheckedChange={(checked) => updateConfig('onlineMode', checked)}
               />
@@ -76,14 +77,15 @@ export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig }) => {
               </Label>
               <Switch
                 id="whiteList"
+                disabled={isBedrock && config.onlineMode === false && !config.whiteList}
                 checked={config.whiteList ?? false}
                 onCheckedChange={(checked) => updateConfig('whiteList', checked)}
               />
             </div>
-            <p className="text-xs text-gray-400">{t('whiteListDesc')}</p>
+            <p className="text-xs text-gray-400">{t('whiteListDesc')} {isBedrock && t('bedrockAllowlistOnline')}</p>
           </div>
 
-          {isJava && (
+          {(isJava || config.whiteList) && (
             <div className="space-y-2">
               <Label htmlFor="whitelistPlayers" className="text-gray-200 font-minecraft text-sm">
                 {t('whitelistPlayers')}
@@ -95,7 +97,7 @@ export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig }) => {
                 placeholder="player1,player2"
                 className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
               />
-              <p className="text-xs text-gray-400">{t('whitelistPlayersDesc')}</p>
+              <p className="text-xs text-gray-400">{t(isBedrock ? 'bedrockAllowlistHint' : 'whitelistPlayersDesc')}</p>
             </div>
           )}
 
@@ -111,10 +113,10 @@ export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig }) => {
               id="ops"
               value={config.ops || ''}
               onChange={(e) => updateConfig('ops', e.target.value)}
-              placeholder="admin1,admin2"
+              placeholder={isBedrock ? "25300000000000001,25300000000000002" : "admin1,admin2"}
               className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
             />
-            <p className="text-xs text-gray-400">{t('serverOperatorsDesc')}</p>
+            <p className="text-xs text-gray-400">{t(isBedrock ? 'bedrockOperatorsHint' : 'serverOperatorsDesc')}</p>
           </div>
 
           {isJava && (

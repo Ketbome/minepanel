@@ -61,3 +61,17 @@ export async function getPlayerActivity(serverId: string, page: number, signal: 
 export async function getPlayerDetail(serverId: string, key: string, page: number, signal: AbortSignal): Promise<PlayerDetail> {
   return (await api.get(`/servers/${encodeURIComponent(serverId)}/player-activity/${encodeURIComponent(key)}`, { params: { page }, signal })).data;
 }
+
+export interface BedrockAccessLists {
+  allowlist: { name: string; xuid?: string }[];
+  operators: { xuid: string; permission: 'operator' }[];
+}
+
+export async function getBedrockAccessLists(serverId: string, signal: AbortSignal): Promise<BedrockAccessLists> {
+  const base = `/servers/${encodeURIComponent(serverId)}/players`;
+  const [allowlist, operators] = await Promise.all([
+    api.get<BedrockAccessLists["allowlist"]>(`${base}/whitelist`, { signal }),
+    api.get<BedrockAccessLists["operators"]>(`${base}/ops`, { signal }),
+  ]);
+  return { allowlist: allowlist.data, operators: operators.data };
+}

@@ -67,6 +67,8 @@ servers remain eligible for sampling; preset writes for the target resume afterw
 If cleanup fails, the server files and ID remain
 in place for a retry; preset writes to missing servers are rejected.
 
+`POST /servers/:id/command` uses Java RCON or the Bedrock image’s `send-command` helper. Successful Bedrock dispatch returns `delivery: "sent"`. Read the shared server log with log permission for game output.
+
 Opt-in disk and backup probes run independently every minute, with bounded Docker commands and no raw log forwarding. Recovery notifications require an observed incident followed by valid healthy state. Disk/backup repeats are configurable independently of per-server CPU/RAM rules.
 
 `SettingsModule` exports the single shared `AuthMailService` transporter used by account emails and notification delivery. Telegram decryption failures are isolated from other channels. Backup probes use Compose service IDs; empty samples preserve active alert state. Crash log tails are included only in Discord embeds.

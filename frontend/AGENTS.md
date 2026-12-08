@@ -478,6 +478,8 @@ are unsaved. API calls live in `src/services/settings/settings.service.ts`.
 The notification form separates channels and alert rules, keeps test feedback beside the channel, exposes disk threshold/repeat policy and supports discarding unsaved changes. Clearing the saved Telegram token disables that channel in the draft. Keep 320px reflow and native input validation.
 
 Notification delivery outcomes are transient provider results, not inbox/read receipts. Keep unknown outcomes distinct, show source/time and only sanitized reasons. Task/game/freshness rules and thresholds are opt-in global settings.
+Bedrock command history shows delivery status. Display shared server output only with log permission. Keep the World controls and gamerule palette entry Java-only.
+
 Commands: `src/components/molecules/commands/command-workbench.tsx` owns the command
 input, keyboard suggestions, searchable presets and response history presentation.
 `useServerCommands.tsx` bounds history to 50 in-memory entries and guards duplicate

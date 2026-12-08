@@ -72,6 +72,23 @@ describe('McpService', () => {
     expect(request).toHaveBeenCalledWith({ method: 'POST', path: '/servers/lobby/start' });
   });
 
+  it.each([['BEDROCK', 'bedrock'], ['JAVA', 'snapshots']])('lists the snapshot type supported by %s servers', async (edition, route) => {
+    request.mockResolvedValueOnce({ edition }).mockResolvedValueOnce([]);
+    const client = await connect(true);
+    await client.callTool({ name: 'list_backups', arguments: { serverId: 'world' } });
+    expect(request).toHaveBeenLastCalledWith({ method: 'GET', path: `/servers/world/backups/${route}`, query: undefined });
+  });
+
+  it('sends a Bedrock command without Java RCON credentials', async () => {
+    const client = await connect();
+    request.mockResolvedValueOnce({ edition: 'BEDROCK' }).mockResolvedValueOnce({ success: true, delivery: 'sent', output: 'Command sent' });
+
+    const result = await client.callTool({ name: 'send_command', arguments: { serverId: 'bedrock', command: 'list' } });
+
+    expect(request).toHaveBeenLastCalledWith({ method: 'POST', path: '/servers/bedrock/command', body: { command: 'list' } });
+    expect(JSON.parse(textOf(result))).toMatchObject({ success: true, delivery: 'sent' });
+  });
+
   it('reports API errors as tool errors', async () => {
     request.mockRejectedValue(new PanelApiError(403, '403: You do not have access to this server'));
     const result = await (await connect()).callTool({ name: 'get_server', arguments: { serverId: 'b' } });

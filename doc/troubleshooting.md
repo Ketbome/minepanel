@@ -767,7 +767,7 @@ This needs `itzg/minecraft-bedrock-server` 2026.11.1 or newer (the default `late
 
 **Solutions:**
 
-1. **Check server logs** - Bedrock command output goes to logs, not the console response:
+1. **Check delivery and output.** Open **Commands** on the running server and send `list`. A delivery acknowledgement means the helper sent the line. With **View logs**, read recent server output in the same tab. From the Docker host:
 
 ```bash
 docker logs <bedrock-server-name> --tail 50
@@ -777,7 +777,7 @@ docker logs <bedrock-server-name> --tail 50
 
 ```bash
 # Correct
-docker exec CONTAINER send-command say Hello
+docker exec CONTAINER entrypoint-demoter --match /data send-command "say Hello"
 
 # Not RCON - Bedrock doesn't support RCON
 ```

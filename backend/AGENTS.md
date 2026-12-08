@@ -385,7 +385,7 @@ Files module behavior:
 Data migration and compatibility:
 
 - Keep misplaced data migration logic (`server root -> mc-data`) intact when touching server creation.
-- Preserve Java/Bedrock compatibility in lifecycle and command execution paths.
+- Preserve Java/Bedrock compatibility in lifecycle and command execution paths. Bedrock sends a single console line via Docker argv and returns a delivery acknowledgement. Shared log output is available through the log-permission routes.
 
 Runtime stats (`/servers/:id/runtime-stats`, `/servers/all-runtime-stats`):
 

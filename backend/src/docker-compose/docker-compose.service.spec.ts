@@ -371,6 +371,32 @@ describe('DockerComposeService', () => {
       expect(bedrock?.whiteList).toBe(true);
     });
 
+    it('regenerates an older WHITE_LIST-only server without overwriting its native allowlist.json', async () => {
+      const config = await loadFromCompose('bedrock', {
+        services: { mc: { image: 'itzg/minecraft-bedrock-server:latest', volumes: ['./mc-data:/data'], environment: { WHITE_LIST: 'true' } } },
+      });
+      expect(config).toMatchObject({ whiteList: true, whitelistPlayers: '' });
+      await service.generateDockerComposeFile(config!, false);
+      const written = (fs.writeFile as unknown as jest.Mock).mock.calls;
+      const [, contents] = written.find(([file]) => file.endsWith('/docker-compose.yml'))!;
+      const environment = (yaml.load(contents) as any).services.mc.environment;
+      expect(environment.ALLOW_LIST).toBe('true');
+      for (const key of ['ALLOW_LIST_USERS', 'WHITE_LIST_USERS', 'WHITE_LIST']) {
+        expect(environment).not.toHaveProperty(key);
+      }
+      expect(written.some(([file]) => file.endsWith('/allowlist.json'))).toBe(false);
+    });
+
+    it('imports native Bedrock allowlist settings over legacy keys without leaving overrides', async () => {
+      const read = (environment: Record<string, string>) => loadFromCompose('bedrock', {
+        services: { mc: { image: 'itzg/minecraft-bedrock-server:latest', environment } },
+      });
+      const managed = await read({ ALLOW_LIST_USERS: 'Player One:25300000000000000', WHITE_LIST: 'true', FOO: 'keep' });
+      expect(managed).toMatchObject({ whiteList: true, whitelistPlayers: 'Player One:25300000000000000', envVars: 'FOO=keep' });
+      expect(await read({ WHITE_LIST: 'true', ALLOW_LIST: 'false' })).toMatchObject({ whiteList: false });
+      expect(await read({ WHITE_LIST_USERS: 'Legacy Player' })).toMatchObject({ whiteList: true, whitelistPlayers: 'Legacy Player' });
+    });
+
     it('should read the auto-scale opt-out label', async () => {
       const compose = {
         services: {
