@@ -1306,6 +1306,19 @@ describe('ServerManagementController', () => {
       }));
     });
 
+    it('checks server access and audits completed and failed on-demand backups', async () => {
+      mgmt.runBackup = jest.fn().mockResolvedValue(undefined);
+      accessControlService.assertServerAccess.mockImplementationOnce(() => { throw new ForbiddenException(); });
+      await expect(controller.runBackup(req, 'a')).rejects.toThrow(ForbiddenException);
+      expect(mgmt.runBackup).not.toHaveBeenCalled();
+      expect(await controller.runBackup(req, 'a')).toEqual({ success: true });
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'create_backup', serverId: 'a', outcome: 'success' }));
+      const failure = new Error('Sidecar unavailable');
+      mgmt.runBackup.mockRejectedValueOnce(failure);
+      await expect(controller.runBackup(req, 'a')).rejects.toBe(failure);
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'create_backup', serverId: 'a', outcome: 'error' }));
+    });
+
     it('serves info, snapshots, status and player lists', async () => {
       serverService.getServerInfo.mockResolvedValueOnce({ exists: false, status: 'not_found' });
       await expect(controller.getServerInfo(req, 'a')).rejects.toThrow(NotFoundException);

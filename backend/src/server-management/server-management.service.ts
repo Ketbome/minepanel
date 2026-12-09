@@ -1,8 +1,8 @@
 import { withFileMutation } from 'src/common/fs/server-file-operations';
 import { ResticBackup, recoverPendingRestore } from './restic-restore';
 import { NotificationsService } from 'src/notifications/notifications.service';
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { exec, spawn } from 'node:child_process';
+import { BadRequestException, ConflictException, ServiceUnavailableException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { exec, execFile, spawn } from 'node:child_process';
 import type { ExecOptions, SpawnOptionsWithoutStdio } from 'node:child_process';
 import { promisify } from 'node:util';
 import * as path from 'node:path';
@@ -33,6 +33,8 @@ import { isVelocityBackend } from 'src/proxy/velocity-backend';
 import { containerMemoryLimit } from 'src/common/compose/container-memory';
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
+const BACKUP_TIMEOUT_SECONDS = 6 * 60 * 60;
 
 // Read-only docker calls behind the polls get a deadline, so a hung daemon cannot pile up
 // one stuck process per poll. Commands that change state (compose up/down) have none:
@@ -160,6 +162,7 @@ const REGISTRY_GAMERULES = [
 @Injectable()
 export class ServerManagementService {
   private readonly deletionGuards = new Set<ServerDeletionGuard>();
+  private readonly activeBackups = new Set<string>();
   private readonly deletingServers = new Set<string>();
 
   private readonly restoring = new Set<string>();
@@ -1989,6 +1992,31 @@ export class ServerManagementService {
         status: 'not_found',
         hasNewContent: false,
       };
+    }
+  }
+
+  async runBackup(serverId: string): Promise<void> {
+    if (!this.validateServerId(serverId)) throw new BadRequestException('Invalid server ID');
+    if (this.activeBackups.has(serverId)) throw new ConflictException('Backup already in progress');
+    this.activeBackups.add(serverId);
+    try {
+      const config = await this.store.readConfig(serverId);
+      if (!config?.enableBackup || config.edition === 'BEDROCK') throw new BadRequestException('Enable Java backups first');
+      let output: string;
+      try {
+        // Stop the command inside the sidecar too: killing the Docker client alone leaves its process running.
+        const { stdout, stderr } = await execFileAsync('docker', [
+          'compose', 'exec', '-T', 'backup', 'timeout', '-k', '30', String(BACKUP_TIMEOUT_SECONDS), 'backup', 'now',
+        ], { ...this.getComposeExecOptions(serverId), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: (BACKUP_TIMEOUT_SECONDS + 60) * 1000, killSignal: 'SIGKILL' });
+        output = stdout + '\n' + stderr;
+      } catch {
+        throw new ServiceUnavailableException('Could not complete the backup. Check the backup sidecar and its logs.');
+      }
+      if (/^\S+\s+(?:ERROR|WARN)\s+Backup failed with exit code [1-9]\d*\s*$/m.test(output)) {
+        throw new ServiceUnavailableException('Backup failed. Check the backup sidecar logs.');
+      }
+    } finally {
+      this.activeBackups.delete(serverId);
     }
   }
 

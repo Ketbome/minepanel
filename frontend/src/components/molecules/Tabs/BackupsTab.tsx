@@ -21,15 +21,21 @@ import Image from 'next/image';
 import { Switch } from '@/components/ui/switch';
 import { LINK_BACKUPS_SETTINGS } from '@/lib/providers/constants';
 
+import { BackupActions } from './backup-actions';
+import { BackupSchedule } from './backup-schedule';
+
 interface BackupsTabProps {
   backupRestore: ReturnType<typeof useBackupRestore>;
+  running: boolean;
+  draft: string | null;
+  setDraft: (value: string | null) => void;
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
 }
 
 // Java only: mc-backup drives the world save over RCON, which Bedrock has no
 // equivalent for, so the tab is hidden rather than shown empty.
-export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRestore }) => {
+export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRestore, running, draft, setDraft }) => {
   const { t } = useLanguage();
   const [snapshots, setSnapshots] = useState<ResticSnapshot[]>([]);
   const [snapshotsError, setSnapshotsError] = useState('');
@@ -92,6 +98,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
       </CardHeader>
 
       <CardContent className="space-y-6">
+        <BackupActions serverId={config.id} running={running} enabled={Boolean(config.enableBackup)} />
         <div className="space-y-4 p-5 rounded-md bg-gray-800/70 border border-gray-700/50">
           <div className="flex items-center justify-between">
             <Label htmlFor="enableBackup" className="text-emerald-400 font-minecraft text-md">
@@ -99,6 +106,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
             </Label>
             <Switch
               id="enableBackup"
+              disabled={running}
               checked={config.enableBackup || false}
               onCheckedChange={(checked: boolean) => updateConfig('enableBackup', checked)}
               className="data-[state=checked]:bg-emerald-500"
@@ -107,7 +115,8 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
 
           {config.enableBackup && (
             <div className="space-y-5 pt-2">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <BackupSchedule draft={draft} setDraft={setDraft} config={config} running={running} updateConfig={updateConfig} />
+              <fieldset disabled={running} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label
@@ -191,7 +200,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                     className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
                   />
                 </div>
-              </div>
+              </fieldset>
 
               {config.backupMethod === 'restic' && (
                 <div className="space-y-4 p-4 rounded-md bg-gray-900/50 border border-gray-600/50">
@@ -200,6 +209,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                     <h4 className="text-emerald-400 font-minecraft text-sm">{t('resticConfig')}</h4>
                   </div>
 
+                  <fieldset disabled={running} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="resticRepository" className="text-gray-200 font-minecraft text-sm">
@@ -276,6 +286,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                   <div className="p-3 rounded bg-amber-900/30 border border-amber-700/50">
                     <p className="text-amber-300 text-xs">{t('resticCredentialsHint')}</p>
                   </div>
+                  </fieldset>
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
@@ -320,80 +331,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor="backupInterval"
-                      className="text-gray-200 font-minecraft text-sm flex items-center gap-2"
-                    >
-                      <Image src="/images/clock.webp" alt="Intervalo" width={16} height={16} />
-                      {t('backupInterval')}
-                    </Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
-                          >
-                            <HelpCircle className="h-4 w-4 text-gray-400" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                          <p>{t('backupIntervalDesc')}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <Input
-                    id="backupInterval"
-                    value={config.backupInterval || '24h'}
-                    onChange={(e) => updateConfig('backupInterval', e.target.value)}
-                    placeholder="24h"
-                    className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor="backupInitialDelay"
-                      className="text-gray-200 font-minecraft text-sm flex items-center gap-2"
-                    >
-                      <Image src="/images/compass.webp" alt="Retardo" width={16} height={16} />
-                      {t('backupInitialDelay')}
-                    </Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
-                          >
-                            <HelpCircle className="h-4 w-4 text-gray-400" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                          <p>{t('backupInitialDelayDesc')}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <Input
-                    id="backupInitialDelay"
-                    value={config.backupInitialDelay || '2m'}
-                    onChange={(e) => updateConfig('backupInitialDelay', e.target.value)}
-                    placeholder="2m"
-                    className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
-                  />
-                </div>
-              </div>
-
+              <fieldset disabled={running} className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -545,6 +483,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
               </div>
 
               <div className="flex flex-col space-y-4">
+                {!config.backupCron && <>
                 <div className="flex items-center gap-3">
                   <Switch
                     id="backupOnStartup"
@@ -643,6 +582,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                   </div>
                 )}
 
+                </>}
                 <div className="flex items-center gap-3">
                   <Switch
                     id="enableSaveAll"
@@ -756,6 +696,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                   </Select>
                 </div>
               )}
+              </fieldset>
             </div>
           )}
         </div>

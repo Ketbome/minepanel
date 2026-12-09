@@ -990,6 +990,19 @@ export class ServerManagementController {
     return { ...serverInfo, config: withoutSecrets(config) || undefined };
   }
 
+  @Post(':id/backups/run')
+  async runBackup(@Request() req, @Param('id') id: string) {
+    const user = await this.requireServerAccess(req, id);
+    try {
+      await this.managementService.runBackup(id);
+    } catch (error) {
+      await this.recordServerAudit(user, 'create_backup', id, 'Failed to create backup', 'error');
+      throw error;
+    }
+    await this.recordServerAudit(user, 'create_backup', id, `Created backup for ${id}`);
+    return { success: true };
+  }
+
   @Get(':id/backups/snapshots')
   async getBackupSnapshots(@Request() req, @Param('id') id: string) {
     await this.requireServerAccess(req, id);

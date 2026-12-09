@@ -565,15 +565,7 @@ When the server runs behind the proxy, Minepanel sets `RCON_HOST` to the server 
 
 ### Manual Backup
 
-There is no "back up now" button: the sidecar runs on **Backup Interval** (and at start with
-**Backup on Startup**). Archives land in `servers/<id>/backups` (or the **Host Backup
-Directory**), which the global **Files** page can browse and download. For a one-off copy:
-
-```bash
-# Backup a specific server
-cd servers/my-server
-tar -czf ../my-server-backup-$(date +%Y%m%d).tar.gz mc-data/
-```
+Open **Backups** on a running Java server and select **Back up now**. The sidecar uses the configured method and retention policy. While stopped, choose a fixed interval, daily time, selected weekdays or custom five-field cron schedule. Calendar schedules use UTC. The preview shows the next run in your local timezone.
 
 ### Restore from Backup
 

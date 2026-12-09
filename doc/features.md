@@ -461,7 +461,7 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Backups run on the configured interval. Archives land
+Choose **Back up now** on a running Java server. While stopped, choose a fixed interval, daily UTC time, selected weekdays or a five-field UTC cron expression. The preview shows the next calendar time in your timezone. Calendar schedules run while the server is up and take precedence over the interval, initial delay, startup backup and no-player pause. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
 it is the default `servers/<id>/backups`.
 
@@ -641,7 +641,7 @@ Three additional rules are available, disabled by default:
   the container-local game endpoint, not external port/DNS reachability.
 - **Overdue backups:** Java/restic only, checked at most every five minutes. Snapshot queries
   are filtered by server hostname and `/data`; grace follows `backupInitialDelay`,
-  `backupOnStartup`, `backupInterval` and a configurable tolerance (default 60 minutes).
+  `backupOnStartup`, `backupInterval` and a configurable tolerance (default 60 minutes). A calendar schedule uses its next UTC occurrence to determine when a backup is due.
   Stopped servers, servers configured for no-player pauses, unknown durations and custom compose snippets
   are excluded. Unknown repository reads never mean a missing backup or recovery. A valid
   fresh snapshot can close an existing incident; this does not verify its file contents.

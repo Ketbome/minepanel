@@ -218,6 +218,7 @@ timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything el
   RCON; needs the **console** permission. Bedrock answers `supported: false`. `complete: false`
   means the list is the vanilla one and modded rules may be missing (1.21.11+ no longer lists
   rules in `help gamerule`)
+- `POST /servers/:id/backups/run` runs the configured Java backup. Requires server access and a running backup sidecar. Returns `{ success: true }` on completion, or `409` if another on-demand backup is in progress.
 - `GET /servers/:id/backups/snapshots` — restic snapshots of the server's backups; `400` unless
   the backup method is `restic`. Returns snapshots for the server hostname. Failures come back as `{ success: false, error }`
 - `POST /servers/:id/backups/snapshots/:snapshotId/restore` — admin only, Java with restic enabled. Stop the server from the panel first. Pass the full snapshot ID. Returns `{ previousData }` naming the retained directory alongside `mc-data`, or `null` if there was no previous data directory. A conflicting lifecycle operation or an existing game container returns `409`. A successful restore replaces the previous rollback copy. The game must use the server’s `mc-data` mount as its data directory. Additional mounts under `/data` are supported only for the panel-managed read-only world libraries.

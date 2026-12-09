@@ -73,3 +73,5 @@ Opt-in disk and backup probes run independently every minute, with bounded Docke
 
 Lifecycle controls return after the server operation completes; notification delivery continues
 in the background. Backup freshness follows the backup sidecar startup time.
+
+`POST /servers/:id/backups/run` runs the configured Java backup on its running Compose sidecar. The endpoint requires server access and returns after the command completes. Set `backupCron` to a five-field UTC expression for calendar scheduling.

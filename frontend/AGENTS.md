@@ -484,3 +484,5 @@ input, keyboard suggestions, searchable presets and response history presentatio
 submissions and stale responses. Preset/history selection only fills the input; it must
 never execute a command. Keep the workbench mounted when switching Commands/World,
 and keyed by server ID so drafts and history cannot cross servers.
+
+Java backup actions are available while running. Edit interval and UTC calendar schedules while stopped. Keep custom cron expressions intact on load and show the next occurrence in the browser timezone.

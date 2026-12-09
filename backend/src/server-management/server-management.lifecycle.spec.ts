@@ -768,6 +768,29 @@ describe('ServerManagementService lifecycle', () => {
   });
 
   describe('backups and players', () => {
+    it('runs backup now for a Java server once, and allows retry after failure', async () => {
+      store.readConfig.mockResolvedValue({ enableBackup: true, edition: 'JAVA' });
+      let finish!: (result: ExecResult) => void;
+      mockExec.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+      const backup = service.runBackup('srv');
+      await expect(service.runBackup('srv')).rejects.toThrow('already in progress');
+      expect(mockExec).toHaveBeenCalledWith('docker', expect.arrayContaining(['compose', 'exec', '-T', 'backup', 'now']), expect.objectContaining({ cwd: '/app/servers/srv' }));
+      finish({ stdout: '2026-12-01T12:00:00Z ERROR Backup failed with exit code 3' });
+      await expect(backup).rejects.toThrow('Backup failed');
+      mockExec.mockRejectedValueOnce(new Error('sidecar stopped'));
+      await expect(service.runBackup('srv')).rejects.toThrow('Could not complete');
+      await expect(service.runBackup('srv')).resolves.toBeUndefined();
+    });
+
+    it('requires a valid Java server with backups enabled', async () => {
+      await expect(service.runBackup('bad id')).rejects.toThrow('Invalid server');
+      store.readConfig.mockResolvedValueOnce({ enableBackup: false });
+      await expect(service.runBackup('srv')).rejects.toThrow('Enable Java backups');
+      store.readConfig.mockResolvedValueOnce({ enableBackup: true, edition: 'BEDROCK' });
+      await expect(service.runBackup('srv')).rejects.toThrow('Enable Java backups');
+      expect(mockExec).not.toHaveBeenCalled();
+    });
+
     it('lists only restic snapshots for this server and hides repository errors', async () => {
       const id = 'a'.repeat(64);
       const snapshot = { id, time: 't', paths: ['/data'], hostname: 'srv' };
