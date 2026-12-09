@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import type { ServerConfig } from 'src/server-management/dto/server-config.model';
 import { ConfigService } from '@nestjs/config';
 import { DockerComposeService } from './docker-compose.service';
 import { ServerStoreService } from './server-store.service';
@@ -109,6 +110,37 @@ describe('DockerComposeService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it.each([
+    ['./mc-data:/data', true], ['/app/servers/srv/mc-data:/data:rw', true],
+    ['/old/servers/srv/mc-data:/data', true], ['/srv/custom-world:/data', false],
+    ['./mc-data:/data\n/srv/world:/data/world', false],
+    ['./mc-data:/data\n/world-cache:/data/other/../world/region:ro', false],
+    ['./mc-data:/data\n/data/plugins', false],
+    ['./mc-data:/data\n./worlds:/data/.world-library/local:ro', true],
+    ['./mc-data:/data\n/srv/other:/data/.world-library/local:ro', false],
+    ['./mc-data:/data\n/srv/tools:/database:ro', true],
+    ['mc-data:/data', false], ['/data', false], ['./mc-data:/other', false],
+  ])('checks the generated data mount for restore: %s', (dockerVolumes, expected) => {
+    expect(service.hasRestorableDataMount({ id: 'srv', dockerVolumes } as ServerConfig)).toBe(expected);
+  });
+
+  it.each([
+    ['volumes: [{type: bind, source: /elsewhere, target: /data}]', false],
+    ['volumes: [{type: bind, source: /elsewhere, target: /data/world, read_only: true}]', false],
+    ['volumes: [{type: bind, source: ./worlds, target: /data/.world-library/local, read_only: false}]', false],
+    ['volumes: [{type: bind, source: ./worlds, target: /data/.world-library/local, read_only: true}]', true],
+    ['volumes: [{type: bind, source: /elsewhere, target: /data/.world-library/global, read_only: true}]', false],
+    ['tmpfs: ["/data/world:rw"]', false],
+    ['configs: [{source: motd, target: /data/server.properties}]', false],
+    ['secrets: [{source: db, target: /data/db}]', false],
+    ['configs: [motd]\nsecrets: [db]\ntmpfs: [/tmp]', true],
+    ['volumes_from: [external]', false],
+  ])('checks Compose snippet mounts for restore: %s', (snippet, expected) => {
+    expect(service.hasRestorableDataMount({
+      id: 'srv', dockerVolumes: './mc-data:/data', composeSnippets: [{ target: 'mc', yaml: snippet }],
+    } as ServerConfig)).toBe(expected);
   });
 
   describe('getAllServerIds', () => {

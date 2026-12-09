@@ -461,7 +461,7 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Backups run on the interval; there is no one-click backup or restore button yet. Archives land
+Backups run on the configured interval. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
 it is the default `servers/<id>/backups`.
 
@@ -486,7 +486,7 @@ remote destination. Any S3-compatible provider works:
 | **Repository password** | Encrypts the repository. Store it somewhere safe — without it snapshots cannot be restored |
 | **Retention policy** | `restic forget` flags applied after each backup (default `--keep-within 7d`, e.g. `--keep-daily 7 --keep-weekly 4`) |
 
-The panel lists existing **snapshots** in the same section (the backup sidecar must be running).
+The same section lists restic snapshots associated with this server ID. Snapshots of the full `/data` source have a restore action. It uses a temporary backup container, so the server can stay stopped.
 
 ::: warning Credentials on disk
 Restic credentials are written to the server's generated `docker-compose.yml` under
@@ -494,27 +494,20 @@ Restic credentials are written to the server's generated `docker-compose.yml` un
 access keys scoped to it.
 :::
 
-Manual restore (until one-click restore ships):
+#### Restore a snapshot
 
-```bash
-# 1. List snapshots
-docker exec <serverId>-backup restic snapshots
+Panel restore requires the game container to mount the server’s `mc-data` directory at `/data`. Custom mounts beneath `/data`, such as a separate `/data/world`, can hide restored files. Use the manual procedure for these layouts. The panel’s read-only world-library mounts are supported.
 
-# 2. Stop the server from the panel, then restore into the data volume
-docker exec <serverId>-backup restic restore latest --target /data
-```
+1. Stop the Java server from Minepanel. Open **Backups** and choose **Refresh snapshots**.
+2. As an administrator, choose **Restore** next to the snapshot you want. Confirm the snapshot ID. The restore uses the saved repository settings.
+3. Wait for verification to finish. The panel replaces `mc-data` with the files included in the snapshot and shows the directory holding the previous data (`mc-data.before-restore` inside the server directory). Files excluded from the backup are available in that previous directory. A subsequent successful restore replaces that rollback copy. Allow space for the current data, the rollback copy and the incoming snapshot during verification.
+4. Start the server when ready and check the world. Keep the previous data until you have verified the restored server.
 
-`/data` inside the backup container is the server's `mc-data` directory. Note the default
-`/data` mount is read-only (`:ro`); for a restore, run a one-off container with the same
-repository env vars and a writable mount instead:
+![Restic snapshots with IDs, dates and Restore buttons in the Backups tab](/img/restic-snapshot-restore.webp)
 
-```bash
-docker run --rm \
-  -e RESTIC_REPOSITORY=... -e RESTIC_PASSWORD=... \
-  -e AWS_ACCESS_KEY_ID=... -e AWS_SECRET_ACCESS_KEY=... \
-  -v ${BASE_DIR}/servers/<serverId>/mc-data:/data \
-  restic/restic restore latest --target /
-```
+If recovery finds files created during an interrupted swap, it keeps them in a sibling `mc-data.unpublished-<id>` directory for inspection and puts the original game data back. An older interrupted restore can leave both `mc-data` and `mc-data.restore-pending` without a publication journal. In that case the panel stops recovery so an administrator can inspect both directories before starting the server.
+
+The server remains stopped throughout the restore. A download or verification failure leaves the current data in place. Snapshots from older installations with a different restic hostname, or snapshots of selected subdirectories, can be recovered with a one-off `backup` container while the game is stopped. Select the full snapshot ID and restore into a persistent host directory as described in the [manual restic recovery procedure](/guides/minecraft-server-backup-docker#manual-restic-restore-to-a-host-directory).
 
 ## Configuration
 
@@ -738,7 +731,7 @@ The Files tab opens `server.properties` as searchable settings grouped by catego
 
 - API tokens and an MCP server for automations and AI agents (in development)
 - Bedrock console commands in the Commands tab
-- One-click backup and restore from a backup snapshot
+- Trigger a new backup from the panel
 - More flexible backup scheduling (beyond the current interval)
 
 **→ Full roadmap:** [Roadmap](/roadmap)

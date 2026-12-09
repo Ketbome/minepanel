@@ -1,3 +1,5 @@
+import { withRestoreExclusion } from 'src/common/fs/server-file-operations';
+import { ResticBackup } from './restic-restore';
 import { EventEmitter } from 'node:events';
 import { SHUTDOWN_BUFFER_SECONDS } from './dto/server-config.model';
 
@@ -166,6 +168,13 @@ describe('ServerManagementService lifecycle', () => {
   describe('worlds', () => {
     it('returns nothing for an invalid id', async () => {
       expect(await service.listAvailableWorlds('bad id')).toEqual([]);
+    });
+
+    it('keeps the legacy world migration out of restore publication', async () => {
+      await withRestoreExclusion('/app/servers/srv', async () => {
+        await expect(service.listAvailableWorlds('srv')).rejects.toThrow('busy with restore');
+        expect(fs.move).not.toHaveBeenCalled();
+      });
     });
 
     it('skips a legacy worlds folder or entry that is a link', async () => {
@@ -759,20 +768,45 @@ describe('ServerManagementService lifecycle', () => {
   });
 
   describe('backups and players', () => {
-    it('getBackupSnapshots parses restic output and maps errors', async () => {
-      route(/restic snapshots/, { stdout: JSON.stringify([{ id: 'abcdef1234567890', time: 't', paths: ['/data'], tags: ['x'], hostname: 'h' }, { short_id: 's', paths: 'nope' }]) });
-      const result = await service.getBackupSnapshots('srv');
-      expect(result.success).toBe(true);
-      expect(result.snapshots).toEqual([
-        { id: 'abcdef1234567890', shortId: 'abcdef12', time: 't', paths: ['/data'], tags: ['x'], hostname: 'h' },
-        { id: '', shortId: 's', time: '', paths: [], tags: [], hostname: '' },
-      ]);
-
-      route(/restic snapshots/, () => Promise.reject(new Error('Error: No such container: srv-backup')));
-      expect((await service.getBackupSnapshots('srv')).error).toBe('Backup container is not running');
-      route(/restic snapshots/, () => Promise.reject(new Error('repo locked')));
+    it('lists only restic snapshots for this server and hides repository errors', async () => {
+      const id = 'a'.repeat(64);
+      const snapshot = { id, time: 't', paths: ['/data'], hostname: 'srv' };
+      mockExec.mockResolvedValueOnce({ stdout: JSON.stringify([snapshot, { ...snapshot, hostname: 'other' }, { ...snapshot, id: 'short' }]) });
+      expect(await service.getBackupSnapshots('srv')).toEqual({ success: true, snapshots: [{ ...snapshot, shortId: id.slice(0, 8), tags: [] }] });
+      expect(mockExec).toHaveBeenCalledWith('docker', expect.arrayContaining(['snapshots', '--host', 'srv']), expect.anything());
+      mockExec.mockRejectedValueOnce(new Error('repo locked'));
       expect((await service.getBackupSnapshots('srv')).error).toMatch(/Could not list/);
       expect((await service.getBackupSnapshots('bad id')).error).toBe('Invalid server ID');
+    });
+
+    it('excludes other restores and lifecycle operations until a failed restore settles', async () => {
+      let rejectRestore: (error: Error) => void;
+      const restore = jest.spyOn(ResticBackup.prototype, 'restore')
+        .mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectRestore = reject; }))
+        .mockResolvedValue({ previousData: 'mc-data.before-test' });
+      try {
+        const first = service.restoreBackup('srv', 'snapshot');
+        await expect(service.restoreBackup('srv', 'snapshot')).rejects.toThrow(/operation is in progress/);
+        for (const operation of ['startServer', 'stopServer', 'restartServer', 'forceStopServer', 'clearServerData', 'deleteServer'] as const) {
+          expect(await service[operation]('srv')).toBe(false);
+        }
+        expect(await service.restoreBackup('other', 'snapshot')).toEqual({ previousData: 'mc-data.before-test' });
+        rejectRestore(new Error('failed'));
+        await expect(first).rejects.toThrow('failed');
+        expect(await service.restoreBackup('srv', 'snapshot')).toEqual({ previousData: 'mc-data.before-test' });
+      } finally {
+        restore.mockRestore();
+      }
+    });
+
+    it('rejects a restore while an earlier stop is pending', async () => {
+      let finish: () => void;
+      route(/docker compose down/, () => new Promise((resolve) => { finish = () => resolve({ stdout: '' }); }));
+      const stopping = service.stopServer('srv');
+      await expect(service.restoreBackup('srv', 'snapshot')).rejects.toThrow(/operation is in progress/);
+      await settle();
+      finish();
+      await stopping;
     });
 
     it('executeCommand on Bedrock only reports delivery', async () => {

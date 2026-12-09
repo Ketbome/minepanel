@@ -1,13 +1,13 @@
 ---
 title: Roadmap - Minepanel
-description: Minepanel development roadmap. What's shipped (Velocity networks, multi-channel alerts, player insights, mod tracking, roles and SSO) and what's planned (API tokens and MCP server, backup restore, multi-node, public API).
+description: Minepanel development roadmap. What's shipped (Velocity networks, multi-channel alerts, player insights, mod tracking, roles and SSO) and what's planned (API tokens and MCP server, on-demand backups, multi-node, public API).
 head:
   - - meta
     - property: og:title
       content: Minepanel Roadmap
   - - meta
     - property: og:description
-      content: What's shipped and what's next for Minepanel. API tokens and an MCP server, one-click backup restore, multi-node servers, and a public API.
+      content: What's shipped and what's next for Minepanel. API tokens and an MCP server, on-demand backups, multi-node servers, and a public API.
 ---
 
 # Roadmap
@@ -157,7 +157,7 @@ Smaller, high-value items that fit the current single-node architecture.
 
 ### Backups
 
-- One-click backup and one-click restore (see [Cloud backups](#cloud-backups))
+- On-demand backup creation (see [Cloud backups](#cloud-backups))
 - More flexible backup scheduling (beyond the current `backupInterval`)
 
 ---
@@ -197,11 +197,10 @@ The direction is in [Storage & Scaling](/storage-scaling#phased-roadmap):
 
 Shipped so far: restic backups to any S3-compatible destination (AWS S3, MinIO,
 Backblaze B2, Wasabi) configurable from the panel, retention policies
-(`PRUNE_RESTIC_RETENTION`), and snapshot listing in the backup section.
+(`PRUNE_RESTIC_RETENTION`), and snapshot listing and verified restore for stopped Java servers in the backup section.
 
 Still planned:
 
-- One-click restore from a snapshot
 - Guided setup for Google Cloud Storage and SFTP/FTP (rclone)
 
 ### Alerts
@@ -353,7 +352,7 @@ gantt
 | Aug–Sep 2026    | v1.12       | **Shipped** ✅ | `server.json` as source of truth, pinned mods, panel-managed mc-router, in-panel updates |
 | Sep–Oct 2026    | v1.13       | **Shipped** ✅ | Player insights, Mod Watch, Velocity, multi-channel alerts, guided server.properties editor |
 | Oct–Nov 2026    | v1.14       | **Next**       | API tokens, MCP server                                              |
-| Dec 2026–Feb 2027 | v1.15     | **Next**       | One-click backup and restore, flexible backup scheduling, Bedrock console commands |
+| Dec 2026–Feb 2027 | v1.15     | **Next**       | On-demand backup, flexible backup scheduling, Bedrock console commands |
 | Mar–May 2027    | v1.16+      | **Later**      | Public API reference docs and SDKs, generic outbound webhooks       |
 | Jun 2027        | —           | **Spike**      | Multi-node design spike: decides whether v2.x is built at all       |
 

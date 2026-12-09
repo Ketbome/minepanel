@@ -901,12 +901,17 @@ export const tr: Record<TranslationKey, string> = {
     'Her yedeklemeden sonra uygulanan restic forget bayrakları, örn. --keep-within 7d veya --keep-daily 7 --keep-weekly 4.',
   resticCredentialsHint:
     'Bu kimlik bilgileri, ana makinedeki bu sunucuya ait docker-compose.yml dosyasında saklanır. Ayrı bir bucket ve yetkisi sınırlı anahtarlar kullanın.',
+  restoreBackup: "Geri yükle",
+  restoringBackup: "Geri yükleniyor…",
+  restoreBackupConfirm: "{snapshot} yedeği geri yüklensin mi? mc-data yedekteki dosyalarla değiştirilir. Mevcut dizin korunur ve sunucu kapalı kalır. mc-data.before-restore dizinindeki önceki geri alma kopyası değiştirilecek. Devam etmeden önce saklamak istediğiniz dosyaları bu dizinden başka bir yere kopyalayın.",
+  restoreBackupRecovered: "Sunucu verileri geri yüklendi.",
+  restoreBackupDone: "Geri yüklendi. Önceki veriler {directory} dizininde.",
+  restoreBackupFailed: "Geri yükleme başarısız. Sunucuyu ve yedek deposunu kontrol edin.",
   backupSnapshots: 'Anlık görüntüler',
   refreshSnapshots: 'Yenile',
   noSnapshotsYet:
     'Henüz anlık görüntü yok. İlk yedekleme çalıştıktan sonra burada görünecekler.',
-  snapshotsUnavailable:
-    'Anlık görüntüler listelenemedi. Sunucunun ve yedekleme konteynerinin çalıştığından emin olun.',
+  snapshotsUnavailable: "Yedekler listelenemedi. Kayıtlı yedek deposu ayarlarını kontrol edin.",
   backupName: 'Yedek adı',
   backupNameDesc: 'Yedek dosyalarını tanımlamak için kullanılan ad',
   backupInterval: 'Yedekleme aralığı',

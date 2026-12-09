@@ -165,12 +165,31 @@ To restore an older archive than the newest, extract it by hand into the empty f
 tar -xzf backups/<archive>.tgz -C data
 ```
 
-For restic, list snapshots and restore one with the restic CLI inside the container:
+### Manual restic restore to a host directory
 
-```bash
-docker compose exec backups restic snapshots
-docker compose exec backups restic restore latest --target /tmp/restore
-```
+For a **Minepanel-managed Java server**, stop the server from the panel and leave it stopped. On the Docker host, enter that server’s Compose directory (normally `servers/<id>/` under the panel’s base directory). Its backup service is named `backup`. A one-off container inherits the saved repository credentials and works while the regular backup service is stopped.
+
+For the standalone Compose example earlier in this guide, stop the game and backup services and run these commands from their Compose directory with `backup_service=backups`.
+
+1. List the repository snapshots. Match the hostname, timestamp and paths to the server and backup you intend to recover. The JSON contains the full snapshot ID in `id`. Older backups can have a container hostname.
+
+   ```bash
+   backup_service=backup  # Minepanel; use backups for the standalone example
+   docker compose run --rm --no-deps -T -v /data --entrypoint restic "$backup_service" snapshots --json
+   ```
+
+2. Set the full ID from step 1, inspect its paths and restore into an empty directory on the Docker host. The temporary container gets a scratch volume at `/data` and writes the restored tree under `/restore`. Removing the container leaves the host copy in place.
+
+   ```bash
+   snapshot_id='PASTE_FULL_SNAPSHOT_ID_HERE'
+   docker compose run --rm --no-deps -T -v /data --entrypoint restic "$backup_service" ls "$snapshot_id"
+   restore_dir=$(mktemp -d "$PWD/restic-restore.XXXXXX") &&
+     docker compose run --rm --no-deps -T -v /data -v "$restore_dir:/restore" \
+       --entrypoint restic "$backup_service" restore "$snapshot_id" --target /restore --verify
+   ```
+
+3. After verification succeeds, inspect the files in the host directory printed by `echo "$restore_dir"`. A snapshot of `/data` normally restores under `$restore_dir/data`. Check the world, ownership and any files excluded from backup before using it.
+4. For a full data replacement, move the existing data directory to an unused rollback location while the game is stopped, then move the verified data into its original location. Minepanel’s default is `mc-data` in the server’s Compose directory. If the server uses custom mounts, check each mount’s host path or Docker volume and restore the matching files there. For a partial snapshot, keep the existing data and replace only the selected files after making a separate copy of them. Start the server from the panel and check the world before discarding the rollback copy.
 
 ::: tip Test your restores
 A backup you have never restored is a guess. Restore into a scratch folder once, start a

@@ -215,6 +215,11 @@ export const getBackupSnapshots = async (serverId: string): Promise<{ success: b
   return response.data;
 };
 
+export const restoreBackupSnapshot = async (serverId: string, snapshotId: string): Promise<{ previousData: string | null }> => {
+  const response = await api.post(`/servers/${serverId}/backups/snapshots/${snapshotId}/restore`);
+  return response.data;
+};
+
 export const deleteServer = async (serverId: string): Promise<{ success: boolean; message: string }> => {
   const response = await api.delete(`/servers/${serverId}`);
   return response.data;

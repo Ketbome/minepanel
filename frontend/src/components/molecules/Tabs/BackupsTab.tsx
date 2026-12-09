@@ -1,4 +1,6 @@
-import { FC, useState } from 'react';
+import { getCurrentUser } from '@/services/users/users.service';
+import type { useBackupRestore } from '@/lib/hooks/useBackupRestore';
+import { FC, useEffect, useState } from 'react';
 import { getBackupSnapshots, ResticSnapshot } from '@/services/docker/fetchs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -20,18 +22,28 @@ import { Switch } from '@/components/ui/switch';
 import { LINK_BACKUPS_SETTINGS } from '@/lib/providers/constants';
 
 interface BackupsTabProps {
+  backupRestore: ReturnType<typeof useBackupRestore>;
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
 }
 
 // Java only: mc-backup drives the world save over RCON, which Bedrock has no
 // equivalent for, so the tab is hidden rather than shown empty.
-export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
+export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRestore }) => {
   const { t } = useLanguage();
   const [snapshots, setSnapshots] = useState<ResticSnapshot[]>([]);
   const [snapshotsError, setSnapshotsError] = useState('');
   const [snapshotsLoading, setSnapshotsLoading] = useState(false);
   const [snapshotsLoaded, setSnapshotsLoaded] = useState(false);
+
+  const [isAdmin, setIsAdmin] = useState(false);
+  const { restoring, restoreStatus, restore } = backupRestore;
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser().then(user => { if (active) setIsAdmin(user.role === 'ADMIN'); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const loadSnapshots = async () => {
     setSnapshotsLoading(true);
@@ -40,7 +52,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
       const result = await getBackupSnapshots(config.id);
       setSnapshots(result.snapshots || []);
       if (!result.success) {
-        setSnapshotsError(result.error || t('snapshotsUnavailable'));
+        setSnapshotsError(t('snapshotsUnavailable'));
       }
     } catch {
       setSnapshotsError(t('snapshotsUnavailable'));
@@ -280,6 +292,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                         {t('refreshSnapshots')}
                       </Button>
                     </div>
+                    {restoreStatus && <p role="status" className="text-sm">{restoreStatus}</p>}
                     {snapshotsError && <p className="text-xs text-amber-400">{snapshotsError}</p>}
                     {snapshotsLoaded && !snapshotsError && snapshots.length === 0 && (
                       <p className="text-xs text-gray-400">{t('noSnapshotsYet')}</p>
@@ -294,6 +307,11 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig }) => {
                             <span className="text-gray-200 font-mono">{snapshot.shortId}</span>
                             <span className="text-gray-400">{snapshot.time ? new Date(snapshot.time).toLocaleString() : ''}</span>
                             <span className="text-gray-500">{snapshot.tags.join(', ')}</span>
+                            {isAdmin && snapshot.paths.length === 1 && snapshot.paths[0] === '/data' && (
+                              <Button type="button" size="sm" variant="outline" disabled={Boolean(restoring)} onClick={() => restore(snapshot)}>
+                                {restoring === snapshot.id ? t('restoringBackup') : t('restoreBackup')}
+                              </Button>
+                            )}
                           </div>
                         ))}
                       </div>
