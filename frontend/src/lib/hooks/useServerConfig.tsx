@@ -203,9 +203,11 @@ export function useServerConfig(serverId: string) {
   const [config, setConfig] = useState<ServerConfig>(defaultConfig);
   const [savedConfig, setSavedConfig] = useState<ServerConfig | null>(null);
   const canChangeVersion = useCanChangeVersion();
+  const initializedImage = useRef(false);
   // Derive the initial image in the draft only. The baseline must reflect what Docker will use.
   useEffect(() => {
-    if (!savedConfig || !canChangeVersion) return;
+    if (initializedImage.current || !savedConfig || !canChangeVersion) return;
+    initializedImage.current = true;
     setConfig((draft) => draft.dockerImage === savedConfig.dockerImage ? normalizeAutoDockerImage(draft) : draft);
   }, [savedConfig, canChangeVersion]);
   const pendingSave = useRef(false);
@@ -266,7 +268,7 @@ export function useServerConfig(serverId: string) {
       const saved = formConfig(serverId, await updateServerConfig(serverId, changes));
       setSavedConfig(saved);
       // Keep typing that occurred after submission, including edits to the submitted field itself.
-      setConfig((current) => ({ ...saved, ...changedFields(config, current) }));
+      setConfig((current) => normalizeAutoStopRestartPolicy({ ...saved, ...changedFields(config, current) }));
       mcToast.success(t('saveConfigurationSuccess'));
       return true;
     } catch (error) {

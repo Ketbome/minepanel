@@ -211,6 +211,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   // The tab from the URL hash is applied after mount, not during render: the
   // server always renders "type", so reading window here would hydrate a
   // different subtree and crash React.
+  const [dockerImageMode, setDockerImageMode] = useState<"auto" | "manual" | null>(null);
   const [activeTab, setActiveTab] = useState("type");
   const [hashApplied, setHashApplied] = useState(false);
   useEffect(() => {
@@ -330,7 +331,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="mc-panel min-w-0 p-2 sm:p-4 text-gray-200 min-h-[400px]">
               <TabsContent value="type" className="space-y-4 mt-0">
-                <ServerTypeTab config={config} updateConfig={updateConfig} />
+                <ServerTypeTab dockerImageMode={dockerImageMode} setDockerImageMode={setDockerImageMode} config={config} updateConfig={updateConfig} />
               </TabsContent>
 
               <TabsContent value="game" className="space-y-4 mt-0">

@@ -23,6 +23,8 @@ import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 interface ServerTypeTabProps {
+  dockerImageMode: "auto" | "manual" | null;
+  setDockerImageMode: (mode: "auto" | "manual") => void;
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
 }
@@ -88,7 +90,7 @@ const ServerTypeOption: FC<ServerTypeOptionProps> = ({
   );
 };
 
-export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) => {
+export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig, dockerImageMode, setDockerImageMode }) => {
   const { t } = useLanguage();
   const edition = config.edition ?? 'JAVA';
   const isJava = edition === 'JAVA';
@@ -106,7 +108,6 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
   });
 
   const [showManualInput, setShowManualInput] = useState(false);
-  const [dockerImageMode, setDockerImageMode] = useState<'auto' | 'manual' | null>(null);
   const [customDockerImage, setCustomDockerImage] = useState(false);
   const canChangeVersion = useCanChangeVersion();
   const [serverTypeAccordion, setServerTypeAccordion] = useState<string | undefined>(

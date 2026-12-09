@@ -524,7 +524,7 @@ Edit from UI:
 | Concept | How it works |
 | ------- | ------------ |
 | Tabs | Grouped by the question you are asking, not by where the value is stored: **Type**, **Game**, **Worlds**, **Access**, **Network**, **Resources**, **Lifecycle**, mods/plugins/addons, **Backups** and **Advanced** |
-| Save Changes | Only edited settings are sent. The form shows the port assigned by the server and picks up changes another administrator saved to other fields. Edits made while a save is in progress remain available for the next save. |
+| Save Changes | Only edited settings are sent. The form shows the port assigned by the server and picks up changes another administrator saved to other fields. Edits made while a save is in progress remain available for the next save. Auto-stop keeps the restart policy at **No restart**. In **Server Type**, a manually selected Java image stays selected when you save and switch tabs. |
 | Locking | Configuration tabs are disabled while the server is running — stop it to change anything there. Logs, metrics and scheduled tasks stay available; commands need the server up |
 | Simple / Advanced | The toggle above the tabs decides how much is shown. Simple hides Network, Lifecycle and Advanced plus the JVM options, unless the server already has something set in one of them — a tab you have configured is never hidden. The choice is per browser and applies to every server |
 | Ctrl/Cmd+K | Palette that jumps straight to any tab or setting by name (accents optional) and scrolls to the field; picking a setting simple mode hides switches to Advanced. Tabs locked by the server state show greyed out there too |
