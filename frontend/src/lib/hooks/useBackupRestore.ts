@@ -15,7 +15,14 @@ export function useBackupRestore(serverId: string) {
     setRestoring(snapshot.id);
     setRestoreStatus(`${t('restoringBackup')} ${snapshot.shortId}`);
     try {
-      const { previousData } = await restoreBackupSnapshot(serverId, snapshot.id);
+      const result = await restoreBackupSnapshot(serverId, snapshot.id).catch(async error => {
+        if (!isAxiosError(error) || error.response?.data?.code !== 'RESTORE_LAYOUT_REQUIRED') throw error;
+        const source = window.prompt(t('restoreBackupLayout'));
+        if (source !== '.' && source !== '/data') return null;
+        return restoreBackupSnapshot(serverId, snapshot.id, source === '.' ? 'relative' : 'absolute');
+      });
+      if (!result) { setRestoreStatus(''); return; }
+      const { previousData } = result;
       setRestoreStatus(previousData ? t('restoreBackupDone').replace('{directory}', previousData) : t('restoreBackupRecovered'));
     } catch (error) {
       setRestoreStatus(isAxiosError(error) && typeof error.response?.data?.message === 'string'

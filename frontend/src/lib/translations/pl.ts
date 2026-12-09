@@ -878,6 +878,7 @@ export const pl: Record<TranslationKey, string> = {
   resticCredentialsHint: 'Te dane uwierzytelniające są zapisywane w docker-compose.yml tego serwera na hoście. Użyj dedykowanego bucketa i kluczy o ograniczonych uprawnieniach.',
   restoreBackup: "Przywróć",
   restoringBackup: "Przywracanie…",
+  restoreBackupLayout: "Ta migawka zawiera tylko katalog data. Podaj oryginalną ścieżkę kopii (. lub /data). W razie wątpliwości anuluj.",
   restoreBackupConfirm: "Przywrócić migawkę {snapshot}? Pliki z kopii zastąpią mc-data. Obecny katalog zostanie zachowany, a serwer pozostanie zatrzymany. Poprzednia kopia w mc-data.before-restore zostanie zastąpiona. Przed kontynuowaniem skopiuj potrzebne pliki z tego katalogu w inne miejsce.",
   restoreBackupRecovered: "Przywrócono dane serwera.",
   restoreBackupDone: "Przywrócono. Poprzednie dane są w {directory}.",

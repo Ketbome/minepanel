@@ -1,3 +1,4 @@
+import { withFileMutation } from 'src/common/fs/server-file-operations';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { exec } from 'node:child_process';
@@ -1561,6 +1562,10 @@ export class DockerComposeService implements OnApplicationBootstrap {
    * a different one.
    */
   async generateDockerComposeFile(config: ServerConfig, proxyEnabled: ComposeEdge = false, keepPort = false): Promise<void> {
+    return withFileMutation(this.SERVERS_DIR, config.id, () => this.generateAndStoreCompose(config, proxyEnabled, keepPort));
+  }
+
+  private async generateAndStoreCompose(config: ServerConfig, proxyEnabled: ComposeEdge, keepPort: boolean): Promise<void> {
     const normalizedConfig = this.normalizeAutoStopRestartPolicy(config);
 
     const serverDir = path.join(this.SERVERS_DIR, config.id);

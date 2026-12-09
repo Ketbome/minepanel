@@ -215,8 +215,8 @@ export const getBackupSnapshots = async (serverId: string): Promise<{ success: b
   return response.data;
 };
 
-export const restoreBackupSnapshot = async (serverId: string, snapshotId: string): Promise<{ previousData: string | null }> => {
-  const response = await api.post(`/servers/${serverId}/backups/snapshots/${snapshotId}/restore`);
+export const restoreBackupSnapshot = async (serverId: string, snapshotId: string, layout?: 'absolute' | 'relative'): Promise<{ previousData: string | null }> => {
+  const response = await api.post(`/servers/${serverId}/backups/snapshots/${snapshotId}/restore`, undefined, { params: { layout } });
   return response.data;
 };
 

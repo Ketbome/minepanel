@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import { lstat, readdir } from 'node:fs/promises';
 import * as path from 'node:path';
 
 // The admin file browser can follow aliases anywhere inside the servers root.
@@ -10,6 +11,38 @@ function completion() {
   let resolve: () => void;
   const promise = new Promise<void>(done => { resolve = done; });
   return { promise, resolve };
+}
+
+export const publicationJournal = '.restic-publication';
+export const pendingDirectory = 'mc-data.restore-pending';
+
+async function hasPendingState(directory: string): Promise<boolean> {
+  const markers = await Promise.all([publicationJournal, pendingDirectory].map(async name => {
+    try {
+      await lstat(path.join(directory, name));
+      return true;
+    } catch (error) {
+      if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
+      return false;
+    }
+  }));
+  return markers.some(Boolean);
+}
+
+async function checkPendingState(key: string, global: boolean): Promise<void> {
+  let dirs = [key];
+  if (global) {
+    // A root-scoped write can follow an alias into any sibling server.
+    const entries = await readdir(key, { withFileTypes: true }).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+      return [];
+    });
+    // Containment permits aliases within this root; their physical server directories are on this list.
+    dirs = entries.filter(entry => entry.isDirectory()).map(entry => path.join(key, entry.name));
+  }
+  if ((await Promise.all(dirs.map(hasPendingState))).some(Boolean)) {
+    throw new ConflictException('Recover the interrupted restore before modifying server files');
+  }
 }
 
 export async function withFileMutation<T>(serversRoot: string, serverId: string, operation: () => Promise<T>): Promise<T> {
@@ -24,6 +57,7 @@ export async function withFileMutation<T>(serversRoot: string, serverId: string,
   const done = completion();
   active.add(done.promise);
   try {
+    await checkPendingState(key, global);
     return await operation();
   } finally {
     active.delete(done.promise);

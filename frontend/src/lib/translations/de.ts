@@ -886,6 +886,7 @@ export const de: Record<TranslationKey, string> = {
   resticCredentialsHint: 'Diese Zugangsdaten werden in der docker-compose.yml dieses Servers auf dem Host gespeichert. Verwenden Sie einen dedizierten Bucket und Schlüssel mit eingeschränkten Rechten.',
   restoreBackup: "Wiederherstellen",
   restoringBackup: "Wiederherstellung läuft…",
+  restoreBackupLayout: "Dieser Snapshot enthält nur einen data-Ordner. Gib den ursprünglichen Sicherungspfad ein (. oder /data). Brich bei Unsicherheit ab.",
   restoreBackupConfirm: "Snapshot {snapshot} wiederherstellen? Die gesicherten Dateien ersetzen mc-data. Das bisherige Verzeichnis bleibt erhalten und der Server bleibt gestoppt. Eine frühere Sicherung in mc-data.before-restore wird ersetzt. Kopiere benötigte Dateien vorher aus diesem Verzeichnis.",
   restoreBackupRecovered: "Serverdaten wiederhergestellt.",
   restoreBackupDone: "Wiederhergestellt. Die bisherigen Daten liegen in {directory}.",

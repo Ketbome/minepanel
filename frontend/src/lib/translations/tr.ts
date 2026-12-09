@@ -903,6 +903,7 @@ export const tr: Record<TranslationKey, string> = {
     'Bu kimlik bilgileri, ana makinedeki bu sunucuya ait docker-compose.yml dosyasında saklanır. Ayrı bir bucket ve yetkisi sınırlı anahtarlar kullanın.',
   restoreBackup: "Geri yükle",
   restoringBackup: "Geri yükleniyor…",
+  restoreBackupLayout: "Bu snapshot tek bir data klasörü içeriyor. Yedek alınırken kullanılan yolu girin (. veya /data). Emin değilseniz iptal edin.",
   restoreBackupConfirm: "{snapshot} yedeği geri yüklensin mi? mc-data yedekteki dosyalarla değiştirilir. Mevcut dizin korunur ve sunucu kapalı kalır. mc-data.before-restore dizinindeki önceki geri alma kopyası değiştirilecek. Devam etmeden önce saklamak istediğiniz dosyaları bu dizinden başka bir yere kopyalayın.",
   restoreBackupRecovered: "Sunucu verileri geri yüklendi.",
   restoreBackupDone: "Geri yüklendi. Önceki veriler {directory} dizininde.",

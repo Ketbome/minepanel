@@ -879,6 +879,7 @@ export const en = {
   resticCredentialsHint: "These credentials are stored in this server's docker-compose.yml on the host. Use a dedicated bucket and scoped keys.",
   restoreBackup: "Restore",
   restoringBackup: "Restoring…",
+  restoreBackupLayout: "This snapshot contains a single data directory. Enter its original backup include (. or /data). Cancel if you are unsure.",
   restoreBackupConfirm: "Restore snapshot {snapshot}? This replaces mc-data with the files included in the backup. The current directory is kept and the server stays stopped. This replaces any earlier rollback copy in mc-data.before-restore. Copy files you still need from that directory before continuing.",
   restoreBackupRecovered: "Server data restored.",
   restoreBackupDone: "Restored. Previous data is in {directory}.",

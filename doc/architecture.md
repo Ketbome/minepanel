@@ -141,6 +141,18 @@ minepanel/
         └── backups/            # mc-backup output (default location)
 ```
 
+### Java restic restore
+
+An administrator stops the server and selects its full restic snapshot ID. A one-off
+Compose `backup` container restores and verifies the snapshot in a staging directory.
+The backend then moves the verified data into `mc-data` and retains the previous
+directory alongside it as `mc-data.before-restore`. This rollback copy is separate
+from snapshots in the restic repository.
+
+A publication journal records the directory swap. Before starting the server after an
+interruption, the backend checks the journal and the staged publication marker to
+recover the original data or finish retaining the rollback copy. See [Backups](/features#backups).
+
 ## Security
 
 ```mermaid

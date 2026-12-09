@@ -1,3 +1,4 @@
+import { withRestoreExclusion } from 'src/common/fs/server-file-operations';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs-extra';
@@ -369,6 +370,18 @@ describe('server index reconciliation', () => {
       expect(await fs.pathExists(store.getConfigPath('fresh'))).toBe(true);
       expect(await fs.pathExists(path.join(serversDir, 'fresh', 'docker-compose.yml'))).toBe(true);
       expect((await service.getServerConfig('fresh'))?.serverName).toBe('Fresh');
+    });
+
+    it('keeps the saved data mount and generated Compose unchanged during restore', async () => {
+      await service.createServer('fresh', {});
+      const before = await store.readConfig('fresh');
+      const compose = path.join(serversDir, 'fresh', 'docker-compose.yml');
+      const contents = await fs.readFile(compose, 'utf8');
+      await withRestoreExclusion(path.join(serversDir, 'fresh'), async () => {
+        await expect(service.updateServerConfig('fresh', { dockerVolumes: '/alternate:/data' })).rejects.toThrow('busy with restore');
+      });
+      expect(await store.readConfig('fresh')).toEqual(before);
+      expect(await fs.readFile(compose, 'utf8')).toBe(contents);
     });
 
     it('keeps updates in the stored config', async () => {

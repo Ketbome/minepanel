@@ -48,6 +48,14 @@ pnpm test:e2e
 
 Every text save of an existing `server.properties` creates a timestamped `.bak` copy beside the file before writing. A failed backup stops the save.
 
+## Java snapshot recovery
+
+`src/server-management/restic-restore.ts` stages a server-scoped snapshot with the Compose
+`backup` service and verifies it before replacing the stopped server’s `mc-data`.
+A successful replacement retains one rollback directory, `mc-data.before-restore`.
+Start and restart recover interrupted swaps before Docker can recreate the live directory.
+File writes and recovery share per-server coordination in `src/common/fs/server-file-operations.ts`.
+
 ## References
 
 - Backend agent rules: `backend/AGENTS.md`

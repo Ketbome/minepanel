@@ -84,7 +84,7 @@ describe('ServerManagementService lifecycle', () => {
   let discord: { sendServerNotification: jest.Mock };
   let alerts: { markExpectedStop: jest.Mock; clearState: jest.Mock };
   let store: { removeFromIndex: jest.Mock; readConfig: jest.Mock };
-  let composeService: { refreshComposeFile: jest.Mock };
+  let composeService: { refreshComposeFile: jest.Mock; getServerConfig: jest.Mock; hasRestorableDataMount: jest.Mock };
   let instanceSettings: { getNetwork: jest.Mock; getProxy: jest.Mock; getComposeEdge: jest.Mock; getRouterSettings: jest.Mock };
   let velocityForwarding: { apply: jest.Mock };
   let compose: string;
@@ -154,7 +154,7 @@ describe('ServerManagementService lifecycle', () => {
     discord = { sendServerNotification: jest.fn().mockResolvedValue(undefined) };
     alerts = { markExpectedStop: jest.fn(), clearState: jest.fn() };
     store = { removeFromIndex: jest.fn().mockResolvedValue(undefined), readConfig: jest.fn().mockResolvedValue({ edition: 'JAVA', maxPlayers: '20', cpuLimit: '2', maxMemory: '6G' }) };
-    composeService = { refreshComposeFile: jest.fn().mockResolvedValue(undefined) };
+    composeService = { getServerConfig: jest.fn(), hasRestorableDataMount: jest.fn(), refreshComposeFile: jest.fn().mockResolvedValue(undefined) };
     instanceSettings = {
       getNetwork: jest.fn().mockResolvedValue({ publicIp: '1.2.3.4', lanIp: '10.0.0.2' }),
       getProxy: jest.fn().mockResolvedValue({ enabled: false, baseDomain: null }),
@@ -474,6 +474,12 @@ describe('ServerManagementService lifecycle', () => {
   });
 
   describe('data and deletion', () => {
+    it('does not clear an ambiguous live tree before interrupted publication is recovered', async () => {
+      existing.push('/app/servers/srv/mc-data', '/app/servers/srv/mc-data.restore-pending');
+      expect(await service.clearServerData('srv')).toBe(false);
+      expect(fs.remove).not.toHaveBeenCalledWith('/app/servers/srv/mc-data');
+    });
+
     it('clearServerData stops the server and recreates mc-data', async () => {
       existing.push('/app/servers/srv/mc-data');
       expect(await service.clearServerData('srv')).toBe(true);
@@ -777,6 +783,19 @@ describe('ServerManagementService lifecycle', () => {
       mockExec.mockRejectedValueOnce(new Error('repo locked'));
       expect((await service.getBackupSnapshots('srv')).error).toMatch(/Could not list/);
       expect((await service.getBackupSnapshots('bad id')).error).toBe('Invalid server ID');
+    });
+
+    it('validates saved mounts, edition and backup method under the restore lock', async () => {
+      const snapshot = 'a'.repeat(64);
+      await expect(service.restoreBackup('srv', snapshot)).rejects.toThrow('Server not found');
+      for (const overrides of [{ edition: 'BEDROCK' }, { enableBackup: false }, { backupMethod: 'tar' }]) {
+        composeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, edition: 'JAVA', enableBackup: true, backupMethod: 'restic', ...overrides });
+        await expect(service.restoreBackup('srv', snapshot)).rejects.toThrow('Java server with restic');
+      }
+      composeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, enableBackup: true, backupMethod: 'restic' });
+      composeService.hasRestorableDataMount.mockReturnValueOnce(false);
+      await expect(service.restoreBackup('srv', snapshot)).rejects.toThrow(/mounted at \/data/);
+      expect(mockExec).not.toHaveBeenCalled();
     });
 
     it('excludes other restores and lifecycle operations until a failed restore settles', async () => {

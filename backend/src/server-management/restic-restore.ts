@@ -1,5 +1,5 @@
-import { BadRequestException, ConflictException, ServiceUnavailableException } from '@nestjs/common';
-import { withRestoreExclusion } from 'src/common/fs/server-file-operations';
+import { BadRequestException, ConflictException, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { withRestoreExclusion, publicationJournal, pendingDirectory } from 'src/common/fs/server-file-operations';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -7,7 +7,6 @@ import * as fs from 'fs-extra';
 import * as path from 'node:path';
 
 const previousData = 'mc-data.before-restore';
-const journalName = '.restic-publication';
 const retentionMarker = '.restic-rollback-owned';
 
 const docker = promisify(execFile);
@@ -43,20 +42,34 @@ export class ResticBackup {
     }
   }
 
-  async restore(id: string): Promise<{ previousData: string | null }> {
+  async restore(id: string, layout?: string, validateConfig?: () => Promise<void>): Promise<{ previousData: string | null }> {
     if (!/^[a-f0-9]{64}$/.test(id)) throw new BadRequestException('Invalid snapshot ID');
-    return withRestoreExclusion(this.directory, () => this.restoreExclusive(id));
+    if (layout !== undefined && layout !== 'relative' && layout !== 'absolute') throw new BadRequestException('Invalid snapshot layout');
+    return withRestoreExclusion(this.directory, async () => {
+      await validateConfig?.();
+      return this.restoreExclusive(id, layout);
+    });
   }
 
-  private async restoreExclusive(id: string): Promise<{ previousData: string | null }> {
+  private async restoreExclusive(id: string, layout?: string): Promise<{ previousData: string | null }> {
     await this.requireStopped();
+    const recovered = await recoverExclusive(this.directory);
+    if (recovered === id) return { previousData };
     const snapshot = (await this.snapshots()).find((entry) => entry.id === id);
     if (!snapshot || snapshot.paths.length !== 1 || snapshot.paths[0] !== '/data') {
       throw new BadRequestException('Restore requires a snapshot of /data belonging to this server');
     }
     const live = path.join(this.directory, 'mc-data');
-    const pending = path.join(this.directory, 'mc-data.restore-pending');
-    await recoverExclusive(this.directory);
+    const pending = path.join(this.directory, pendingDirectory);
+    // Restic records /data for both "backup ." and "backup /data". Only the latter wraps the root.
+    const listing = await this.runRestic(['ls', '--json', id, '/']);
+    const nodes = listing.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)).filter(row => row.struct_type === 'node');
+    const wrapped = nodes.length === 1 && nodes[0].path === '/data' && nodes[0].type === 'dir';
+    if (wrapped && !layout) {
+      throw new ConflictException({ code: 'RESTORE_LAYOUT_REQUIRED', message: 'Choose how this snapshot was created: . or /data' });
+    }
+    if (layout === 'absolute' && !wrapped) throw new BadRequestException('An absolute snapshot must contain exactly one data directory');
+    if (!nodes.length) throw new BadRequestException('Snapshot contains no data directory');
     const stage = await fs.mkdtemp(path.join(this.directory, '.restic-'));
     try {
       const archive = path.join(this.directory, previousData);
@@ -66,8 +79,8 @@ export class ResticBackup {
         await fs.writeFile(marker, '', { flag: 'wx' });
       }
       const mount = path.join(this.hostDirectory, path.basename(stage)) + ':/restore';
-      await this.runRestic(['restore', id, '--target', '/restore', '--verify'], ['-v', mount], 2 * 60 * 60 * 1000);
-      const data = path.join(stage, 'data');
+      await this.runRestic(['restore', id, '--target', '/restore/tree', '--verify'], ['-v', mount], 2 * 60 * 60 * 1000);
+      const data = layout === 'absolute' ? path.join(stage, 'tree', 'data') : path.join(stage, 'tree');
       if (!(await fs.lstat(data)).isDirectory() || !(await fs.readdir(data)).length) throw new BadRequestException('Snapshot contains no data directory');
       await this.requireStopped();
       if (!(await fs.pathExists(live))) {
@@ -76,10 +89,10 @@ export class ResticBackup {
       }
       const token = randomUUID();
       await fs.writeFile(path.join(data, '.restic-published-' + token), '', { flag: 'wx' });
-      // Link a complete journal into place. A crash while writing its token leaves only staging.
+      // Staging and the journal share a filesystem. Rename publishes the complete record atomically.
       const stagedJournal = path.join(stage, 'publication-token');
-      await fs.writeFile(stagedJournal, token, { flag: 'wx' });
-      await fs.link(stagedJournal, path.join(this.directory, journalName));
+      await fs.writeFile(stagedJournal, JSON.stringify({ token, snapshotId: id }), { flag: 'wx' });
+      await fs.rename(stagedJournal, path.join(this.directory, publicationJournal));
       try {
         await fs.rename(live, pending);
         await fs.rename(data, live);
@@ -90,51 +103,77 @@ export class ResticBackup {
       await recoverExclusive(this.directory);
       return { previousData };
     } finally {
-      await fs.remove(stage);
+      await fs.remove(stage).catch(() => Logger.warn('Could not remove the restore staging directory', 'ResticBackup'));
     }
   }
 }
 
 // Recover the interruption window between the two renames before Docker can create a blank bind mount.
 export async function recoverPendingRestore(directory: string): Promise<void> {
-  return withRestoreExclusion(directory, () => recoverExclusive(directory));
+  await withRecoveredData(directory, async () => {});
 }
 
-async function recoverExclusive(directory: string): Promise<void> {
-  const pending = path.join(directory, 'mc-data.restore-pending');
+export async function withRecoveredData<T>(directory: string, operation: () => Promise<T>): Promise<T> {
+  return withRestoreExclusion(directory, async () => {
+    await recoverExclusive(directory);
+    return operation();
+  });
+}
+
+async function recoverExclusive(directory: string): Promise<string | undefined> {
+  const pending = path.join(directory, pendingDirectory);
   const live = path.join(directory, 'mc-data');
-  const journal = path.join(directory, journalName);
+  const journal = path.join(directory, publicationJournal);
   const hasJournal = await fs.pathExists(journal);
   const hasPending = await fs.pathExists(pending);
   if (!hasPending && !hasJournal) return;
 
   let marker: string | undefined;
+  let displaced: string | undefined;
+  let snapshotId: string | undefined;
   if (hasJournal) {
-    const token = await fs.readFile(journal, 'utf8');
+    const record = await fs.readFile(journal, 'utf8');
+    // Older journals contain only the UUID.
+    const { token, snapshotId: savedId } = record.startsWith('{') ? JSON.parse(record) : { token: record };
+    if (/^[a-f0-9]{64}$/.test(savedId)) snapshotId = savedId;
     if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(token)) {
       throw new ConflictException('Restore publication journal is invalid; inspect the server directories before starting');
     }
     marker = path.join(live, '.restic-published-' + token);
+    displaced = path.join(directory, '.restic-previous-' + token);
   }
 
+  const published = marker && await fs.pathExists(marker);
   if (hasPending) {
     if (!(await fs.pathExists(live))) {
       await fs.rename(pending, live);
     } else if (!marker) {
       throw new ConflictException('Ambiguous pending restore: inspect mc-data and mc-data.restore-pending before starting');
-    } else if (!(await fs.pathExists(marker))) {
+    } else if (!published) {
       // Another process recreated the mount between renames. Preserve its files for inspection.
       await fs.rename(live, path.join(directory, 'mc-data.unpublished-' + randomUUID()));
       await fs.rename(pending, live);
     } else {
       if (!(await fs.pathExists(path.join(directory, retentionMarker)))) throw new ConflictException('Restore retention marker is missing');
       const archive = path.join(directory, previousData);
-      await fs.remove(archive);
-      await fs.rename(pending, archive);
+      if (await fs.pathExists(archive)) {
+        if (await fs.pathExists(displaced)) throw new ConflictException('Unexpected previous rollback: inspect restore directories');
+        await fs.rename(archive, displaced);
+      }
+      try {
+        await fs.rename(pending, archive);
+      } catch (error) {
+        if (await fs.pathExists(displaced)) await fs.rename(displaced, archive);
+        throw error;
+      }
     }
   }
   if (marker) {
-    await fs.remove(marker);
+    if (published) await fs.remove(displaced);
     await fs.remove(journal);
+    // Rotation has committed once the journal is gone. A marker cleanup issue must not
+    // turn success into a failed response and prompt a second restore of the same data.
+    await fs.remove(marker).catch(() => Logger.warn('Could not remove the completed restore marker', 'ResticBackup'));
+    if (published) return snapshotId;
   }
 }

@@ -889,6 +889,7 @@ export const pt: Record<TranslationKey, string> = {
   resticCredentialsHint: 'Estas credenciais são salvas no docker-compose.yml deste servidor no host. Use um bucket dedicado e chaves com permissões restritas.',
   restoreBackup: "Restaurar",
   restoringBackup: "Restaurando…",
+  restoreBackupLayout: "Este snapshot contém uma única pasta data. Introduza o caminho original da cópia (. ou /data). Em caso de dúvida, cancele.",
   restoreBackupConfirm: "Restaurar {snapshot}? Os arquivos do backup substituirão mc-data. A pasta atual será preservada e o servidor continuará parado. Qualquer cópia anterior em mc-data.before-restore será substituída. Antes de continuar, copie os arquivos que deseja manter para outro local.",
   restoreBackupRecovered: "Dados do servidor restaurados.",
   restoreBackupDone: "Restauração concluída. Os dados anteriores estão em {directory}.",

@@ -1,5 +1,5 @@
 import { withFileMutation } from 'src/common/fs/server-file-operations';
-import { ResticBackup, recoverPendingRestore } from './restic-restore';
+import { ResticBackup, recoverPendingRestore, withRecoveredData } from './restic-restore';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { exec, spawn } from 'node:child_process';
@@ -1057,15 +1057,17 @@ export class ServerManagementService {
         await this.execPlannedComposeDown(serverId);
       }
 
-      if (await fs.pathExists(serverDataDir)) {
-        await fs.remove(serverDataDir);
-        await fs.ensureDir(serverDataDir);
-        this.logger.log(`Server data cleared for ${serverId}`);
-        return true;
-      }
+      return await withRecoveredData(path.dirname(dockerComposePath), async () => {
+        if (await fs.pathExists(serverDataDir)) {
+          await fs.remove(serverDataDir);
+          await fs.ensureDir(serverDataDir);
+          this.logger.log(`Server data cleared for ${serverId}`);
+          return true;
+        }
 
-      this.logger.warn(`Server data directory not found for ${serverId}`);
-      return false;
+        this.logger.warn(`Server data directory not found for ${serverId}`);
+        return false;
+      });
     } catch (error) {
       this.logger.error(`Failed to clear data for server "${serverId}"`, error);
       return false;
@@ -2006,12 +2008,21 @@ export class ServerManagementService {
     }
   }
 
-  async restoreBackup(serverId: string, snapshotId: string) {
+  async restoreBackup(serverId: string, snapshotId: string, layout?: string) {
     if (!this.validateServerId(serverId) || !this.hostDirIsKnown(serverId)) throw new BadRequestException('Invalid server directory');
     if (this.lifecycleOperations.has(serverId) || this.restoring.has(serverId)) throw new ConflictException('A server operation is in progress');
     this.restoring.add(serverId);
     try {
-      return await this.backupFor(serverId).restore(snapshotId);
+      return await this.backupFor(serverId).restore(snapshotId, layout, async () => {
+        const config = await this.composeService.getServerConfig(serverId);
+        if (!config?.serverExists) throw new NotFoundException('Server not found');
+        if (config.edition === 'BEDROCK' || !config.enableBackup || config.backupMethod !== 'restic') {
+          throw new BadRequestException('Restore requires a Java server with restic backups enabled');
+        }
+        if (!this.composeService.hasRestorableDataMount(config)) {
+          throw new BadRequestException('Panel restore requires the server’s mc-data directory to be mounted at /data');
+        }
+      });
     } finally {
       this.restoring.delete(serverId);
     }

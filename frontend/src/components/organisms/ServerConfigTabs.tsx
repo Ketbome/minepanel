@@ -360,7 +360,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
         </div>
       )}
 
-      {activeTab !== "backups" && backupRestore.restoring && <p role="status" className="text-sm">{backupRestore.restoreStatus}</p>}
+      {activeTab !== "backups" && backupRestore.restoreStatus && <p role="status" className="text-sm">{backupRestore.restoreStatus}</p>}
       <form onSubmit={handleSubmit}>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="mc-panel min-w-0 p-2 sm:p-4 text-gray-200 min-h-[400px]">
