@@ -1,5 +1,4 @@
 import { CSSProperties, FC, useState } from "react";
-import styles from "./player-inventory.module.css";
 import Image from "next/image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getPublicEnv } from "@/lib/public-env";
@@ -145,7 +144,7 @@ const Slot: FC<{ item?: PlayerItem | null; version?: string | null; emptySlot?: 
 const Grid: FC<{ items: PlayerItem[]; slots: number[]; version?: string | null }> = ({ items, slots, version }) => {
   const bySlot = new Map(items.map((item) => [item.slot, item]));
   return (
-    <div className="grid grid-cols-9 gap-1">
+    <div className="grid grid-cols-9 gap-0.5 @min-[481px]/inventory:gap-1">
       {slots.map((slot) => (
         <Slot key={`${slot}-${bySlot.get(slot)?.id}`} item={bySlot.get(slot)} version={version} />
       ))}
@@ -160,29 +159,29 @@ export const PlayerInventory: FC<{ profile: PlayerInventoryData; textureVersion?
   const armor = new Map(profile.armor.map((item) => [item.slot, item]));
 
   return (
-    <div className={styles.inventory}>
-      <div className={styles.layout}>
-        <div className={styles.equipment}>
+    <div className="@container/inventory">
+      <div className="flex flex-col items-start gap-4 @min-[481px]/inventory:flex-row">
+        <div className="flex items-end gap-3 @min-[481px]/inventory:grid @min-[481px]/inventory:w-12">
           <div>
-            <p className={styles.label}>{t("armor")}</p>
-            <div className={styles.armor}>
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">{t("armor")}</p>
+            <div className="mt-1 grid grid-cols-[repeat(4,min(9cqw,2.5rem))] gap-1 @min-[481px]/inventory:grid-cols-1">
               {ARMOR_SLOTS.map((slot) => (
                 <Slot key={`${slot}-${armor.get(slot)?.id}`} item={armor.get(slot)} version={textureVersion} emptySlot={slot} />
               ))}
             </div>
           </div>
           <div>
-            <p className={styles.label}>{t("offhand")}</p>
-            <div className={styles.offhand}>
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">{t("offhand")}</p>
+            <div className="mt-1 w-[min(9cqw,2.5rem)] @min-[481px]/inventory:w-12">
               <Slot key={profile.offhand?.id} item={profile.offhand} version={textureVersion} emptySlot={-106} />
             </div>
           </div>
         </div>
-        <div className={styles.storage}>
-          <p className={styles.label}>{t("inventory")}</p>
+        <div className="grid w-full min-w-0 max-w-md gap-2 @min-[481px]/inventory:flex-1">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">{t("inventory")}</p>
           <Grid items={profile.inventory} slots={range(9, 35)} version={textureVersion} />
           <Grid items={profile.inventory} slots={range(0, 8)} version={textureVersion} />
-          <p className={styles.label}><Image src="/images/ender_chest.webp" alt="" width={14} height={14} className="pixelated" />{t("enderChest")}</p>
+          <p className="flex items-center gap-2 text-xs text-muted-foreground"><Image src="/images/ender_chest.webp" alt="" width={14} height={14} className="pixelated" />{t("enderChest")}</p>
           <Grid items={profile.enderChest} slots={range(0, 26)} version={textureVersion} />
         </div>
       </div>

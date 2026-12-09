@@ -11,7 +11,6 @@ import { PlayerSessions } from "./PlayerSessions";
 import { PlayerVitals } from "./PlayerVitals";
 import { formatDimension, formatDistance, formatPlayTime, humanizeId, idNamespace } from "./player-format";
 
-import styles from "./players-workspace.module.css";
 
 interface PlayerProfilePanelProps {
   serverId: string;
@@ -22,8 +21,8 @@ interface PlayerProfilePanelProps {
 }
 
 const StatCard: FC<{ label: string; value: string | number; icon: LucideIcon }> = ({ label, value, icon: Icon }) => (
-  <div className={styles.stat}>
-    <p><Icon aria-hidden="true"/>{label}</p>
+  <div className="min-w-0 border border-border bg-card p-3">
+    <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon aria-hidden="true" className="size-3.5 shrink-0" />{label}</p>
     <p className="text-lg font-minecraft text-gray-100 tabular-nums">{value}</p>
   </div>
 );
@@ -63,23 +62,23 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
 
   return (
     <div className="space-y-4">
-      <header className={styles.hero}>
-        <div className={styles.heroAvatar}><PlayerAvatar uuid={profile.uuid} name={name} size={56} /></div>
-        <div className={styles.identity}>
-          <h3>{name}</h3>
-          <p title={profile.uuid}>{profile.uuid}</p>
+      <header className="mc-titlebar flex flex-wrap items-center gap-3 px-3 py-4">
+        <div className="mc-slot shrink-0 p-1"><PlayerAvatar uuid={profile.uuid} name={name} size={56} /></div>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-minecraft text-xl wrap-anywhere">{name}</h3>
+          <p title={profile.uuid} className="break-all font-mono text-xs text-muted-foreground">{profile.uuid}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className={styles.status} data-online={online}><i />{t(online ? "online" : "offline")}</span>
+          <span className="mc-tag px-1.5 py-0.5 text-xs text-muted-foreground data-[online=true]:text-emerald-400" data-online={online}>{t(online ? "online" : "offline")}</span>
           {profile.op && <Badge className="bg-amber-600/30 text-amber-300">OP {profile.opLevel}</Badge>}
           {profile.whitelisted && <Badge className="bg-blue-600/30 text-blue-300">{t("whitelist")}</Badge>}
           {profile.banned && <Badge className="bg-red-600/30 text-red-300">{t("banned")}</Badge>}
         </div>
         </div>
-        <div className={styles.heroActions}>{actions}</div>
+        <div className="self-start">{actions}</div>
       </header>
 
       <Tabs defaultValue="profile">
-        <TabsList className={styles.tabs}>
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="profile">{t("profile")}</TabsTrigger>
           <TabsTrigger value="inventory">{t("inventory")}</TabsTrigger>
           <TabsTrigger value="sessions">{t("sessions")}</TabsTrigger>
@@ -89,7 +88,7 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
 
         <TabsContent value="profile" className="space-y-3 pt-3">
           {profile.vitals && <PlayerVitals vitals={profile.vitals} effects={profile.effects} />}
-          <div className={styles.stats}>
+          <div className="grid grid-cols-2 gap-2 @min-[821px]:grid-cols-4">
             <StatCard icon={Clock3} label={t("playTime")} value={formatPlayTime(profile.stats.playTimeTicks)} />
             <StatCard icon={Skull} label={t("deaths")} value={profile.stats.deaths} />
             <StatCard icon={Swords} label={t("mobKills")} value={profile.stats.mobKills} />
@@ -100,12 +99,12 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
             <StatCard icon={Calendar} label={t("lastSeen")} value={profile.lastSeen ? new Date(profile.lastSeen).toLocaleDateString(language) : t("never")} />
           </div>
           <div className="grid sm:grid-cols-2 gap-2 text-sm">
-            <div className={styles.location}>
-              <p className="text-xs text-gray-400"><MapPin />{t("lastPosition")}</p>
+            <div className="border border-border bg-card p-3">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="size-3.5" />{t("lastPosition")}</p>
               <p className="text-gray-200">{formatLocation(profile.position)}</p>
             </div>
-            <div className={styles.location}>
-              <p className="text-xs text-gray-400"><Flag />{t("spawnPoint")}</p>
+            <div className="border border-border bg-card p-3">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Flag className="size-3.5" />{t("spawnPoint")}</p>
               <p className="text-gray-200">{formatLocation(profile.spawn)}</p>
             </div>
           </div>
@@ -133,7 +132,7 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
           {statRows.length === 0 ? (
             <p className="text-gray-500 text-sm">{t("noStats")}</p>
           ) : (
-            <div className={`${styles.statScroll} border border-gray-700/50`}>
+            <div className="max-h-96 overflow-auto border border-border [scrollbar-gutter:stable] [&_td:first-child]:wrap-anywhere [&_td:last-child]:whitespace-nowrap">
               <table className="w-full text-sm">
                 <tbody>
                   {statRows.map((row) => (

@@ -1,5 +1,4 @@
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
-import styles from "../players/players-workspace.module.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, PackageSearch, RefreshCw, Search, UserPlus, Users } from "lucide-react";
@@ -161,22 +160,22 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
   ];
 
   return (
-    <section className={styles.workspace} aria-label={t("players")}>
-      <header className={styles.heading}>
-        <div className={styles.title}><Users aria-hidden="true" /><h2>{t("players")}</h2>
-          <span className={styles.total}>{counts.all}</span>
+    <section className="@container min-w-0 text-foreground" aria-label={t("players")}>
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2"><Users aria-hidden="true" className="size-5 text-emerald-400" /><h2 className="font-minecraft text-2xl">{t("players")}</h2>
+          <span className="mc-count text-sm text-muted-foreground">{counts.all}</span>
         </div>
-        <div className={styles.tools}>
+        <div className="flex flex-wrap items-center gap-2 [&_svg]:size-4 [&_button[aria-expanded=true]]:border-emerald-500">
           <Button type="button" variant="outline" size="sm" aria-expanded={tool === "items"} onClick={() => setTool(tool === "items" ? null : "items")}><PackageSearch />{t("findPlayerItem")}</Button>
           {isRunning && <Button type="button" variant="outline" size="sm" aria-expanded={tool === "whitelist"} onClick={() => setTool(tool === "whitelist" ? null : "whitelist")}><UserPlus />{t("addToWhitelist")}</Button>}
           <Button type="button" variant="ghost" size="icon" aria-label={t("refresh")} onClick={() => { void load(); setRevision((value) => value + 1); }} disabled={loading}><RefreshCw className={loading ? "animate-spin" : ""} /></Button>
         </div>
       </header>
-      {tool === "whitelist" && isRunning && <div className={styles.toolPanel}>
+      {tool === "whitelist" && isRunning && <div className="mc-panel mb-4 flex flex-wrap items-center gap-2 p-3 [&>input]:min-w-40 [&>input]:flex-1 [&>div]:w-full">
         <Input autoFocus aria-label={t("playerName")} value={newPlayer} onChange={(e) => setNewPlayer(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addToWhitelist(); } }} placeholder={t("playerName")} />
         <Button type="button" onClick={addToWhitelist} disabled={!newPlayer.trim()}>{t("addToWhitelist")}</Button>
       </div>}
-      {tool === "items" && <div className={styles.toolPanel}>
+      {tool === "items" && <div className="mc-panel mb-4 flex flex-wrap items-center gap-2 p-3 [&>input]:min-w-40 [&>input]:flex-1 [&>div]:w-full">
           <div className="flex w-full gap-2">
             <Input autoFocus aria-label={t("findPlayerItem")} value={itemQuery} onChange={(e) => setItemQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); findItem(); } }} placeholder={t("findItem")} />
             <Button type="button" variant="outline" onClick={findItem} disabled={searchingItems || itemQuery.trim().length < 2}>{t("search")}</Button>
@@ -205,23 +204,24 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
             </div>
           )}
         </div>}
-        <div className={styles.columns} data-detail={detailOpen}>
-          <aside className={styles.roster}>
-            <div className={styles.rosterHead}><strong>{t("playerRoster")}</strong><span><i />{counts.online} {t("online")}</span></div>
-            <label className={styles.search}><Search aria-hidden="true"/><Input aria-label={t("searchPlayers")} value={query} onChange={(e) => { setQuery(e.target.value); setSelected(null); }} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder={t("searchPlayers")} /></label>
-            <div className={styles.filters}>
+        <div className="grid items-start gap-4 @min-[651px]:grid-cols-[clamp(13rem,26%,19rem)_minmax(0,1fr)]">
+          <aside className={`mc-panel min-w-0 p-3 ${detailOpen ? "hidden @min-[651px]:block" : ""}`}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><strong>{t("playerRoster")}</strong><span className="flex items-center gap-1.5 text-xs text-emerald-400"><i className="size-2 rounded-full bg-emerald-400" />{counts.online} {t("online")}</span></div>
+            <label className="relative block"><Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-8" aria-label={t("searchPlayers")} value={query} onChange={(e) => { setQuery(e.target.value); setSelected(null); }} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder={t("searchPlayers")} /></label>
+            <div className="flex flex-wrap gap-1 border-b border-border py-3">
               {filters.map(({ value, label }) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => { setFilter(value); setSelected(null); }}
+                  className="border border-transparent px-2 py-1 text-xs hover:bg-muted aria-pressed:border-emerald-500 aria-pressed:bg-emerald-400/10 aria-pressed:text-emerald-400"
                   aria-pressed={filter === value}
                 >
                   {label} <small>{counts[value]}</small>
                 </button>
               ))}
             </div>
-            <ul className={styles.list}>
+            <ul className="mt-2 max-h-[36rem] overflow-y-auto">
               {visible.length === 0 && <li role="status" className="text-gray-400 text-sm py-6 text-center">{t(loading ? "loading" : "noPlayersFound")}</li>}
               {visible.map((row) => (
                 <li key={row.key} className="flex items-center gap-1">
@@ -230,7 +230,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
                     disabled={!row.summary}
                     onClick={() => selectPlayer(row.key)}
                     aria-pressed={selectedRow?.key === row.key}
-                    className={styles.row}
+                    className="flex min-w-0 flex-1 items-center gap-2 border-l-2 border-transparent px-2 py-2.5 text-left hover:bg-muted aria-pressed:border-emerald-500 aria-pressed:bg-emerald-400/10"
                   >
                     <PlayerAvatar uuid={row.summary?.uuid} name={row.name} />
                     <span className="min-w-0 flex-1">
@@ -245,7 +245,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
                           : t("playerNoDataYet")}
                       </span>
                     </span>
-                    <i className={styles.presence} data-online={row.online} aria-label={t(row.online ? "online" : "offline")} />
+                    <i className="size-2 shrink-0 rounded-full bg-muted-foreground data-[online=true]:bg-emerald-400" data-online={row.online} aria-label={t(row.online ? "online" : "offline")} />
                   </button>
                   {!row.summary && <PlayerActions name={row.name} online whitelisted={false} op={false} banned={false} disabled={!isRunning} onRun={runCommand} spawnPoint={spawnPoint} />}
                 </li>
@@ -253,8 +253,8 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
             </ul>
           </aside>
 
-          <div className={styles.detail}>
-            <Button type="button" variant="ghost" className={styles.back} onClick={() => setDetailOpen(false)}><ArrowLeft />{t("playerRoster")}</Button>
+          <div className={`mc-panel min-w-0 p-3 @min-[651px]:p-4 ${detailOpen ? "" : "hidden @min-[651px]:block"}`}>
+            <Button type="button" variant="ghost" className="mb-2 @min-[651px]:hidden" onClick={() => setDetailOpen(false)}><ArrowLeft />{t("playerRoster")}</Button>
             <PlayerProfilePanel
               serverId={serverId}
               key={uuid}
