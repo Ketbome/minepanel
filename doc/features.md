@@ -444,6 +444,8 @@ managed `mc-data:/data` bind and do not support custom mounts within `/data/worl
 To restore, stop the server, select a snapshot and confirm the world name and timestamp.
 Changes in that world since the snapshot are replaced. Start the server after the restore. If the panel reports pending cleanup, it has installed
 the restored world and will retry cleanup automatically before allowing the server to start.
+The list shows the total size of the saved snapshots. Choose **Delete** next to a snapshot and confirm its world and date to free the space. This leaves the live world and its restore rollback copy intact. Deletion requires permission to manage server files.
+
 Viewing snapshots requires permission to view or manage server files. Creating a snapshot requires permission to manage those files. Restore requires an administrator. Local snapshots are stored under
 `servers/<id>/backups/bedrock/`; keep a separate copy for recovery from disk loss.
 

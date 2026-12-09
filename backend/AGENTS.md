@@ -490,8 +490,7 @@ StartedAt, since restarting only Minecraft does not reset the backup schedule.
 
 Restic snapshot restore uses a temporary Compose backup service, filters full /data snapshots by server hostname, verifies the staged data, and preserves the previous directory. Keep start, restart, deletion and data reset fenced during restore. Drain admitted file mutations before replacing game data and cover file-browser writes through both server IDs and the admin root. Serialize recovery per server and verify the published directory before rotating the rollback copy.
 
-- `src/bedrock-backups/` handles live Bedrock world snapshots. Use the per-server world operation
-  lock for destructive lifecycle transitions and restores. Persist a journal before holding saves
+- `src/bedrock-backups/` handles live Bedrock world snapshots. Use the shared restore guard for Bedrock operations. Lifecycle actions may overlap each other, including force-stop, while snapshots and restores need exclusive access. Persist a journal before holding saves
   or replacing a world. Keep Bedrock’s manifest byte lengths for LevelDB and verify the checksums
   in staging before replacing a stopped world. Verify configured and actual Docker world mounts.
   Sync the journal and staging directories before moving the old world, then sync the replacement

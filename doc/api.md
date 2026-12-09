@@ -218,6 +218,9 @@ timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything el
   RCON; needs the **console** permission. Bedrock answers `supported: false`. `complete: false`
   means the list is the vanilla one and modded rules may be missing (1.21.11+ no longer lists
   rules in `help gamerule`)
+- `DELETE /servers/:id/backups/bedrock/:snapshotId` permanently removes that server’s selected
+  snapshot and returns HTTP 204. Requires permission to manage server files and is available
+  while the server is running or stopped. A concurrent server operation returns HTTP 409.
 - `GET /servers/:id/backups/bedrock` lists local snapshots with `id`, `world`, `createdAt` and
   `bytes`. Requires server access and permission to view or manage server files.
 - `POST /servers/:id/backups/bedrock` takes a snapshot of the running Bedrock world.

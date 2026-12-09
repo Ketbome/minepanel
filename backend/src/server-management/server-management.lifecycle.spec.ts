@@ -799,6 +799,22 @@ describe('ServerManagementService lifecycle', () => {
       }
     });
 
+    it.each(['startServer', 'stopServer'] as const)('allows force-stop during %s and holds restore until both lifecycle actions settle', async (operation) => {
+      let finish: (ok: boolean) => void;
+      const internal = operation === 'startServer' ? 'startServerInternal' : 'stopServerInternal';
+      jest.spyOn(service as any, internal).mockImplementation(() => new Promise<boolean>((resolve) => { finish = resolve; }));
+      const forced = jest.spyOn(service as any, 'forceStopServerInternal').mockResolvedValue(true);
+      const first = service[operation]('srv');
+      expect(await service.forceStopServer('srv')).toBe(true);
+      expect(forced).toHaveBeenCalledWith('srv');
+      expect(service.acquireWorldOperation('srv')).toBeUndefined();
+      finish!(true);
+      await first;
+      const release = service.acquireWorldOperation('srv')!;
+      expect(await service.forceStopServer('srv')).toBe(false);
+      release();
+    });
+
     it('rejects a restore while an earlier stop is pending', async () => {
       let finish: () => void;
       route(/docker compose down/, () => new Promise((resolve) => { finish = () => resolve({ stdout: '' }); }));

@@ -86,3 +86,5 @@ and discards late replies after changing servers. History survives the Commands/
 switch within the tab, but clears when leaving the tab, refreshing or changing servers.
 
 Bedrock’s **Backups** tab lists local world snapshots, creates a backup while running, and confirms the selected snapshot before restoring to a stopped server.
+
+The Bedrock Backups tab totals the listed snapshot sizes and lets users with server file management permission delete a selected snapshot after confirmation.

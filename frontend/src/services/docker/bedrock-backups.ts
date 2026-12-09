@@ -20,3 +20,7 @@ export async function createBedrockSnapshot(serverId: string) {
 export async function restoreBedrockSnapshot(serverId: string, snapshotId: string) {
   return (await api.post<{ success: true; world: string; previousPath: string | null; cleanupPending: boolean }>(`${path(serverId)}/${encodeURIComponent(snapshotId)}/restore`)).data;
 }
+
+export async function deleteBedrockSnapshot(serverId: string, snapshotId: string) {
+  await api.delete(`${path(serverId)}/${encodeURIComponent(snapshotId)}`);
+}

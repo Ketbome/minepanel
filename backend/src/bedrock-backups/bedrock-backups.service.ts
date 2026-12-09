@@ -6,6 +6,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { withRestoreExclusion } from 'src/common/fs/server-file-operations';
 import { assertContained } from 'src/common/fs/contained-path';
 import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { ServerStoreService } from 'src/docker-compose/server-store.service';
@@ -82,7 +83,7 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
       const release = this.management.acquireWorldOperation(id, true);
       if (!release) continue;
       try {
-        await this.recover(id);
+        await withRestoreExclusion(path.join(this.servers, id), () => this.recover(id));
       } catch {
         this.logger.error(`Bedrock backup recovery pending for ${id}`);
       } finally {
@@ -282,55 +283,79 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
     return snapshots.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  async remove(id: string, snapshotId: string) {
+    await this.requireServer(id);
+    if (!SNAPSHOT_ID.test(snapshotId)) throw new BadRequestException('Invalid snapshot ID');
+    const release = this.management.acquireWorldOperation(id);
+    if (!release) throw new ConflictException('Another server operation is in progress');
+    try {
+      await withRestoreExclusion(path.join(this.servers, id), async () => {
+        const root = await this.root(id);
+        const snapshot = await checkedPath(root, snapshotId);
+        await readSnapshot(root, snapshotId).catch((error) => { if (absent(error)) throw new NotFoundException('Snapshot not found'); throw error; });
+        // Keep metadata until the payload is gone so an interrupted removal stays visible and retryable.
+        await fs.rm(await checkedPath(snapshot, 'world'), { recursive: true, force: true });
+        await syncDirectory(snapshot);
+        await fs.unlink(path.join(snapshot, 'metadata.json'));
+        await fs.rmdir(snapshot);
+        await syncDirectory(root);
+      });
+    } finally { release(); }
+  }
+
   async create(id: string) {
     await this.requireServer(id);
     const release = this.management.acquireWorldOperation(id, true);
     if (!release) throw new ConflictException('Another server operation is in progress');
     try {
-      if (this.pending.has(id)) await this.recover(id);
-      const data = await this.data(id);
-      const active = await this.management.getBackupContainer(id);
-      if (active && !active.usesPanelWorldMount) throw new ConflictException('Container uses a custom Bedrock world mount');
-      if (active?.status !== 'running') throw new ConflictException('Start the Bedrock server to back up its live world');
-      const root = await this.root(id);
-      await fs.mkdir(root, { recursive: true });
-      const snapshotId = randomUUID();
-      const stage = await checkedPath(root, '.partial-' + snapshotId);
-      await fs.mkdir(stage, { mode: 0o700 });
-      let snap: Snapshot;
-      try {
-        await this.remember(id, { type: 'hold', id: snapshotId, container: active.id, startedAt: active.startedAt });
-        const status = await this.saveStatus(active.id, 'save hold', /^\[[^\]\r\n]+ (?:INFO|ERROR)\] (Saving\.\.\.|The command is already running)\.?\r?$/m);
-        if (status !== 'Saving...') {
-          // Another operator owns this hold. Clean our staging without resuming their save.
-          await this.forget(id);
-          throw new ConflictException('Bedrock is already saving');
-        }
-        const { world, files } = await this.savedFiles(active.id);
-        snap = { id: snapshotId, world, createdAt: new Date().toISOString(), bytes: 0, files: [] };
-        for (const file of await this.worldFiles(data, world, files)) {
-          const source = await checkedPath(data, 'worlds', world, file.path);
-          const sha256 = await copyPrefix(data, source, path.join(stage, 'world', file.path), file.size, undefined, file.extra);
-          snap.files.push({ path: file.path, size: file.size, sha256 });
-          snap.bytes += file.size;
-        }
-        const metadata = JSON.stringify(snap);
-        if (Buffer.byteLength(metadata) > MAX_METADATA_BYTES) throw new BadRequestException('Bedrock world manifest exceeds the snapshot size limit');
-        await fs.writeFile(path.join(stage, 'metadata.json'), metadata, { flag: 'wx' });
-        const stillActive = await this.management.getBackupContainer(id);
-        if (stillActive?.id !== active.id || stillActive.startedAt !== active.startedAt || stillActive.status !== 'running') {
-          throw new ConflictException('The Bedrock server restarted during backup');
-        }
-        await this.resume(active.id);
-        await fs.rename(stage, path.join(root, snapshotId));
-        await this.forget(id);
-      } catch (error) {
-        if (this.pending.has(id)) await this.recover(id);
-        else await fs.rm(stage, { recursive: true, force: true });
-        throw error;
-      }
-      return snapshotInfo(snap);
+      return await withRestoreExclusion(path.join(this.servers, id), () => this.createExclusive(id));
     } finally { release(); }
+  }
+
+  private async createExclusive(id: string) {
+    if (this.pending.has(id)) await this.recover(id);
+    const data = await this.data(id);
+    const active = await this.management.getBackupContainer(id);
+    if (active && !active.usesPanelWorldMount) throw new ConflictException('Container uses a custom Bedrock world mount');
+    if (active?.status !== 'running') throw new ConflictException('Start the Bedrock server to back up its live world');
+    const root = await this.root(id);
+    await fs.mkdir(root, { recursive: true });
+    const snapshotId = randomUUID();
+    const stage = await checkedPath(root, '.partial-' + snapshotId);
+    await fs.mkdir(stage, { mode: 0o700 });
+    let snap: Snapshot;
+    try {
+      await this.remember(id, { type: 'hold', id: snapshotId, container: active.id, startedAt: active.startedAt });
+      const status = await this.saveStatus(active.id, 'save hold', /^\[[^\]\r\n]+ (?:INFO|ERROR)\] (Saving\.\.\.|The command is already running)\.?\r?$/m);
+      if (status !== 'Saving...') {
+        // Another operator owns this hold. Clean our staging without resuming their save.
+        await this.forget(id);
+        throw new ConflictException('Bedrock is already saving');
+      }
+      const { world, files } = await this.savedFiles(active.id);
+      snap = { id: snapshotId, world, createdAt: new Date().toISOString(), bytes: 0, files: [] };
+      for (const file of await this.worldFiles(data, world, files)) {
+        const source = await checkedPath(data, 'worlds', world, file.path);
+        const sha256 = await copyPrefix(data, source, path.join(stage, 'world', file.path), file.size, undefined, file.extra);
+        snap.files.push({ path: file.path, size: file.size, sha256 });
+        snap.bytes += file.size;
+      }
+      const metadata = JSON.stringify(snap);
+      if (Buffer.byteLength(metadata) > MAX_METADATA_BYTES) throw new BadRequestException('Bedrock world manifest exceeds the snapshot size limit');
+      await fs.writeFile(path.join(stage, 'metadata.json'), metadata, { flag: 'wx' });
+      const stillActive = await this.management.getBackupContainer(id);
+      if (stillActive?.id !== active.id || stillActive.startedAt !== active.startedAt || stillActive.status !== 'running') {
+        throw new ConflictException('The Bedrock server restarted during backup');
+      }
+      await this.resume(active.id);
+      await fs.rename(stage, path.join(root, snapshotId));
+      await this.forget(id);
+    } catch (error) {
+      if (this.pending.has(id)) await this.recover(id);
+      else await fs.rm(stage, { recursive: true, force: true });
+      throw error;
+    }
+    return snapshotInfo(snap);
   }
 
   private async requireStopped(id: string) {
@@ -345,72 +370,76 @@ export class BedrockBackupsService implements OnApplicationBootstrap, OnModuleDe
     const release = this.management.acquireWorldOperation(id, true);
     if (!release) throw new ConflictException('Another server operation is in progress');
     try {
-      if (this.pending.has(id)) await this.recover(id);
-      await this.requireStopped(id);
-      const data = await this.data(id);
-      const root = await this.root(id);
-      await checkedPath(root, snapshotId);
-      const snapshot = await readSnapshot(root, snapshotId).catch((error) => { if (absent(error)) throw new NotFoundException('Snapshot not found'); throw error; });
-      const worlds = await checkedPath(data, 'worlds');
-      // A world restore may follow a data clear. Recreate the parent under the game
-      // mount and give it the same ownership as the other game-managed directories.
-      if (!(await exists(worlds))) {
-        const owner = await fs.stat(data);
-        await fs.mkdir(worlds);
-        if (process.getuid() !== owner.uid || process.getgid() !== owner.gid) await fs.chown(worlds, owner.uid, owner.gid);
-        await syncDirectory(data);
-      }
-      const target = await checkedPath(data, 'worlds', snapshot.world);
-      const hadPrevious = await exists(target);
-      const owner = await fs.stat(hadPrevious ? target : worlds);
-      const stageId = randomUUID();
-      const stage = await checkedPath(data, 'worlds', '.restore-' + stageId);
-      const replacement = path.join(stage, 'new');
-      const previousPath = hadPrevious ? path.posix.join('mc-data', 'worlds', '.restore-' + stageId, 'previous') : null;
-      await this.remember(id, { type: 'restore', id: stageId, world: snapshot.world, hadPrevious });
-      try {
-        await fs.mkdir(stage, { mode: 0o700 });
-        await fs.mkdir(replacement);
-        for (const file of snapshot.files) {
-          const source = await checkedPath(root, snapshotId, 'world', file.path);
-          const dest = await checkedPath(data, 'worlds', '.restore-' + stageId, 'new', file.path);
-          const digest = await copyPrefix(root, source, dest, file.size, owner, true);
-          if (digest !== file.sha256) throw new BadRequestException('Snapshot checksum mismatch');
-        }
-        // BDS also needs write access to the LevelDB directories when it next starts.
-        const dirs = new Set([replacement]);
-        for (const f of snapshot.files) {
-          let folder = path.dirname(path.join(replacement, f.path));
-          while (folder !== replacement && !dirs.has(folder)) { dirs.add(folder); folder = path.dirname(folder); }
-        }
-        for (const dir of [...dirs].sort((a, b) => b.length - a.length)) {
-          if (process.getuid() !== owner.uid || process.getgid() !== owner.gid) await fs.chown(dir, owner.uid, owner.gid);
-          await syncDirectory(dir);
-        }
-        await syncDirectory(stage);
-        await syncDirectory(worlds);
-        await this.requireStopped(id);
-        if (await exists(target) !== hadPrevious) throw new ConflictException('The world changed during restore');
-        if (hadPrevious) {
-          await fs.rename(target, path.join(stage, 'previous'));
-          await syncDirectory(stage);
-          await syncDirectory(worlds);
-        }
-        await fs.rename(replacement, target);
-      } catch (error) {
-        await this.recover(id);
-        throw error;
-      }
-      // Recovery durably records the rollback and prunes its predecessor. Any failure keeps the start fence.
-      try {
-        await syncDirectory(worlds);
-        await syncDirectory(stage);
-        await this.recover(id);
-      } catch {
-        this.logger.warn(`Bedrock world installed for ${id}; restore cleanup pending`);
-        return { success: true, world: snapshot.world, previousPath, cleanupPending: true };
-      }
-      return { success: true, world: snapshot.world, previousPath, cleanupPending: false };
+      return await withRestoreExclusion(path.join(this.servers, id), () => this.restoreExclusive(id, snapshotId));
     } finally { release(); }
+  }
+
+  private async restoreExclusive(id: string, snapshotId: string) {
+    if (this.pending.has(id)) await this.recover(id);
+    await this.requireStopped(id);
+    const data = await this.data(id);
+    const root = await this.root(id);
+    await checkedPath(root, snapshotId);
+    const snapshot = await readSnapshot(root, snapshotId).catch((error) => { if (absent(error)) throw new NotFoundException('Snapshot not found'); throw error; });
+    const worlds = await checkedPath(data, 'worlds');
+    // A world restore may follow a data clear. Recreate the parent under the game
+    // mount and give it the same ownership as the other game-managed directories.
+    if (!(await exists(worlds))) {
+      const owner = await fs.stat(data);
+      await fs.mkdir(worlds);
+      if (process.getuid() !== owner.uid || process.getgid() !== owner.gid) await fs.chown(worlds, owner.uid, owner.gid);
+      await syncDirectory(data);
+    }
+    const target = await checkedPath(data, 'worlds', snapshot.world);
+    const hadPrevious = await exists(target);
+    const owner = await fs.stat(hadPrevious ? target : worlds);
+    const stageId = randomUUID();
+    const stage = await checkedPath(data, 'worlds', '.restore-' + stageId);
+    const replacement = path.join(stage, 'new');
+    const previousPath = hadPrevious ? path.posix.join('mc-data', 'worlds', '.restore-' + stageId, 'previous') : null;
+    await this.remember(id, { type: 'restore', id: stageId, world: snapshot.world, hadPrevious });
+    try {
+      await fs.mkdir(stage, { mode: 0o700 });
+      await fs.mkdir(replacement);
+      for (const file of snapshot.files) {
+        const source = await checkedPath(root, snapshotId, 'world', file.path);
+        const dest = await checkedPath(data, 'worlds', '.restore-' + stageId, 'new', file.path);
+        const digest = await copyPrefix(root, source, dest, file.size, owner, true);
+        if (digest !== file.sha256) throw new BadRequestException('Snapshot checksum mismatch');
+      }
+      // BDS also needs write access to the LevelDB directories when it next starts.
+      const dirs = new Set([replacement]);
+      for (const f of snapshot.files) {
+        let folder = path.dirname(path.join(replacement, f.path));
+        while (folder !== replacement && !dirs.has(folder)) { dirs.add(folder); folder = path.dirname(folder); }
+      }
+      for (const dir of [...dirs].sort((a, b) => b.length - a.length)) {
+        if (process.getuid() !== owner.uid || process.getgid() !== owner.gid) await fs.chown(dir, owner.uid, owner.gid);
+        await syncDirectory(dir);
+      }
+      await syncDirectory(stage);
+      await syncDirectory(worlds);
+      await this.requireStopped(id);
+      if (await exists(target) !== hadPrevious) throw new ConflictException('The world changed during restore');
+      if (hadPrevious) {
+        await fs.rename(target, path.join(stage, 'previous'));
+        await syncDirectory(stage);
+        await syncDirectory(worlds);
+      }
+      await fs.rename(replacement, target);
+    } catch (error) {
+      await this.recover(id);
+      throw error;
+    }
+    // Recovery durably records the rollback and prunes its predecessor. Any failure keeps the start fence.
+    try {
+      await syncDirectory(worlds);
+      await syncDirectory(stage);
+      await this.recover(id);
+    } catch {
+      this.logger.warn(`Bedrock world installed for ${id}; restore cleanup pending`);
+      return { success: true, world: snapshot.world, previousPath, cleanupPending: true };
+    }
+    return { success: true, world: snapshot.world, previousPath, cleanupPending: false };
   }
 }

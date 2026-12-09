@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post, Request } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, Post, Request } from '@nestjs/common';
 import { PayloadToken } from 'src/auth/models/token.model';
 import { UsersService } from 'src/users/services/users.service';
 import { AccessControlService } from 'src/users/services/access-control.service';
@@ -28,6 +28,15 @@ export class BedrockBackupsController {
     const snapshot = await this.backups.create(id);
     await this.audit.record({ actorUserId: actor.id, actorUsername: actor.username, category: 'server', serverId: id, action: 'create_bedrock_backup', summary: 'Created Bedrock world backup', metadata: { snapshotId: snapshot.id } });
     return snapshot;
+  }
+
+  @Delete(':snapshotId')
+  @HttpCode(204)
+  async remove(@Request() req: { user: PayloadToken }, @Param('id') id: string, @Param('snapshotId') snapshotId: string) {
+    const actor = await this.users.getRequestUser(req.user);
+    this.access.assertServerFiles(actor, id, true);
+    await this.backups.remove(id, snapshotId);
+    await this.audit.record({ actorUserId: actor.id, actorUsername: actor.username, category: 'server', serverId: id, action: 'delete_bedrock_backup', summary: 'Deleted Bedrock world snapshot', metadata: { snapshotId } });
   }
 
   @Post(':snapshotId/restore')

@@ -86,6 +86,25 @@ describe('BedrockBackupsService', () => {
     expect(await fs.readdir(state)).toEqual(['srv.previous']);
   });
 
+  it('deletes only the requested snapshot and keeps interrupted payload cleanup retryable', async () => {
+    const first = await service.create('srv');
+    const second = await service.create('srv');
+    const release = management.acquireWorldOperation('srv')!;
+    await expect(service.remove('srv', first.id)).rejects.toThrow(ConflictException);
+    release();
+    await expect(service.remove('srv', '../outside')).rejects.toThrow(BadRequestException);
+    await expect(service.remove('srv', randomUUID())).rejects.toThrow('Snapshot not found');
+    const remove = jest.spyOn(jest.requireActual('node:fs/promises'), 'rm').mockRejectedValueOnce(new Error('disk unavailable'));
+    try {
+      await expect(service.remove('srv', first.id)).rejects.toThrow('disk unavailable');
+    } finally { remove.mockRestore(); }
+    expect((await service.list('srv')).map(row => row.id)).toContain(first.id);
+    await service.remove('srv', first.id);
+    expect(await fs.readdir(backupRoot)).toEqual([second.id]);
+    expect(await service.list('srv')).toEqual([second]);
+    expect(await fs.readFile(path.join(level, 'level.dat'), 'utf8')).toBe('data');
+  });
+
   it('retains just the latest displaced world across restores and leaves user snapshots and folders alone', async () => {
     const snap = await service.create('srv');
     runtime.mockResolvedValue(null);

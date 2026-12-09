@@ -7,7 +7,7 @@ import { mcToast } from '@/lib/utils/minecraft-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { createBedrockSnapshot, listBedrockSnapshots, restoreBedrockSnapshot, type BedrockSnapshot } from '@/services/docker/bedrock-backups';
+import { createBedrockSnapshot, deleteBedrockSnapshot, listBedrockSnapshots, restoreBedrockSnapshot, type BedrockSnapshot } from '@/services/docker/bedrock-backups';
 
 interface Props {
   serverId: string;
@@ -16,6 +16,8 @@ interface Props {
   canRestore: boolean;
 }
 
+type SnapshotAction = { type: 'restore' | 'delete'; snapshot: BedrockSnapshot };
+
 export function BedrockBackupsTab({ serverId, status, canManage, canRestore }: Props) {
   const { t, language } = useLanguage();
   const [snapshots, setSnapshots] = useState<BedrockSnapshot[]>([]);
@@ -23,7 +25,7 @@ export function BedrockBackupsTab({ serverId, status, canManage, canRestore }: P
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState<BedrockSnapshot | null>(null);
+  const [selected, setSelected] = useState<SnapshotAction | null>(null);
   const [previousPath, setPreviousPath] = useState<string | null>(null);
   const pending = useRef(false);
 
@@ -38,14 +40,19 @@ export function BedrockBackupsTab({ serverId, status, canManage, canRestore }: P
     return () => controller.abort();
   }, [serverId, revision]);
 
-  const run = async (snapshot?: BedrockSnapshot) => {
-    if (pending.current || (snapshot ? !canRestore || status !== 'stopped' : !canManage || status !== 'running')) return;
+  const run = async (action?: SnapshotAction) => {
+    if (pending.current) return;
+    if (action?.type === 'restore' ? !canRestore || status !== 'stopped' : !canManage) return;
+    if (!action && status !== 'running') return;
     pending.current = true;
     setBusy(true);
     setSelected(null);
     try {
-      if (snapshot) {
-        const result = await restoreBedrockSnapshot(serverId, snapshot.id);
+      if (action?.type === 'delete') {
+        await deleteBedrockSnapshot(serverId, action.snapshot.id);
+        mcToast.success(t('bedrockSnapshotDeleted'));
+      } else if (action) {
+        const result = await restoreBedrockSnapshot(serverId, action.snapshot.id);
         setPreviousPath(result.previousPath);
         if (result.cleanupPending) mcToast.warning(t('bedrockRestoreCleanup'));
         else mcToast.success(t('bedrockRestoreDone'));
@@ -64,6 +71,7 @@ export function BedrockBackupsTab({ serverId, status, canManage, canRestore }: P
   };
 
   const date = (snapshot: BedrockSnapshot) => new Date(snapshot.createdAt).toLocaleString(language);
+  const actionLabel = selected?.type === 'delete' ? t('delete') : t('bedrockRestore');
   return (
     <Card>
       <CardHeader>
@@ -75,6 +83,7 @@ export function BedrockBackupsTab({ serverId, status, canManage, canRestore }: P
           {canManage && <Button type="button" variant="minepanel" disabled={busy || status !== 'running'} onClick={() => void run()}>{t('bedrockBackupNow')}</Button>}
           <Button type="button" variant="outline" disabled={loading || busy} onClick={() => setRevision((value) => value + 1)}><RefreshCw aria-hidden="true" />{t('refresh')}</Button>
         </div>
+        {!loading && !failed && <p className="text-sm">{t('bedrockSnapshotSize')} · {formatBytes(snapshots.reduce((sum, row) => sum + row.bytes, 0))}</p>}
         {previousPath && <p role="status" className="break-all text-sm">{t('bedrockPreviousWorld')} <code>{previousPath}</code></p>}
         {busy && <p role="status">{t('bedrockBackupWorking')}</p>}
         {loading ? <p role="status">{t('loading')}</p> : failed ? <p role="alert">{t('bedrockBackupListError')}</p> : snapshots.length === 0 ? <p>{t('bedrockBackupEmpty')}</p> : (
@@ -85,7 +94,8 @@ export function BedrockBackupsTab({ serverId, status, canManage, canRestore }: P
                   <p className="break-all font-medium">{row.world}</p>
                   <p className="text-sm text-gray-400"><time dateTime={row.createdAt}>{date(row)}</time> · {formatBytes(row.bytes)}</p>
                 </div>
-                {canRestore && <Button type="button" variant="outline" aria-label={`${t('bedrockRestore')} · ${row.world} · ${date(row)}`} disabled={busy || status !== 'stopped'} onClick={() => setSelected(row)}>{t('bedrockRestore')}</Button>}
+                {canRestore && <Button type="button" variant="outline" aria-label={`${t('bedrockRestore')} · ${row.world} · ${date(row)}`} disabled={busy || status !== 'stopped'} onClick={() => setSelected({ type: 'restore', snapshot: row })}>{t('bedrockRestore')}</Button>}
+                {canManage && <Button type="button" variant="outline" aria-label={`${t('delete')} · ${row.world} · ${date(row)}`} disabled={busy} onClick={() => setSelected({ type: 'delete', snapshot: row })}>{t('delete')}</Button>}
               </li>
             ))}
           </ul>
@@ -93,12 +103,12 @@ export function BedrockBackupsTab({ serverId, status, canManage, canRestore }: P
         <AlertDialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{t('bedrockRestore')}</AlertDialogTitle>
-              <AlertDialogDescription>{selected && t('bedrockRestoreConfirm').replace(/\{(world|date)\}/g, (_, key: string) => key === 'world' ? selected.world : date(selected))}</AlertDialogDescription>
+              <AlertDialogTitle>{actionLabel}</AlertDialogTitle>
+              <AlertDialogDescription>{selected && t(selected.type === 'delete' ? 'bedrockDeleteConfirm' : 'bedrockRestoreConfirm').replace(/\{(world|date)\}/g, (_, key: string) => key === 'world' ? selected.snapshot.world : date(selected.snapshot))}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-              <AlertDialogAction disabled={busy || status !== 'stopped'} onClick={() => { if (selected) void run(selected); }}>{t('bedrockRestore')}</AlertDialogAction>
+              <AlertDialogAction disabled={busy || (selected?.type === 'restore' && status !== 'stopped')} onClick={() => { if (selected) void run(selected); }}>{actionLabel}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

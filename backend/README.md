@@ -79,3 +79,5 @@ local backups. The game must be running to create one. `POST /servers/:id/backup
 allows an administrator to restore the snapshot’s named world while the game is stopped. The backend retains snapshots under
 the server’s `backups/bedrock/` directory and interrupted-operation journals beside SQLite.
 Both operations require the managed `mc-data:/data` mount. A restore verifies SHA-256 file checksums before replacing the world. The restore response includes `cleanupPending`. When true, the replacement is installed and the panel retries cleanup before allowing the server to start.
+
+Users with server file management permission can remove a Bedrock snapshot with `DELETE /servers/:id/backups/bedrock/:snapshotId`.
