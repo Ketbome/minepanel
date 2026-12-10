@@ -251,6 +251,11 @@ export interface ServerConfig {
   // Plugin specific (for SPIGOT, PAPER, BUKKIT, PUFFERFISH, PURPUR, LEAF, FOLIA)
   spigetResources?: string;
 
+  // Modrinth plugins installed via the plugin catalog. Serialized entries
+  // (slug or slug:versionId); each pinned version becomes a Modrinth download
+  // URL served through the PLUGINS env on server startup.
+  modrinthPlugins?: string;
+
   // Paper specific
   paperBuild?: string;
   paperChannel?: string;

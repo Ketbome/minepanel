@@ -1415,6 +1415,12 @@ export const tr: Record<TranslationKey, string> = {
   loaderNotDetected:
     'Yükleyici algılanamadı. Uyumluluk yalnızca Minecraft sürümüne göre filtreleniyor.',
   errorSearchingMods: 'Mod aranırken hata oluştu',
+  pluginsCatalogTitle: "Eklenti kataloğu",
+  pluginsCatalogDesc: "Modrinth'ten eklenti gözatın ve doğrudan bu sunucuya kurun",
+  pluginsCatalogLabel: "Kurulu eklentiler",
+  pluginsCatalogHelp: "Eklentiler sunucu başlatıldığında Modrinth'ten /plugins'a indirilir. Eklenti eklerken bir sürüm seçin.",
+  browsePlugins: "Eklentilere göz atın",
+  searchPlugins: "Eklenti ara",
   sortRelevance: 'Alaka düzeyi',
   sortDownloads: 'İndirme sayısı',
   sortUpdated: 'Yakın zamanda güncellenen',
