@@ -1015,7 +1015,7 @@ export class ServerManagementController {
     if (!this.dockerComposeService.hasRestorableDataMount(config)) {
       throw new BadRequestException('Panel restore requires the server’s mc-data directory to be mounted at /data');
     }
-    const result = await this.managementService.restoreBackup(id, snapshotId);
+    const result = await this.managementService.restoreBackup(id, snapshotId, config.backupIncludes);
     await this.recordServerAudit(user, 'restore_backup', id, `Restored snapshot ${snapshotId} for ${id}`, 'success', result);
     return result;
   }

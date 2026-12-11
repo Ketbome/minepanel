@@ -2006,12 +2006,12 @@ export class ServerManagementService {
     }
   }
 
-  async restoreBackup(serverId: string, snapshotId: string) {
+  async restoreBackup(serverId: string, snapshotId: string, includes?: string) {
     if (!this.validateServerId(serverId) || !this.hostDirIsKnown(serverId)) throw new BadRequestException('Invalid server directory');
     if (this.lifecycleOperations.has(serverId) || this.restoring.has(serverId)) throw new ConflictException('A server operation is in progress');
     this.restoring.add(serverId);
     try {
-      return await this.backupFor(serverId).restore(snapshotId);
+      return await this.backupFor(serverId).restore(snapshotId, includes);
     } finally {
       this.restoring.delete(serverId);
     }

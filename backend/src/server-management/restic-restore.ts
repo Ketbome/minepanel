@@ -43,12 +43,16 @@ export class ResticBackup {
     }
   }
 
-  async restore(id: string): Promise<{ previousData: string | null }> {
+  // mc-backup runs `restic backup` from /data with INCLUDES (default /data). A relative "."
+  // stores the files without the /data prefix, although the snapshot paths still say /data.
+  async restore(id: string, includes?: string): Promise<{ previousData: string | null }> {
     if (!/^[a-f0-9]{64}$/.test(id)) throw new BadRequestException('Invalid snapshot ID');
-    return withRestoreExclusion(this.directory, () => this.restoreExclusive(id));
+    const layout = includes?.trim() || '/data';
+    if (layout !== '.' && layout !== '/data') throw new BadRequestException('Panel restore only supports the "." or "/data" backup includes');
+    return withRestoreExclusion(this.directory, () => this.restoreExclusive(id, layout === '.'));
   }
 
-  private async restoreExclusive(id: string): Promise<{ previousData: string | null }> {
+  private async restoreExclusive(id: string, relative: boolean): Promise<{ previousData: string | null }> {
     await this.requireStopped();
     const snapshot = (await this.snapshots()).find((entry) => entry.id === id);
     if (!snapshot || snapshot.paths.length !== 1 || snapshot.paths[0] !== '/data') {
@@ -66,9 +70,20 @@ export class ResticBackup {
         await fs.writeFile(marker, '', { flag: 'wx' });
       }
       const mount = path.join(this.hostDirectory, path.basename(stage)) + ':/restore';
-      await this.runRestic(['restore', id, '--target', '/restore', '--verify'], ['-v', mount], 2 * 60 * 60 * 1000);
+      await this.runRestic(['restore', id, '--target', relative ? '/restore/data' : '/restore', '--verify'], ['-v', mount], 2 * 60 * 60 * 1000);
       const data = path.join(stage, 'data');
-      if (!(await fs.lstat(data)).isDirectory() || !(await fs.readdir(data)).length) throw new BadRequestException('Snapshot contains no data directory');
+      const staged = await fs.readdir(stage);
+      const contents = staged.length === 1 && staged[0] === 'data' && (await fs.lstat(data)).isDirectory() ? await fs.readdir(data) : [];
+      // A lone nested "data" means the snapshot was taken with the other includes setting.
+      if (!contents.length || (contents.length === 1 && contents[0] === 'data')) {
+        throw new BadRequestException('Snapshot layout does not match the server backup includes setting');
+      }
+      if (relative) {
+        // restic creates the target as root 0700; give it the live directory's owner and mode.
+        const owner = await fs.stat(live).catch(() => null);
+        if (owner) await fs.chown(data, owner.uid, owner.gid);
+        await fs.chmod(data, owner ? owner.mode & 0o7777 : 0o755);
+      }
       await this.requireStopped();
       if (!(await fs.pathExists(live))) {
         await fs.rename(data, live);

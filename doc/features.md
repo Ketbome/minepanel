@@ -498,6 +498,8 @@ access keys scoped to it.
 
 Panel restore requires the game container to mount the server’s `mc-data` directory at `/data`. Custom mounts beneath `/data`, such as a separate `/data/world`, can hide restored files. Use the manual procedure for these layouts. The panel’s read-only world-library mounts are supported.
 
+The snapshot layout depends on the backup container's `INCLUDES` variable (`backupIncludes` in `server.json`): `.` stores the files without the `/data` prefix, while `/data` or an unset value keeps it. The panel restores both. A snapshot taken with the other value, or with a custom list of paths, is rejected before the live data is touched; use the manual procedure for those.
+
 1. Stop the Java server from Minepanel. Open **Backups** and choose **Refresh snapshots**.
 2. As an administrator, choose **Restore** next to the snapshot you want. Confirm the snapshot ID. The restore uses the saved repository settings.
 3. Wait for verification to finish. The panel replaces `mc-data` with the files included in the snapshot and shows the directory holding the previous data (`mc-data.before-restore` inside the server directory). Files excluded from the backup are available in that previous directory. A subsequent successful restore replaces that rollback copy. Allow space for the current data, the rollback copy and the incoming snapshot during verification.
