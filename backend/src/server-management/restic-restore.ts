@@ -66,9 +66,20 @@ export class ResticBackup {
         await fs.writeFile(marker, '', { flag: 'wx' });
       }
       const mount = path.join(this.hostDirectory, path.basename(stage)) + ':/restore';
-      await this.runRestic(['restore', id, '--target', '/restore', '--verify'], ['-v', mount], 2 * 60 * 60 * 1000);
-      const data = path.join(stage, 'data');
-      if (!(await fs.lstat(data)).isDirectory() || !(await fs.readdir(data)).length) throw new BadRequestException('Snapshot contains no data directory');
+      await this.runRestic(['restore', id, '--target', '/restore/tree', '--verify'], ['-v', mount], 2 * 60 * 60 * 1000);
+      // `restic backup /data` keeps the data/ prefix in the tree. The panel's default INCLUDES "."
+      // backs up from inside /data and does not, although both record /data as the snapshot path.
+      const tree = path.join(stage, 'tree');
+      const top = await fs.readdir(tree).catch(() => []);
+      const absolute = top.length === 1 && top[0] === 'data' && (await fs.lstat(path.join(tree, 'data'))).isDirectory();
+      const data = absolute ? path.join(tree, 'data') : tree;
+      if (!top.length || !(await fs.readdir(data)).length) throw new BadRequestException('Snapshot contains no server data');
+      if (!absolute) {
+        // A relative snapshot carries no metadata for its root, and restic creates the target as root 0700.
+        const owner = await fs.stat(live).catch(() => null);
+        if (owner) await fs.chown(data, owner.uid, owner.gid);
+        await fs.chmod(data, owner ? owner.mode & 0o7777 : 0o755);
+      }
       await this.requireStopped();
       if (!(await fs.pathExists(live))) {
         await fs.rename(data, live);
