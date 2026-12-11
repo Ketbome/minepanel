@@ -42,7 +42,9 @@ describe('restic restore', () => {
       if (args.includes('restore')) {
         const mount = args.find((arg) => arg.endsWith(':/restore'));
         expect(mount).toMatch(/^\/host\/survival\/\.restic-[^/]+:\/restore$/);
-        await restoreTo(path.join(directory, path.basename(mount!.split(':')[0])));
+        const target = args[args.indexOf('--target') + 1];
+        expect(target).toBe('/restore/tree');
+        await restoreTo(path.join(directory, path.basename(mount!.split(':')[0]), 'tree'));
         return { stdout: '' };
       }
       throw new Error('Unexpected Docker command');
@@ -61,7 +63,7 @@ describe('restic restore', () => {
     expect(((await fs.readdir(directory)).filter(name => name !== '.restic-rollback-owned')).sort()).toEqual(['mc-data', previousData]);
     const restore = docker.mock.calls.find(([, args]) => args.includes('restore'));
     expect(restore[0]).toBe('docker');
-    expect(restore[1]).toEqual(expect.arrayContaining(['--no-deps', '--verify', '--target', '/restore', id, 'backup']));
+    expect(restore[1]).toEqual(expect.arrayContaining(['--no-deps', '--verify', '--target', '/restore/tree', id, 'backup']));
     expect(restore[2].cwd).toBe(directory);
   });
 
@@ -114,31 +116,26 @@ describe('restic restore', () => {
     expect(await fs.readFile(path.join(live, 'world/level.dat'), 'utf8')).toBe('original');
   });
 
-  it('restores a relative "." snapshot into data with the live owner and mode', async () => {
+  it('restores a relative "." snapshot with the live owner and mode', async () => {
     await fs.chmod(live, 0o750);
-    await backup.restore(id, '.');
-    const target = docker.mock.calls.find(([, args]) => args.includes('restore'))![1];
-    expect(target[target.indexOf('--target') + 1]).toBe('/restore/data');
-    expect(await fs.readFile(path.join(live, 'world/level.dat'), 'utf8')).toBe('restored');
+    restoreTo = async (tree) => {
+      await fs.outputFile(path.join(tree, 'world/level.dat'), 'relative');
+      await fs.outputFile(path.join(tree, 'server.properties'), '');
+    };
+    await backup.restore(id);
+    expect(await fs.readFile(path.join(live, 'world/level.dat'), 'utf8')).toBe('relative');
+    expect(await fs.pathExists(path.join(live, 'server.properties'))).toBe(true);
     expect((await fs.stat(live)).mode & 0o7777).toBe(0o750);
   });
 
-  it('rejects unsupported includes before extracting', async () => {
-    await expect(backup.restore(id, 'world,plugins')).rejects.toThrow(BadRequestException);
-    expect(docker).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['an absolute snapshot restored as relative', '.', 'data/data/world/level.dat'],
-    ['a relative snapshot restored as absolute', '/data', 'world/level.dat'],
-    ['a relative snapshot with its own data folder restored as absolute', '/data', 'data/x.json'],
-  ])('rejects %s without touching live data', async (_case, includes, file) => {
-    restoreTo = async (stage) => {
-      await fs.outputFile(path.join(stage, file), 'restored');
-      if (file === 'data/x.json') await fs.outputFile(path.join(stage, 'server.properties'), '');
+  it('keeps a server folder named data nested when the snapshot is relative', async () => {
+    restoreTo = async (tree) => {
+      await fs.outputFile(path.join(tree, 'data/x.json'), '{}');
+      await fs.outputFile(path.join(tree, 'world/level.dat'), 'relative');
     };
-    await expect(backup.restore(id, includes)).rejects.toThrow(BadRequestException);
-    expect(await fs.readFile(path.join(live, 'world/level.dat'), 'utf8')).toBe('original');
+    await backup.restore(id);
+    expect(await fs.pathExists(path.join(live, 'data/x.json'))).toBe(true);
+    expect(await fs.readFile(path.join(live, 'world/level.dat'), 'utf8')).toBe('relative');
   });
 
   it('rejects an empty snapshot before moving live data', async () => {

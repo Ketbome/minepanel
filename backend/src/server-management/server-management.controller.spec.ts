@@ -1296,11 +1296,11 @@ describe('ServerManagementController', () => {
 
     it('records the snapshot, server, actor and original data directory after restore', async () => {
       accessControlService.isAdmin.mockReturnValue(true);
-      dockerComposeService.getServerConfig.mockResolvedValue({ serverExists: true, edition: 'JAVA', enableBackup: true, backupMethod: 'restic', backupIncludes: '.' } as any);
+      dockerComposeService.getServerConfig.mockResolvedValue({ serverExists: true, edition: 'JAVA', enableBackup: true, backupMethod: 'restic' } as any);
       const result = { previousData: 'mc-data.before-test' };
       serverService.restoreBackup.mockResolvedValue(result);
       expect(await controller.restoreBackup(req, 'srv', 'snapshot-id')).toEqual(result);
-      expect(serverService.restoreBackup).toHaveBeenCalledWith('srv', 'snapshot-id', '.');
+      expect(serverService.restoreBackup).toHaveBeenCalledWith('srv', 'snapshot-id');
       expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({
         action: 'restore_backup', actorUserId: 1, serverId: 'srv', outcome: 'success', summary: expect.stringContaining('snapshot-id'), metadata: result,
       }));
