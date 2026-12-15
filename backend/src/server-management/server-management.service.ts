@@ -43,7 +43,9 @@ const execRead = (command: string, options: ExecOptions = {}) => execAsync(comma
 export type ServerDeletionGuard = (serverId: string) => Promise<() => void>;
 
 const DOCKER_COMMANDS = {
-  COMPOSE_DOWN: (timeout: number) => `docker compose down --timeout ${timeout}`,
+  // --remove-orphans: a service dropped from the compose file while the server ran (backups
+  // turned off, a compose snippet removed) would otherwise outlive the restart.
+  COMPOSE_DOWN: (timeout: number) => `docker compose down --remove-orphans --timeout ${timeout}`,
   COMPOSE_UP: 'docker compose up -d',
   COMPOSE_PS_SERVICE: 'docker compose ps -aq mc',
   PS_FILTER: (serverId: string) => `docker ps -a --filter "name=^/${serverId}$" --format "{{.ID}}"`,
