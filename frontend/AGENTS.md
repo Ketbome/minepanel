@@ -155,7 +155,11 @@ Server config tabs:
   applies at once stays locked: Bedrock `addons` (writes pack files) and `network` (re-syncs
   proxy routes, moves the port reservation) get `disabled: isServerRunning` in `tabsMeta` and
   are bounced by the effect next to it; the RCON fields in `AccessTab` take `running`, because
-  live RCON callers (console, scheduled tasks, tick monitoring) use the saved values. `WorldsTab` selects with `restartIfRunning: false` for
+  live RCON callers (console, scheduled tasks, tick monitoring) use the saved values. The
+  Backups switch and Compose snippets take `running` too: dropping a service from the compose
+  file leaves its container behind, and `down --remove-orphans` is not an option because a
+  server's Compose project is its folder name and can collide with `proxy`, `velocity` or the
+  panel's own project. `WorldsTab` selects with `restartIfRunning: false` for
   the same reason: picking a world never restarts a live server.
 - Simple/Advanced mode is a filter over the same tabs, never a second tab tree.
   Mark a tab `advanced: true` in `tabsMeta` and give it a predicate in

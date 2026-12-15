@@ -542,6 +542,8 @@ export const tr: Record<TranslationKey, string> = {
     'Şimdi kaydettiğiniz değişiklikler, sunucu panelden bir sonraki başlatıldığında veya yeniden başlatıldığında uygulanır.',
   rconLockedWhileRunning:
     'Sunucu çalışırken RCON ayarları kilitlidir: konsol ve zamanlanmış görevler sunucuya bunlarla ulaşır.',
+  lockedWhileRunning:
+    'Sunucu çalışırken kilitlidir: şimdi değiştirmek, sunucu durduktan sonra kapsayıcılarından birini çalışır halde bırakabilir.',
   unsavedChanges: 'Kaydedilmemiş değişiklikler',
   allChangesSaved: 'Tüm değişiklikler kaydedildi',
   failedToFetchVersions: 'Sürümler alınamadı',

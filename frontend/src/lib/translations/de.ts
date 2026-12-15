@@ -533,6 +533,8 @@ export const de: Record<TranslationKey, string> = {
     'Jetzt gespeicherte Änderungen werden beim nächsten Start oder Neustart des Servers über das Panel übernommen.',
   rconLockedWhileRunning:
     'RCON-Einstellungen sind gesperrt, solange der Server läuft: Konsole und geplante Aufgaben erreichen den laufenden Server darüber.',
+  lockedWhileRunning:
+    'Gesperrt, solange der Server läuft: Eine Änderung jetzt könnte einen seiner Container nach dem Stoppen weiterlaufen lassen.',
   unsavedChanges: 'Ungespeicherte Änderungen',
   allChangesSaved: 'Alle Änderungen gespeichert',
   failedToFetchVersions: 'Versionen konnten nicht abgerufen werden',

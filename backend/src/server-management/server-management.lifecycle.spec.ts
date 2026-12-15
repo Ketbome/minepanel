@@ -281,7 +281,7 @@ describe('ServerManagementService lifecycle', () => {
 
     it('stopServer uses the announce delay plus buffer as compose timeout', async () => {
       expect(await service.stopServer('srv')).toBe(true);
-      expect(execCalls()).toContain(`docker compose down --remove-orphans --timeout ${30 + SHUTDOWN_BUFFER_SECONDS}`);
+      expect(execCalls()).toContain(`docker compose down --timeout ${30 + SHUTDOWN_BUFFER_SECONDS}`);
       expect(alerts.markExpectedStop).toHaveBeenCalledWith('srv');
       await settle();
       expect(discord.sendServerNotification).toHaveBeenCalledWith('https://hook', 'stopped', 'srv', 'en', expect.objectContaining({ port: '25565', ip: '1.2.3.4', lanIp: '10.0.0.2' }));
@@ -290,15 +290,15 @@ describe('ServerManagementService lifecycle', () => {
     it('stopServer honours stop_grace_period and falls back to the default', async () => {
       compose = COMPOSE_BEDROCK;
       await service.stopServer('srv');
-      expect(execCalls()).toContain('docker compose down --remove-orphans --timeout 45');
+      expect(execCalls()).toContain('docker compose down --timeout 45');
 
       compose = 'services:\n  mc:\n    stop_grace_period: nope\n';
       await service.stopServer('srv');
-      expect(execCalls()).toContain(`docker compose down --remove-orphans --timeout ${SHUTDOWN_BUFFER_SECONDS}`);
+      expect(execCalls()).toContain(`docker compose down --timeout ${SHUTDOWN_BUFFER_SECONDS}`);
 
       (fs.readFile as unknown as jest.Mock).mockRejectedValueOnce(new Error('io'));
       await service.stopServer('srv');
-      expect(execCalls().filter((c) => c === `docker compose down --remove-orphans --timeout ${SHUTDOWN_BUFFER_SECONDS}`)).toHaveLength(2);
+      expect(execCalls().filter((c) => c === `docker compose down --timeout ${SHUTDOWN_BUFFER_SECONDS}`)).toHaveLength(2);
     });
 
     it('stopServer reports failures and notifies discord', async () => {
@@ -381,7 +381,7 @@ describe('ServerManagementService lifecycle', () => {
 
       expect(await service.forceStopServer('srv')).toBe(true);
       expect((spawn as jest.Mock).mock.calls[0][1]).toEqual(['exec', 'abc123', 'rcon-cli', 'stop']);
-      expect(execCalls()).toContain('docker compose down --remove-orphans --timeout 10');
+      expect(execCalls()).toContain('docker compose down --timeout 10');
     });
 
     it('forceStopServer falls back to compose when RCON is rejected or unavailable', async () => {

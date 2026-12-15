@@ -531,6 +531,8 @@ export const en = {
     'Changes you save now apply the next time the server is started or restarted from the panel.',
   rconLockedWhileRunning:
     'RCON settings are locked while the server runs: the console and scheduled tasks use them to reach the live server.',
+  lockedWhileRunning:
+    'Locked while the server runs: changing this now could leave one of its containers running after it stops.',
   unsavedChanges: 'Unsaved Changes',
   allChangesSaved: 'All Changes Saved',
   failedToFetchVersions: 'Failed to fetch versions',

@@ -534,6 +534,8 @@ export const es: Record<TranslationKey, string> = {
     'Los cambios que guardes ahora se aplican la próxima vez que inicies o reinicies el servidor desde el panel.',
   rconLockedWhileRunning:
     'La configuración de RCON se bloquea mientras el servidor está encendido: la consola y las tareas programadas la usan para hablar con el servidor.',
+  lockedWhileRunning:
+    'Bloqueado mientras el servidor está encendido: cambiarlo ahora podría dejar uno de sus contenedores corriendo después de detenerlo.',
   unsavedChanges: 'Cambios sin Guardar',
   allChangesSaved: 'Todos los Cambios Guardados',
   failedToFetchVersions: 'Error al obtener las versiones',

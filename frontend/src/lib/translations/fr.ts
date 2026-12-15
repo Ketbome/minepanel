@@ -533,6 +533,8 @@ export const fr: Record<TranslationKey, string> = {
     'Les modifications enregistrées maintenant s’appliquent au prochain démarrage ou redémarrage du serveur depuis le panneau.',
   rconLockedWhileRunning:
     'Les réglages RCON sont verrouillés pendant que le serveur tourne : la console et les tâches planifiées les utilisent pour joindre le serveur.',
+  lockedWhileRunning:
+    'Verrouillé pendant que le serveur tourne : le modifier maintenant pourrait laisser un de ses conteneurs actif après l’arrêt.',
   unsavedChanges: 'Modifications non enregistrées',
   allChangesSaved: 'Toutes les modifications sont enregistrées',
   failedToFetchVersions: 'Échec de la récupération des versions',

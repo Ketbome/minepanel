@@ -535,6 +535,8 @@ export const pl: Record<TranslationKey, string> = {
     'Zmiany zapisane teraz zostaną zastosowane przy następnym uruchomieniu lub restarcie serwera z panelu.',
   rconLockedWhileRunning:
     'Ustawienia RCON są zablokowane, gdy serwer działa: konsola i zaplanowane zadania używają ich do łączenia się z serwerem.',
+  lockedWhileRunning:
+    'Zablokowane, gdy serwer działa: zmiana teraz mogłaby zostawić jeden z jego kontenerów uruchomiony po zatrzymaniu.',
   unsavedChanges: 'Niezapisane zmiany',
   allChangesSaved: 'Wszystkie zmiany zapisane',
   failedToFetchVersions: 'Nie udało się pobrać wersji',

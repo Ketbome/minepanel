@@ -14,11 +14,12 @@ import { ComposeSnippetsField } from './ComposeSnippetsField';
 interface AdvancedTabProps {
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
+  running?: boolean;
 }
 
 // What is left here is the escape hatches: raw values handed straight to Docker
 // with no field of their own. Everything with a proper home lives in its own tab.
-export const AdvancedTab: FC<AdvancedTabProps> = ({ config, updateConfig }) => {
+export const AdvancedTab: FC<AdvancedTabProps> = ({ config, updateConfig, running = false }) => {
   const { t } = useLanguage();
 
   return (
@@ -158,10 +159,14 @@ traefik.tcp.routers.mc.entrypoints=minecraft"
           <p className="text-xs text-gray-400">{t('dockerLabelsHelp')}</p>
         </div>
 
-        <ComposeSnippetsField
-          snippets={config.composeSnippets ?? []}
-          onChange={(snippets) => updateConfig('composeSnippets', snippets)}
-        />
+        {/* A snippet can add a service; dropping it while running would leave its container behind */}
+        <fieldset disabled={running} className="space-y-2">
+          <ComposeSnippetsField
+            snippets={config.composeSnippets ?? []}
+            onChange={(snippets) => updateConfig('composeSnippets', snippets)}
+          />
+          {running && <p className="text-xs text-amber-300">{t('lockedWhileRunning')}</p>}
+        </fieldset>
 
         <div className="p-4 rounded-md bg-gray-800/50 border border-gray-700/50 space-y-3">
           <div className="flex items-center justify-between">

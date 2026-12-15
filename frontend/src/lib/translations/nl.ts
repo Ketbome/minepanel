@@ -538,6 +538,8 @@ export const nl: Record<TranslationKey, string> = {
     'Wijzigingen die je nu opslaat, worden toegepast bij de volgende start of herstart van de server via het paneel.',
   rconLockedWhileRunning:
     'RCON-instellingen zijn vergrendeld zolang de server draait: de console en geplande taken gebruiken ze om de server te bereiken.',
+  lockedWhileRunning:
+    'Vergrendeld zolang de server draait: dit nu wijzigen kan een van zijn containers laten draaien nadat hij stopt.',
   unsavedChanges: 'Niet-opgeslagen Wijzigingen',
   allChangesSaved: 'Alle Wijzigingen Opgeslagen',
   failedToFetchVersions: 'Versies ophalen mislukt',
