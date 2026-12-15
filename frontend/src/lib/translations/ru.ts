@@ -530,7 +530,7 @@ export const ru: Record<TranslationKey, string> = {
   autoSaveActive: 'Активно',
   serverRunningWarning: 'Сервер запущен',
   serverRunningWarningDesc:
-    'Конфигурацию нельзя изменить во время работы сервера. Остановите сервер, чтобы внести изменения.',
+    'Изменения, сохранённые сейчас, вступят в силу при следующем перезапуске сервера.',
   unsavedChanges: 'Несохранённые изменения',
   allChangesSaved: 'Все изменения сохранены',
   failedToFetchVersions: 'Не удалось получить версии',

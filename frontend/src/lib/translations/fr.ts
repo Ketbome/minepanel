@@ -530,7 +530,7 @@ export const fr: Record<TranslationKey, string> = {
   autoSaveActive: 'Actif',
   serverRunningWarning: 'Serveur en cours d’exécution',
   serverRunningWarningDesc:
-    'La configuration ne peut pas être modifiée tant que le serveur est en cours d’exécution. Arrêtez le serveur pour effectuer des modifications.',
+    'Les modifications enregistrées maintenant seront appliquées au prochain redémarrage du serveur.',
   unsavedChanges: 'Modifications non enregistrées',
   allChangesSaved: 'Toutes les modifications sont enregistrées',
   failedToFetchVersions: 'Échec de la récupération des versions',

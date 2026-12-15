@@ -530,7 +530,7 @@ export const de: Record<TranslationKey, string> = {
   autoSaveActive: 'Aktiv',
   serverRunningWarning: 'Server läuft',
   serverRunningWarningDesc:
-    'Die Konfiguration kann nicht bearbeitet werden, während der Server läuft. Stoppen Sie den Server, um Änderungen vorzunehmen.',
+    'Änderungen, die Sie jetzt speichern, werden beim nächsten Neustart des Servers übernommen.',
   unsavedChanges: 'Ungespeicherte Änderungen',
   allChangesSaved: 'Alle Änderungen gespeichert',
   failedToFetchVersions: 'Versionen konnten nicht abgerufen werden',

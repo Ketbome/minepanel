@@ -532,7 +532,7 @@ export const pl: Record<TranslationKey, string> = {
   autoSaveActive: 'Aktywny',
   serverRunningWarning: 'Serwer jest uruchomiony',
   serverRunningWarningDesc:
-    'Konfiguracji nie można edytować, gdy serwer jest uruchomiony. Zatrzymaj serwer, aby wprowadzić zmiany',
+    'Zmiany zapisane teraz zostaną zastosowane przy następnym restarcie serwera.',
   unsavedChanges: 'Niezapisane zmiany',
   allChangesSaved: 'Wszystkie zmiany zapisane',
   failedToFetchVersions: 'Nie udało się pobrać wersji',

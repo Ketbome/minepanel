@@ -87,7 +87,7 @@ export const WorldsTab: FC<WorldsTabProps> = ({ serverId, config, updateConfig }
         worldScope: selectedScope,
         worldLevelName: trimmedLevelName,
         forceWorldCopy,
-        restartIfRunning: true,
+        restartIfRunning: false,
       });
 
       updateConfig("worldSource", result.config.worldSource ?? selectedSource);

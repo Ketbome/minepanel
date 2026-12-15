@@ -531,7 +531,7 @@ export const es: Record<TranslationKey, string> = {
   autoSaveActive: 'Activo',
   serverRunningWarning: 'Servidor en Ejecución',
   serverRunningWarningDesc:
-    'No se puede editar la configuración mientras el servidor está corriendo. Detén el servidor para hacer cambios.',
+    'Los cambios que guardes ahora se aplican la próxima vez que se reinicie el servidor.',
   unsavedChanges: 'Cambios sin Guardar',
   allChangesSaved: 'Todos los Cambios Guardados',
   failedToFetchVersions: 'Error al obtener las versiones',

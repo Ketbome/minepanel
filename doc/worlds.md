@@ -65,18 +65,17 @@ does not turn into a broken entry.
 The server's **Worlds** tab lists both libraries, with a search across them and a
 badge saying whether that world has already been copied into the server.
 
-::: warning The server has to be stopped
-Like every other configuration tab, **Worlds** is disabled while the server is
-running. Swapping the world underneath a live server means the running one is
-still holding files it is about to lose. Stop the server, pick the world, start it
-again.
+::: tip Picking a world on a running server
+The pick is saved and nothing else happens: the running server keeps the world it
+has. The switch, and any copy, happens on the next restart, after the old
+container has stopped.
 :::
 
 | Step | Action | Result |
 | ---- | ------ | ------ |
-| 1 | Stop the server | Configuration tabs unlock |
-| 2 | Open **Worlds** and pick a world | The **level name** is filled in from the world's own name — that is the folder it will live in under `mc-data/`, and what `level-name` in `server.properties` points at |
-| 3 | Apply, then start the server | The copy happens on that start |
+| 1 | Open **Worlds** and pick a world | The **level name** is filled in from the world's own name — that is the folder it will live in under `mc-data/`, and what `level-name` in `server.properties` points at |
+| 2 | Apply | The selection is saved |
+| 3 | Start or restart the server | The copy happens on that start |
 
 **Already copied** on a world means `mc-data/<level-name>/level.dat` exists. From
 then on the server plays that copy; the library still holds the pristine original.

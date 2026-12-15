@@ -88,19 +88,19 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   // `advanced` tabs are the ones a server can run its whole life without. Simple
   // mode hides them unless this server already has something set in there.
   const tabsMeta: (ServerNavItem & { show: boolean; advanced?: boolean; keywords?: string })[] = [
-    { value: "type", label: t("serverType"), icon: Server, group: "config", show: true, disabled: isServerRunning },
-    { value: "game", label: t("game"), icon: Gamepad2, group: "config", show: true, disabled: isServerRunning },
-    { value: "worlds", label: t("worlds"), icon: Globe, group: "config", show: showWorldsTab, disabled: isServerRunning },
-    { value: "access", label: t("access"), icon: Shield, group: "config", show: true, disabled: isServerRunning },
-    { value: "network", label: t("network"), icon: Network, group: "config", show: true, disabled: isServerRunning, advanced: true },
-    { value: "resources", label: t("resources"), icon: Cpu, group: "config", show: showResourcesTab, disabled: isServerRunning },
-    { value: "lifecycle", label: t("lifecycle"), icon: Power, group: "config", show: true, disabled: isServerRunning, advanced: true },
+    { value: "type", label: t("serverType"), icon: Server, group: "config", show: true, disabled: false },
+    { value: "game", label: t("game"), icon: Gamepad2, group: "config", show: true, disabled: false },
+    { value: "worlds", label: t("worlds"), icon: Globe, group: "config", show: showWorldsTab, disabled: false },
+    { value: "access", label: t("access"), icon: Shield, group: "config", show: true, disabled: false },
+    { value: "network", label: t("network"), icon: Network, group: "config", show: true, disabled: false, advanced: true },
+    { value: "resources", label: t("resources"), icon: Cpu, group: "config", show: showResourcesTab, disabled: false },
+    { value: "lifecycle", label: t("lifecycle"), icon: Power, group: "config", show: true, disabled: false, advanced: true },
     { value: "addons", label: t("addons"), icon: Package, group: "config", show: isBedrock, disabled: isServerRunning, keywords: "addons behavior resource packs paquetes mcpack mcaddon" },
-    { value: "mods", label: t("mods"), icon: Package, group: "config", show: showModsTab, disabled: isServerRunning, keywords: "mods modpack curseforge modrinth ftb gtnh forge fabric neoforge api key" },
+    { value: "mods", label: t("mods"), icon: Package, group: "config", show: showModsTab, disabled: false, keywords: "mods modpack curseforge modrinth ftb gtnh forge fabric neoforge api key" },
     { value: "modwatch", label: t("modWatch"), icon: Eye, group: "monitoring", show: showModsTab, disabled: false, keywords: "mod watch actualizaciones updates changelog versiones versions notas notes" },
-    { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: isServerRunning, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
-    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: isServerRunning },
-    { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: isServerRunning, advanced: true },
+    { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: false, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
+    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: false },
+    { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: false, advanced: true },
     { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: true, disabled: false, keywords: "logs registros consola console errores errors crash" },
     { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: showCommandsTab, disabled: !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
     { value: "players", label: t("players"), icon: Users, group: "operation", show: true, disabled: false, keywords: "jugadores players stats estadisticas inventario inventory logros advancements sesiones sessions online kick ban" },
@@ -331,22 +331,21 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     }
   }, [applicableSignature, visibleSignature, activeTab, setConfigMode]);
 
+  // Saved config only reaches the container on the next restart, so config tabs stay
+  // editable while it runs. Addons write pack files right away and stay locked.
   useEffect(() => {
-    if (isServerRunning) {
-      const disabledTabs = ["type", "game", "worlds", "access", "network", "resources", "lifecycle", "addons", "mods", "plugins", "backups", "advanced"];
-      if (disabledTabs.includes(activeTab)) {
-        setActiveTab("logs");
-      }
+    if (isServerRunning && activeTab === "addons") {
+      setActiveTab("logs");
     }
   }, [isServerRunning, activeTab]);
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
-      {!isServerRunning && <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} />}
+      <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} />
 
       <ConfigModeToggle mode={configMode} onChange={setConfigMode} hiddenCount={hiddenTabCount} />
 
-      {isServerRunning && activeTab !== "files" && (
+      {isServerRunning && tabsMeta.find((tab) => tab.value === activeTab)?.group === "config" && (
         <div className="mc-slot p-4 flex items-start gap-3 animate-fade-in-up" style={{ borderColor: "#f5c542" }}>
           <div className="shrink-0 mt-0.5">
             <svg className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">

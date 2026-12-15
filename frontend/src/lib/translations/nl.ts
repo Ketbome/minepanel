@@ -535,7 +535,7 @@ export const nl: Record<TranslationKey, string> = {
   autoSaveActive: 'Actief',
   serverRunningWarning: 'Server is Actief',
   serverRunningWarningDesc:
-    'Configuratie kan niet worden bewerkt terwijl de server actief is. Stop de server om wijzigingen aan te brengen.',
+    'Wijzigingen die je nu opslaat, worden toegepast bij de volgende herstart van de server.',
   unsavedChanges: 'Niet-opgeslagen Wijzigingen',
   allChangesSaved: 'Alle Wijzigingen Opgeslagen',
   failedToFetchVersions: 'Versies ophalen mislukt',

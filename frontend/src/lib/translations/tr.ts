@@ -539,7 +539,7 @@ export const tr: Record<TranslationKey, string> = {
   autoSaveActive: 'Etkin',
   serverRunningWarning: 'Sunucu çalışıyor',
   serverRunningWarningDesc:
-    'Sunucu çalışırken yapılandırma düzenlenemez. Değişiklik yapmak için sunucuyu durdurun.',
+    'Şimdi kaydettiğiniz değişiklikler sunucu bir sonraki yeniden başlatıldığında uygulanır.',
   unsavedChanges: 'Kaydedilmemiş değişiklikler',
   allChangesSaved: 'Tüm değişiklikler kaydedildi',
   failedToFetchVersions: 'Sürümler alınamadı',

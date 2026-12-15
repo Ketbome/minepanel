@@ -149,11 +149,12 @@ Server config tabs:
 - Adding any tab (config or not) means adding its value to `ALL_TAB_VALUES`. The side nav
   switches tabs by setting the hash, and a value missing there is silently ignored: the tab
   shows in the nav but clicking it does nothing.
-- Every `config` tab is disabled while the server runs, `worlds` included: a world
-  swapped underneath a live server is a data hazard, and the rule only holds if it
-  has no exceptions. Adding a config tab means adding it to `tabsMeta` with
-  `disabled: isServerRunning` **and** to the `disabledTabs` list that bounces you
-  off a tab the server just made unreachable.
+- `config` tabs stay editable while the server runs: a save only writes `server.json`,
+  and restart regenerates the compose file before `up`, so the change lands on the next
+  restart (the banner says so). A config tab that writes into the server's files right
+  away (Bedrock `addons`) gets `disabled: isServerRunning` in `tabsMeta` and a line in the
+  effect that bounces you off it. `WorldsTab` selects with `restartIfRunning: false` for
+  the same reason: picking a world never restarts a live server.
 - Simple/Advanced mode is a filter over the same tabs, never a second tab tree.
   Mark a tab `advanced: true` in `tabsMeta` and give it a predicate in
   `src/lib/server-config/advanced-tabs.ts`. The predicate is not optional: simple

@@ -528,7 +528,7 @@ export const en = {
   autoSaveActive: 'Active',
   serverRunningWarning: 'Server is Running',
   serverRunningWarningDesc:
-    'Configuration cannot be edited while the server is running. Stop the server to make changes.',
+    'Changes you save now are applied the next time the server restarts.',
   unsavedChanges: 'Unsaved Changes',
   allChangesSaved: 'All Changes Saved',
   failedToFetchVersions: 'Failed to fetch versions',

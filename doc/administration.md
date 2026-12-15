@@ -702,8 +702,8 @@ each update yourself.
 ### Update Minecraft Server
 
 A server set to `LATEST` picks up the newest release when it restarts. A pinned version
-changes only when you change it: stop the server, pick the version in the **Server Type** tab
-(needs the `changeServerVersion` permission), save and start it.
+changes only when you change it: pick the version in the **Server Type** tab (needs the
+`changeServerVersion` permission), save, and restart the server.
 
 ### Rollback
 
