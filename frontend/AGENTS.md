@@ -149,11 +149,13 @@ Server config tabs:
 - Adding any tab (config or not) means adding its value to `ALL_TAB_VALUES`. The side nav
   switches tabs by setting the hash, and a value missing there is silently ignored: the tab
   shows in the nav but clicking it does nothing.
-- `config` tabs stay editable while the server runs: a save only writes `server.json`,
-  and restart regenerates the compose file before `up`, so the change lands on the next
-  restart (the banner says so). A config tab that writes into the server's files right
-  away (Bedrock `addons`) gets `disabled: isServerRunning` in `tabsMeta` and a line in the
-  effect that bounces you off it. `WorldsTab` selects with `restartIfRunning: false` for
+- `config` tabs stay editable while the server runs: a save rewrites `server.json` and the
+  compose file, neither of which touches the running container, and start/restart regenerate
+  the compose file before `up`, so the change lands then (the banner says so). Anything a save
+  applies at once stays locked: Bedrock `addons` (writes pack files) and `network` (re-syncs
+  proxy routes, moves the port reservation) get `disabled: isServerRunning` in `tabsMeta` and
+  are bounced by the effect next to it; the RCON fields in `AccessTab` take `running`, because
+  live RCON callers (console, scheduled tasks, tick monitoring) use the saved values. `WorldsTab` selects with `restartIfRunning: false` for
   the same reason: picking a world never restarts a live server.
 - Simple/Advanced mode is a filter over the same tabs, never a second tab tree.
   Mark a tab `advanced: true` in `tabsMeta` and give it a predicate in

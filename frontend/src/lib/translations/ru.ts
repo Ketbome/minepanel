@@ -530,7 +530,9 @@ export const ru: Record<TranslationKey, string> = {
   autoSaveActive: 'Активно',
   serverRunningWarning: 'Сервер запущен',
   serverRunningWarningDesc:
-    'Изменения, сохранённые сейчас, вступят в силу при следующем перезапуске сервера.',
+    'Сохранённые сейчас изменения применятся при следующем запуске или перезапуске сервера из панели.',
+  rconLockedWhileRunning:
+    'Настройки RCON заблокированы, пока сервер работает: консоль и запланированные задачи используют их для связи с сервером.',
   unsavedChanges: 'Несохранённые изменения',
   allChangesSaved: 'Все изменения сохранены',
   failedToFetchVersions: 'Не удалось получить версии',
@@ -2058,7 +2060,7 @@ export const ru: Record<TranslationKey, string> = {
   worldsDescription: 'При желании импортируйте здесь сохранённый мир. Если ничего не выбрано, сервер продолжает создавать или запускать собственный мир под именем уровня ниже.',
   worldsLoadError: 'Ошибка загрузки доступных миров',
   worldsEmpty: 'Миры не найдены. Загрузите папку с level.dat или ZIP/TAR в local servers/<id>/worlds либо World Library.',
-  worldsRestartNoticeStopped: 'Сервер остановлен. Выбранный мир будет применён при следующем запуске.',
+  worldsRestartNotice: 'Выбранный мир применится при следующем запуске или перезапуске сервера из панели.',
   allLabel: 'Все',
   worldSourceLocal: 'Локальный',
   worldSourceLibrary: 'Библиотека миров',

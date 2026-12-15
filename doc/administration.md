@@ -703,7 +703,7 @@ each update yourself.
 
 A server set to `LATEST` picks up the newest release when it restarts. A pinned version
 changes only when you change it: pick the version in the **Server Type** tab (needs the
-`changeServerVersion` permission), save, and restart the server.
+`changeServerVersion` permission), save, then start the server (or restart it if it is running).
 
 ### Rollback
 

@@ -92,7 +92,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "game", label: t("game"), icon: Gamepad2, group: "config", show: true, disabled: false },
     { value: "worlds", label: t("worlds"), icon: Globe, group: "config", show: showWorldsTab, disabled: false },
     { value: "access", label: t("access"), icon: Shield, group: "config", show: true, disabled: false },
-    { value: "network", label: t("network"), icon: Network, group: "config", show: true, disabled: false, advanced: true },
+    { value: "network", label: t("network"), icon: Network, group: "config", show: true, disabled: isServerRunning, advanced: true },
     { value: "resources", label: t("resources"), icon: Cpu, group: "config", show: showResourcesTab, disabled: false },
     { value: "lifecycle", label: t("lifecycle"), icon: Power, group: "config", show: true, disabled: false, advanced: true },
     { value: "addons", label: t("addons"), icon: Package, group: "config", show: isBedrock, disabled: isServerRunning, keywords: "addons behavior resource packs paquetes mcpack mcaddon" },
@@ -332,9 +332,10 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   }, [applicableSignature, visibleSignature, activeTab, setConfigMode]);
 
   // Saved config only reaches the container on the next restart, so config tabs stay
-  // editable while it runs. Addons write pack files right away and stay locked.
+  // editable while it runs. Addons write pack files right away, and a network save
+  // re-syncs proxy routes and frees the old port in the index at once: both stay locked.
   useEffect(() => {
-    if (isServerRunning && activeTab === "addons") {
+    if (isServerRunning && (activeTab === "addons" || activeTab === "network")) {
       setActiveTab("logs");
     }
   }, [isServerRunning, activeTab]);
@@ -378,7 +379,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
               )}
 
               <TabsContent value="access" className="space-y-4 mt-0">
-                <AccessTab config={config} updateConfig={updateConfig} />
+                <AccessTab config={config} updateConfig={updateConfig} running={isServerRunning} />
               </TabsContent>
 
               <TabsContent value="network" className="space-y-4 mt-0">

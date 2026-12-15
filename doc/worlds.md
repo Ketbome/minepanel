@@ -73,7 +73,7 @@ container has stopped.
 
 | Step | Action | Result |
 | ---- | ------ | ------ |
-| 1 | Open **Worlds** and pick a world | The **level name** is filled in from the world's own name — that is the folder it will live in under `mc-data/`, and what `level-name` in `server.properties` points at |
+| 1 | Open **Worlds** and pick a world | If the **level name** is still the default `world`, it is filled in from the world's own name — that is the folder it will live in under `mc-data/`, and what `level-name` in `server.properties` points at. A custom level name is kept, so check it when switching worlds: if a level already exists under that name and **Force world copy** is off, the server keeps playing it |
 | 2 | Apply | The selection is saved |
 | 3 | Start or restart the server | The copy happens on that start |
 

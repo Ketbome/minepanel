@@ -27,9 +27,10 @@ import { useLanguage } from '@/lib/hooks/useLanguage';
 interface AccessTabProps {
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
+  running?: boolean;
 }
 
-export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig }) => {
+export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig, running = false }) => {
   const { t } = useLanguage();
   const isJava = config.edition !== 'BEDROCK';
   const isBedrock = config.edition === 'BEDROCK';
@@ -313,9 +314,12 @@ export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig }) => {
                       id="enableRcon"
                       checked={config.enableRcon !== false}
                       onCheckedChange={(checked) => updateConfig('enableRcon', checked)}
+                      disabled={running}
                     />
                   </div>
                   <p className="text-xs text-gray-400">{t('enableRconDesc')}</p>
+                  {/* The console, scheduled tasks and tick monitoring reach the live server with the saved values */}
+                  {running && <p className="text-xs text-amber-300">{t('rconLockedWhileRunning')}</p>}
 
                   {config.enableBackup && !config.enableRcon && (
                     <Alert
@@ -339,6 +343,7 @@ export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig }) => {
                         type="number"
                         value={config.rconPort || 25575}
                         onChange={(e) => updateConfig('rconPort', String(e.target.value))}
+                        disabled={running}
                         placeholder="25575"
                         className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
                       />
@@ -353,6 +358,7 @@ export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig }) => {
                         type="password"
                         value={config.rconPassword || ''}
                         onChange={(e) => updateConfig('rconPassword', e.target.value)}
+                        disabled={running}
                         className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
                       />
                       <p className="text-xs text-red-400 font-medium">

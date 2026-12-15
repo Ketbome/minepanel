@@ -539,7 +539,9 @@ export const tr: Record<TranslationKey, string> = {
   autoSaveActive: 'Etkin',
   serverRunningWarning: 'Sunucu çalışıyor',
   serverRunningWarningDesc:
-    'Şimdi kaydettiğiniz değişiklikler sunucu bir sonraki yeniden başlatıldığında uygulanır.',
+    'Şimdi kaydettiğiniz değişiklikler, sunucu panelden bir sonraki başlatıldığında veya yeniden başlatıldığında uygulanır.',
+  rconLockedWhileRunning:
+    'Sunucu çalışırken RCON ayarları kilitlidir: konsol ve zamanlanmış görevler sunucuya bunlarla ulaşır.',
   unsavedChanges: 'Kaydedilmemiş değişiklikler',
   allChangesSaved: 'Tüm değişiklikler kaydedildi',
   failedToFetchVersions: 'Sürümler alınamadı',
@@ -2123,8 +2125,8 @@ export const tr: Record<TranslationKey, string> = {
   worldsLoadError: 'Kullanılabilir dünyalar yüklenirken hata oluştu',
   worldsEmpty:
     'Dünya bulunamadı. Yerel servers/<kimlik>/worlds dizinine veya Dünya kütüphanesine bir klasör (level.dat içeren) ya da ZIP/TAR yükleyin.',
-  worldsRestartNoticeStopped:
-    'Sunucu durdurulmuş durumda. Seçilen dünya bir sonraki başlatmada uygulanacak.',
+  worldsRestartNotice:
+    'Seçilen dünya, sunucu panelden bir sonraki başlatıldığında veya yeniden başlatıldığında uygulanır.',
   allLabel: 'Tümü',
   worldSourceLocal: 'Yerel',
   worldSourceLibrary: 'Dünya kütüphanesi',

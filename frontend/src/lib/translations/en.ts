@@ -528,7 +528,9 @@ export const en = {
   autoSaveActive: 'Active',
   serverRunningWarning: 'Server is Running',
   serverRunningWarningDesc:
-    'Changes you save now are applied the next time the server restarts.',
+    'Changes you save now apply the next time the server is started or restarted from the panel.',
+  rconLockedWhileRunning:
+    'RCON settings are locked while the server runs: the console and scheduled tasks use them to reach the live server.',
   unsavedChanges: 'Unsaved Changes',
   allChangesSaved: 'All Changes Saved',
   failedToFetchVersions: 'Failed to fetch versions',
@@ -2057,7 +2059,7 @@ export const en = {
   worldsDescription: 'Optionally import a saved world here. Leave nothing selected and the server keeps generating or booting its own world under the level name below.',
   worldsLoadError: 'Error loading available worlds',
   worldsEmpty: 'No worlds found. Upload a folder (with level.dat) or ZIP/TAR into local servers/<id>/worlds or World Library.',
-  worldsRestartNoticeStopped: 'The server is stopped. The selected world will apply on the next start.',
+  worldsRestartNotice: 'The selected world applies the next time the server is started or restarted from the panel.',
   allLabel: 'All',
   worldSourceLocal: 'Local',
   worldSourceLibrary: 'World Library',

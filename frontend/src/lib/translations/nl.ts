@@ -535,7 +535,9 @@ export const nl: Record<TranslationKey, string> = {
   autoSaveActive: 'Actief',
   serverRunningWarning: 'Server is Actief',
   serverRunningWarningDesc:
-    'Wijzigingen die je nu opslaat, worden toegepast bij de volgende herstart van de server.',
+    'Wijzigingen die je nu opslaat, worden toegepast bij de volgende start of herstart van de server via het paneel.',
+  rconLockedWhileRunning:
+    'RCON-instellingen zijn vergrendeld zolang de server draait: de console en geplande taken gebruiken ze om de server te bereiken.',
   unsavedChanges: 'Niet-opgeslagen Wijzigingen',
   allChangesSaved: 'Alle Wijzigingen Opgeslagen',
   failedToFetchVersions: 'Versies ophalen mislukt',
@@ -2091,7 +2093,7 @@ export const nl: Record<TranslationKey, string> = {
   worldsLoadError: 'Fout bij laden van beschikbare werelden',
   worldsEmpty:
     'Geen werelden gevonden. Upload een map (met level.dat) of ZIP/TAR naar lokaal servers/<id>/worlds of naar de Wereldbibliotheek.',
-  worldsRestartNoticeStopped: 'De server is gestopt. De geselecteerde wereld wordt toegepast bij de volgende start.',
+  worldsRestartNotice: 'De geselecteerde wereld wordt toegepast bij de volgende start of herstart van de server via het paneel.',
   allLabel: 'Alles',
   worldSourceLocal: 'Lokaal',
   worldSourceLibrary: 'Wereldbibliotheek',

@@ -530,7 +530,9 @@ export const de: Record<TranslationKey, string> = {
   autoSaveActive: 'Aktiv',
   serverRunningWarning: 'Server läuft',
   serverRunningWarningDesc:
-    'Änderungen, die Sie jetzt speichern, werden beim nächsten Neustart des Servers übernommen.',
+    'Jetzt gespeicherte Änderungen werden beim nächsten Start oder Neustart des Servers über das Panel übernommen.',
+  rconLockedWhileRunning:
+    'RCON-Einstellungen sind gesperrt, solange der Server läuft: Konsole und geplante Aufgaben erreichen den laufenden Server darüber.',
   unsavedChanges: 'Ungespeicherte Änderungen',
   allChangesSaved: 'Alle Änderungen gespeichert',
   failedToFetchVersions: 'Versionen konnten nicht abgerufen werden',
@@ -2087,7 +2089,7 @@ export const de: Record<TranslationKey, string> = {
   worldsLoadError: 'Fehler beim Laden verfügbarer Welten',
   worldsEmpty:
     'Keine Welten gefunden. Lade einen Ordner (mit level.dat) oder ZIP/TAR in lokales servers/<id>/worlds oder in die Weltenbibliothek hoch.',
-  worldsRestartNoticeStopped: 'Der Server ist gestoppt. Die ausgewählte Welt wird beim nächsten Start angewendet.',
+  worldsRestartNotice: 'Die ausgewählte Welt wird beim nächsten Start oder Neustart des Servers über das Panel übernommen.',
   allLabel: 'Alle',
   worldSourceLocal: 'Lokal',
   worldSourceLibrary: 'Weltenbibliothek',
