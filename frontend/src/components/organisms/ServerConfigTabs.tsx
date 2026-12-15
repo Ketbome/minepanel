@@ -43,6 +43,15 @@ const ALL_TAB_VALUES = ["type", "game", "worlds", "access", "network", "resource
 // link to them, so an old one lands on whichever tab took over its content.
 const RENAMED_TABS: Record<string, string> = { general: "game", bedrock: "game" };
 
+// Fields a save would apply to a running server at once (proxy routes, the port index, live
+// RCON callers) or that would leave a container behind when removed. Their tabs and inputs are
+// locked while it runs, and a draft made before it started stays pending instead of riding
+// along with a running save.
+const LOCKED_WHILE_RUNNING: (keyof ServerConfig)[] = [
+  "port", "extraPorts", "useProxy", "proxyHostname", "preventProxyConnections", "useAutoScale", "velocityEnabled", "velocityFallbackOrder",
+  "enableRcon", "rconPort", "rconPassword", "enableBackup", "composeSnippets",
+];
+
 const resolveTab = (hash: string): string | null => {
   const target = RENAMED_TABS[hash] ?? hash;
   return ALL_TAB_VALUES.includes(target) ? target : null;
@@ -52,7 +61,7 @@ interface ServerConfigTabsProps {
   readonly serverId: string;
   readonly config: ServerConfig;
   readonly updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
-  readonly saveConfig: () => Promise<boolean>;
+  readonly saveConfig: (configToSave?: ServerConfig) => Promise<boolean>;
   readonly serverStatus: string;
   readonly isSaving: boolean;
   readonly refreshToken?: number;
@@ -295,22 +304,23 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedField]);
 
+  // A running server listens with the saved RCON values; an unsaved draft would only break the console.
+  const rcon = isServerRunning && savedConfig ? savedConfig : config;
+
+  const handleSaveConfig = async () => {
+    const toSave = isServerRunning && savedConfig ? { ...config, ...Object.fromEntries(LOCKED_WHILE_RUNNING.map((field) => [field, savedConfig[field]])) } : config;
+    const success = await saveConfig(toSave);
+    if (success) {
+      setSavedConfig(toSave);
+    }
+    return success;
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     // Only config tabs save through this form; buttons without a type in the other tabs submit it too.
     if (tabsMeta.find((tab) => tab.value === activeTab)?.group !== "config") return;
-    const success = await saveConfig();
-    if (success) {
-      setSavedConfig(config);
-    }
-  };
-
-  const handleSaveConfig = async () => {
-    const success = await saveConfig();
-    if (success) {
-      setSavedConfig(config);
-    }
-    return success;
+    await handleSaveConfig();
   };
 
   const applicableSignature = applicableTabs.map((tab) => tab.value).join(",");
@@ -431,19 +441,19 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
               </TabsContent>
 
               <TabsContent value="logs" className="space-y-4 mt-0">
-                <LogsTab serverId={serverId} rconPort={config.rconPort} rconPassword={config.rconPassword} serverStatus={serverStatus} />
+                <LogsTab serverId={serverId} rconPort={rcon.rconPort} rconPassword={rcon.rconPassword} serverStatus={serverStatus} />
               </TabsContent>
 
               {showCommandsTab && (
                 <TabsContent value="commands" className="space-y-4 mt-0">
-                  <CommandsTab serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} config={config} updateConfig={updateConfig} />
+                  <CommandsTab serverId={serverId} serverStatus={serverStatus} rconPort={rcon.rconPort} rconPassword={rcon.rconPassword} config={config} updateConfig={updateConfig} />
                 </TabsContent>
               )}
 
               {/* Java reads world player files; Bedrock keeps them in LevelDB, so it gets session history only */}
               <TabsContent value="players" className="space-y-4 mt-0">
                 {isJava ? (
-                  <PlayersTab serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} spawnPoint={resolveSpawnPoint(config)} />
+                  <PlayersTab serverId={serverId} serverStatus={serverStatus} rconPort={rcon.rconPort} rconPassword={rcon.rconPassword} spawnPoint={resolveSpawnPoint(config)} />
                 ) : (
                   <PlayerActivityTab key={serverId} serverId={serverId} />
                 )}
