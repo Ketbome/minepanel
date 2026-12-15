@@ -163,7 +163,8 @@ traefik.tcp.routers.mc.entrypoints=minecraft"
         <fieldset disabled={running} className="space-y-2">
           <ComposeSnippetsField
             snippets={config.composeSnippets ?? []}
-            onChange={(snippets) => updateConfig('composeSnippets', snippets)}
+            // The target menu renders in a portal outside the fieldset, so a menu left open still fires
+            onChange={(snippets) => !running && updateConfig('composeSnippets', snippets)}
           />
           {running && <p className="text-xs text-amber-300">{t('lockedWhileRunning')}</p>}
         </fieldset>
