@@ -25,11 +25,12 @@ interface BackupsTabProps {
   backupRestore: ReturnType<typeof useBackupRestore>;
   config: ServerConfig;
   updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
+  running?: boolean;
 }
 
 // Java only: mc-backup drives the world save over RCON, which Bedrock has no
 // equivalent for, so the tab is hidden rather than shown empty.
-export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRestore }) => {
+export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRestore, running = false }) => {
   const { t } = useLanguage();
   const [snapshots, setSnapshots] = useState<ResticSnapshot[]>([]);
   const [snapshotsError, setSnapshotsError] = useState('');
@@ -101,9 +102,12 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
               id="enableBackup"
               checked={config.enableBackup || false}
               onCheckedChange={(checked: boolean) => updateConfig('enableBackup', checked)}
+              disabled={running}
               className="data-[state=checked]:bg-emerald-500"
             />
           </div>
+          {/* Turning backups off drops the backup service, and a plain `compose down` leaves its running container behind */}
+          {running && <p className="text-xs text-amber-300">{t('lockedWhileRunning')}</p>}
 
           {config.enableBackup && (
             <div className="space-y-5 pt-2">

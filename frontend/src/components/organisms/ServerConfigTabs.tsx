@@ -43,6 +43,15 @@ const ALL_TAB_VALUES = ["type", "game", "worlds", "access", "network", "resource
 // link to them, so an old one lands on whichever tab took over its content.
 const RENAMED_TABS: Record<string, string> = { general: "game", bedrock: "game" };
 
+// Fields a save would apply to a running server at once (proxy routes, the port index, live
+// RCON callers) or that would leave a container behind when removed. Their tabs and inputs are
+// locked while it runs, and a draft made before it started stays pending instead of riding
+// along with a running save.
+const LOCKED_WHILE_RUNNING: (keyof ServerConfig)[] = [
+  "port", "extraPorts", "useProxy", "proxyHostname", "preventProxyConnections", "useAutoScale", "velocityEnabled", "velocityFallbackOrder",
+  "enableRcon", "rconPort", "rconPassword", "enableBackup", "composeSnippets",
+];
+
 const resolveTab = (hash: string): string | null => {
   const target = RENAMED_TABS[hash] ?? hash;
   return ALL_TAB_VALUES.includes(target) ? target : null;
@@ -52,7 +61,7 @@ interface ServerConfigTabsProps {
   readonly serverId: string;
   readonly config: ServerConfig;
   readonly updateConfig: <K extends keyof ServerConfig>(field: K, value: ServerConfig[K]) => void;
-  readonly saveConfig: () => Promise<boolean>;
+  readonly saveConfig: (configToSave?: ServerConfig) => Promise<boolean>;
   readonly serverStatus: string;
   readonly isSaving: boolean;
   readonly refreshToken?: number;
@@ -88,19 +97,19 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   // `advanced` tabs are the ones a server can run its whole life without. Simple
   // mode hides them unless this server already has something set in there.
   const tabsMeta: (ServerNavItem & { show: boolean; advanced?: boolean; keywords?: string })[] = [
-    { value: "type", label: t("serverType"), icon: Server, group: "config", show: true, disabled: isServerRunning },
-    { value: "game", label: t("game"), icon: Gamepad2, group: "config", show: true, disabled: isServerRunning },
-    { value: "worlds", label: t("worlds"), icon: Globe, group: "config", show: showWorldsTab, disabled: isServerRunning },
-    { value: "access", label: t("access"), icon: Shield, group: "config", show: true, disabled: isServerRunning },
+    { value: "type", label: t("serverType"), icon: Server, group: "config", show: true, disabled: false },
+    { value: "game", label: t("game"), icon: Gamepad2, group: "config", show: true, disabled: false },
+    { value: "worlds", label: t("worlds"), icon: Globe, group: "config", show: showWorldsTab, disabled: false },
+    { value: "access", label: t("access"), icon: Shield, group: "config", show: true, disabled: false },
     { value: "network", label: t("network"), icon: Network, group: "config", show: true, disabled: isServerRunning, advanced: true },
-    { value: "resources", label: t("resources"), icon: Cpu, group: "config", show: showResourcesTab, disabled: isServerRunning },
-    { value: "lifecycle", label: t("lifecycle"), icon: Power, group: "config", show: true, disabled: isServerRunning, advanced: true },
+    { value: "resources", label: t("resources"), icon: Cpu, group: "config", show: showResourcesTab, disabled: false },
+    { value: "lifecycle", label: t("lifecycle"), icon: Power, group: "config", show: true, disabled: false, advanced: true },
     { value: "addons", label: t("addons"), icon: Package, group: "config", show: isBedrock, disabled: isServerRunning, keywords: "addons behavior resource packs paquetes mcpack mcaddon" },
-    { value: "mods", label: t("mods"), icon: Package, group: "config", show: showModsTab, disabled: isServerRunning, keywords: "mods modpack curseforge modrinth ftb gtnh forge fabric neoforge api key" },
+    { value: "mods", label: t("mods"), icon: Package, group: "config", show: showModsTab, disabled: false, keywords: "mods modpack curseforge modrinth ftb gtnh forge fabric neoforge api key" },
     { value: "modwatch", label: t("modWatch"), icon: Eye, group: "monitoring", show: showModsTab, disabled: false, keywords: "mod watch actualizaciones updates changelog versiones versions notas notes" },
-    { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: isServerRunning, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
-    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: isServerRunning },
-    { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: isServerRunning, advanced: true },
+    { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: false, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
+    { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: false },
+    { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: false, advanced: true },
     { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: true, disabled: false, keywords: "logs registros consola console errores errors crash" },
     { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: showCommandsTab, disabled: !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
     { value: "players", label: t("players"), icon: Users, group: "operation", show: true, disabled: false, keywords: "jugadores players stats estadisticas inventario inventory logros advancements sesiones sessions online kick ban" },
@@ -295,22 +304,23 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedField]);
 
+  // A running server listens with the saved RCON values; an unsaved draft would only break the console.
+  const rcon = isServerRunning && savedConfig ? savedConfig : config;
+
+  const handleSaveConfig = async () => {
+    const toSave = isServerRunning && savedConfig ? { ...config, ...Object.fromEntries(LOCKED_WHILE_RUNNING.map((field) => [field, savedConfig[field]])) } : config;
+    const success = await saveConfig(toSave);
+    if (success) {
+      setSavedConfig(toSave);
+    }
+    return success;
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     // Only config tabs save through this form; buttons without a type in the other tabs submit it too.
     if (tabsMeta.find((tab) => tab.value === activeTab)?.group !== "config") return;
-    const success = await saveConfig();
-    if (success) {
-      setSavedConfig(config);
-    }
-  };
-
-  const handleSaveConfig = async () => {
-    const success = await saveConfig();
-    if (success) {
-      setSavedConfig(config);
-    }
-    return success;
+    await handleSaveConfig();
   };
 
   const applicableSignature = applicableTabs.map((tab) => tab.value).join(",");
@@ -331,22 +341,22 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     }
   }, [applicableSignature, visibleSignature, activeTab, setConfigMode]);
 
+  // Saved config only reaches the container on the next restart, so config tabs stay
+  // editable while it runs. Addons write pack files right away, and a network save
+  // re-syncs proxy routes and frees the old port in the index at once: both stay locked.
   useEffect(() => {
-    if (isServerRunning) {
-      const disabledTabs = ["type", "game", "worlds", "access", "network", "resources", "lifecycle", "addons", "mods", "plugins", "backups", "advanced"];
-      if (disabledTabs.includes(activeTab)) {
-        setActiveTab("logs");
-      }
+    if (isServerRunning && (activeTab === "addons" || activeTab === "network")) {
+      setActiveTab("logs");
     }
   }, [isServerRunning, activeTab]);
 
   return (
     <div className="space-y-4 pb-24 animate-fade-in">
-      {!isServerRunning && <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} />}
+      <SaveModeControl onManualSave={handleSaveConfig} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} />
 
       <ConfigModeToggle mode={configMode} onChange={setConfigMode} hiddenCount={hiddenTabCount} />
 
-      {isServerRunning && activeTab !== "files" && (
+      {isServerRunning && tabsMeta.find((tab) => tab.value === activeTab)?.group === "config" && (
         <div className="mc-slot p-4 flex items-start gap-3 animate-fade-in-up" style={{ borderColor: "#f5c542" }}>
           <div className="shrink-0 mt-0.5">
             <svg className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
@@ -379,7 +389,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
               )}
 
               <TabsContent value="access" className="space-y-4 mt-0">
-                <AccessTab config={config} updateConfig={updateConfig} />
+                <AccessTab config={config} updateConfig={updateConfig} running={isServerRunning} />
               </TabsContent>
 
               <TabsContent value="network" className="space-y-4 mt-0">
@@ -422,28 +432,28 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
               {showBackupsTab && (
                 <TabsContent value="backups" className="space-y-4 mt-0">
-                  <BackupsTab backupRestore={backupRestore} config={config} updateConfig={updateConfig} />
+                  <BackupsTab backupRestore={backupRestore} config={config} updateConfig={updateConfig} running={isServerRunning} />
                 </TabsContent>
               )}
 
               <TabsContent value="advanced" className="space-y-4 mt-0">
-                <AdvancedTab config={config} updateConfig={updateConfig} />
+                <AdvancedTab config={config} updateConfig={updateConfig} running={isServerRunning} />
               </TabsContent>
 
               <TabsContent value="logs" className="space-y-4 mt-0">
-                <LogsTab serverId={serverId} rconPort={config.rconPort} rconPassword={config.rconPassword} serverStatus={serverStatus} />
+                <LogsTab serverId={serverId} rconPort={rcon.rconPort} rconPassword={rcon.rconPassword} serverStatus={serverStatus} />
               </TabsContent>
 
               {showCommandsTab && (
                 <TabsContent value="commands" className="space-y-4 mt-0">
-                  <CommandsTab serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} config={config} updateConfig={updateConfig} />
+                  <CommandsTab serverId={serverId} serverStatus={serverStatus} rconPort={rcon.rconPort} rconPassword={rcon.rconPassword} config={config} updateConfig={updateConfig} />
                 </TabsContent>
               )}
 
               {/* Java reads world player files; Bedrock keeps them in LevelDB, so it gets session history only */}
               <TabsContent value="players" className="space-y-4 mt-0">
                 {isJava ? (
-                  <PlayersTab serverId={serverId} serverStatus={serverStatus} rconPort={config.rconPort} rconPassword={config.rconPassword} spawnPoint={resolveSpawnPoint(config)} />
+                  <PlayersTab serverId={serverId} serverStatus={serverStatus} rconPort={rcon.rconPort} rconPassword={rcon.rconPassword} spawnPoint={resolveSpawnPoint(config)} />
                 ) : (
                   <PlayerActivityTab key={serverId} serverId={serverId} />
                 )}

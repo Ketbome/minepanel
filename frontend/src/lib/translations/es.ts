@@ -531,7 +531,11 @@ export const es: Record<TranslationKey, string> = {
   autoSaveActive: 'Activo',
   serverRunningWarning: 'Servidor en Ejecución',
   serverRunningWarningDesc:
-    'No se puede editar la configuración mientras el servidor está corriendo. Detén el servidor para hacer cambios.',
+    'Los cambios que guardes ahora se aplican la próxima vez que inicies o reinicies el servidor desde el panel.',
+  rconLockedWhileRunning:
+    'La configuración de RCON se bloquea mientras el servidor está encendido: la consola y las tareas programadas la usan para hablar con el servidor.',
+  lockedWhileRunning:
+    'Bloqueado mientras el servidor está encendido: cambiarlo ahora podría dejar uno de sus contenedores corriendo después de detenerlo.',
   unsavedChanges: 'Cambios sin Guardar',
   allChangesSaved: 'Todos los Cambios Guardados',
   failedToFetchVersions: 'Error al obtener las versiones',
@@ -2082,7 +2086,7 @@ export const es: Record<TranslationKey, string> = {
   worldsLoadError: 'Error cargando mundos disponibles',
   worldsEmpty:
     'No se encontraron mundos. Sube una carpeta (con level.dat) o ZIP/TAR a servers/<id>/worlds local o a la Biblioteca de mundos.',
-  worldsRestartNoticeStopped: 'El servidor está detenido. El mundo seleccionado se aplicará en el próximo inicio.',
+  worldsRestartNotice: 'El mundo seleccionado se aplica la próxima vez que inicies o reinicies el servidor desde el panel.',
   allLabel: 'Todos',
   worldSourceLocal: 'Local',
   worldSourceLibrary: 'Biblioteca de mundos',

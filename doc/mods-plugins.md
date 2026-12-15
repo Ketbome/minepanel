@@ -150,8 +150,8 @@ outbound network or DNS).
 ## Mod Watch tab
 
 For Java servers with mod pinning available (Forge/Neoforge/Fabric/AUTO_CURSEFORGE/CurseForge/Modrinth/GTNH/FTBA),
-Minepanel adds a **Mod Watch** tab that stays available even while the server is running (unlike the
-**Mods** tab, which locks while the server is up).
+Minepanel adds a **Mod Watch** tab next to **Mods**. Changes to the mod list are applied on the next
+restart; Mod Watch notes and target versions save on their own and take effect right away.
 
 ### What it shows
 

@@ -530,7 +530,11 @@ export const fr: Record<TranslationKey, string> = {
   autoSaveActive: 'Actif',
   serverRunningWarning: 'Serveur en cours d’exécution',
   serverRunningWarningDesc:
-    'La configuration ne peut pas être modifiée tant que le serveur est en cours d’exécution. Arrêtez le serveur pour effectuer des modifications.',
+    'Les modifications enregistrées maintenant s’appliquent au prochain démarrage ou redémarrage du serveur depuis le panneau.',
+  rconLockedWhileRunning:
+    'Les réglages RCON sont verrouillés pendant que le serveur tourne : la console et les tâches planifiées les utilisent pour joindre le serveur.',
+  lockedWhileRunning:
+    'Verrouillé pendant que le serveur tourne : le modifier maintenant pourrait laisser un de ses conteneurs actif après l’arrêt.',
   unsavedChanges: 'Modifications non enregistrées',
   allChangesSaved: 'Toutes les modifications sont enregistrées',
   failedToFetchVersions: 'Échec de la récupération des versions',
@@ -2060,7 +2064,7 @@ export const fr: Record<TranslationKey, string> = {
   worldsDescription: 'Importez éventuellement un monde enregistré ici. Si aucun n’est sélectionné, le serveur continue de générer ou démarrer son propre monde sous le nom de niveau ci-dessous.',
   worldsLoadError: 'Erreur lors du chargement des mondes disponibles',
   worldsEmpty: 'Aucun monde trouvé. Téléversez un dossier (avec level.dat) ou un ZIP/TAR dans servers/<id>/worlds ou dans la bibliothèque de mondes.',
-  worldsRestartNoticeStopped: 'Le serveur est arrêté. Le monde sélectionné sera appliqué au prochain démarrage.',
+  worldsRestartNotice: 'Le monde sélectionné s’applique au prochain démarrage ou redémarrage du serveur depuis le panneau.',
   allLabel: 'Tous',
   worldSourceLocal: 'Local',
   worldSourceLibrary: 'Bibliothèque de mondes',
