@@ -23,6 +23,7 @@ minepanel/
 |- pnpm-workspace.yaml
 |- docker-compose.yml
 |- docker-compose.development.yml
+|- docker-compose.coolify.yml   (builds the fork from git for Coolify; the others pull upstream images)
 |- docker-compose.test.yml
 |- .env.example
 |- config.json
