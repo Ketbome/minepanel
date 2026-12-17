@@ -9,6 +9,8 @@ services:
       dockerfile: backend/Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-dev}
+    ports:
+      - '${BACKEND_PORT:-8091}:8091'
     env_file:
       - path: .env
         required: false
@@ -37,6 +39,8 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-}
+    ports:
+      - '${FRONTEND_PORT:-3000}:3000'
     environment:
       - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-http://localhost:8091}
       - NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-}
