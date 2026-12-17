@@ -100,7 +100,7 @@ export function DashboardHeader() {
                   <span
                     className={cn(
                       'truncate',
-                      isLast ? 'text-[var(--mc-emerald)]' : 'text-gray-400',
+                      isLast ? 'text-[var(--tp-pink)]' : 'text-gray-400',
                     )}
                   >
                     {crumb.label}

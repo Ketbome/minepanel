@@ -57,7 +57,7 @@ export function getMemoryPercent(stats: ServerResourceInfo): number | null {
 export function getUsageColor(percent: number): string {
   if (percent >= 90) return "#f05a5a";
   if (percent >= 70) return "#f5c542";
-  return "#9dff3f";
+  return "#8fd0ff";
 }
 
 // A failed probe is not an empty server: never render an unknown count as 0.

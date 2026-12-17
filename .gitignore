@@ -10,3 +10,5 @@ skills-lock.json
 .playwright-mcp/
 .superpowers
 docs/
+# Background-music library (frontend/public/music): copyrighted audio stays local
+*.mp3

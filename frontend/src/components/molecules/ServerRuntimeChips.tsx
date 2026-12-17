@@ -40,7 +40,7 @@ export function ServerRuntimeChips({ serverId, serverStatus }: ServerRuntimeChip
   return (
     <div className="flex flex-wrap items-center gap-2">
       <RuntimeChip icon={Tag} label={t("version")} value={stats?.version || "—"} color="#7fb2ff" />
-      <RuntimeChip icon={Users} label={t("players")} value={formatPlayers(stats)} color="#9dff3f" />
+      <RuntimeChip icon={Users} label={t("players")} value={formatPlayers(stats)} color="#8fd0ff" />
       <RuntimeChip icon={Clock} label={t("uptime")} value={stats?.uptimeSeconds === null || stats?.uptimeSeconds === undefined ? "—" : formatUptime(stats.uptimeSeconds)} color="#6fe3d4" />
       <RuntimeChip icon={Cpu} label={t("cpu")} value={formatPercent(cpuPercent)} color={cpuPercent === null ? undefined : getUsageColor(cpuPercent)} />
       <RuntimeChip icon={Activity} label={t("memory")} value={formatPercent(memoryPercent)} color={memoryPercent === null ? undefined : getUsageColor(memoryPercent)} />

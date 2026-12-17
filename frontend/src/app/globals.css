@@ -6,7 +6,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-archivo), 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-nunito), 'Segoe UI', Roboto, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-display: var(--font-caveat-brush), 'Segoe Print', cursive;
   --font-mono: var(--font-jetbrains-mono), 'Fira Code', Consolas, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -43,41 +45,53 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Brand convergence with the docs site (doc/.vitepress/theme/style.css):
-   remap the emerald/gray scales used across feature files onto the docs'
-   acid-green palette so hardcoded utilities recolor without per-file edits. */
+/* Taylor Swift theme (1989 / Eras): the emerald/gray scales used across feature
+   files are remapped onto 1989 sky blue and Midnights indigo so hardcoded
+   utilities recolor without per-file edits. */
 @theme {
-  --color-emerald-300: #c4ff7a;
-  --color-emerald-400: #9dff3f;
-  --color-emerald-500: #7fd82f;
-  --color-emerald-600: #5da621;
-  --color-emerald-700: #3a5423;
-  --color-emerald-800: #24350f;
-  --color-emerald-900: #16200a;
-  --color-emerald-950: #0d1207;
-  --color-gray-100: #f5f8ee;
-  --color-gray-200: #eef3e4;
-  --color-gray-300: #cdd8bd;
-  --color-gray-400: #a9b699;
-  --color-gray-500: #768868;
-  --color-gray-600: #4d5f40;
-  --color-gray-700: #1c2716;
-  --color-gray-800: #101609;
-  --color-gray-900: #0d1207;
-  --color-gray-950: #0a0e08;
+  --color-emerald-50: #f0f9ff;
+  --color-emerald-100: #dff2ff;
+  --color-emerald-200: #bfe5ff;
+  --color-emerald-300: #a6dcff;
+  --color-emerald-400: #8fd0ff;
+  --color-emerald-500: #62b4f2;
+  --color-emerald-600: #3d8fd1;
+  --color-emerald-700: #284f7d;
+  --color-emerald-800: #1b3459;
+  --color-emerald-900: #132444;
+  --color-emerald-950: #0d1633;
+  --color-gray-100: #f7f4ff;
+  --color-gray-200: #ece8fa;
+  --color-gray-300: #d3cdee;
+  --color-gray-400: #aea6d6;
+  --color-gray-500: #8279b3;
+  --color-gray-600: #4d4485;
+  --color-gray-700: #2a2358;
+  --color-gray-800: #1a1640;
+  --color-gray-900: #120f2e;
+  --color-gray-950: #0b0a1e;
 
-  /* Semantic hues pulled onto the same green-black world: slightly lower
+  /* Taylor palette: pink and lilac are decoration (glow, titles, glitter);
+     the sky blue above is the single functional accent. */
+  --color-pink-300: #ffc4e3;
+  --color-pink-400: #ff9fd0;
+  --color-pink-500: #f77ab8;
+  --color-pink-600: #d9559a;
+
+  /* Semantic hues pulled onto the same indigo world: slightly lower
      chroma than Tailwind's defaults so blue/red/amber/purple sit next to the
-     acid green instead of fighting it. `green` aliases the emerald scale so
-     the app has one green, not two. */
-  --color-green-300: #c4ff7a;
-  --color-green-400: #9dff3f;
-  --color-green-500: #7fd82f;
-  --color-green-600: #5da621;
-  --color-green-700: #3a5423;
-  --color-green-800: #24350f;
-  --color-green-900: #16200a;
-  --color-green-950: #0d1207;
+     sky-blue accent instead of fighting it. `green` aliases the emerald scale
+     so the app has one "ok" color, not two. */
+  --color-green-100: var(--color-emerald-100);
+  --color-green-200: var(--color-emerald-200);
+  --color-green-300: var(--color-emerald-300);
+  --color-green-400: var(--color-emerald-400);
+  --color-green-500: var(--color-emerald-500);
+  --color-green-600: var(--color-emerald-600);
+  --color-green-700: var(--color-emerald-700);
+  --color-green-800: var(--color-emerald-800);
+  --color-green-900: var(--color-emerald-900);
+  --color-green-950: var(--color-emerald-950);
 
   --color-blue-200: oklch(0.89 0.05 262);
   --color-blue-300: oklch(0.82 0.08 262);
@@ -182,38 +196,38 @@
   /* The panel is dark-only: shadcn tokens point at the same green-black
      world, so primitives that fall back to them (outline buttons, dialogs,
      secondary badges, skeletons) never render as light-theme white. */
-  --radius: 0.625rem;
-  --background: #0a0e08;
-  --foreground: #eef3e4;
-  --card: #101609;
-  --card-foreground: #eef3e4;
-  --popover: #101609;
-  --popover-foreground: #eef3e4;
-  --primary: #2c3b22;
-  --primary-foreground: #f5f8ee;
-  --secondary: #1c2716;
-  --secondary-foreground: #eef3e4;
-  --muted: #1c2716;
-  --muted-foreground: #a9b699;
-  --accent: #24350f;
-  --accent-foreground: #f5f8ee;
+  --radius: 0.75rem;
+  --background: #0b0a1e;
+  --foreground: #ece8fa;
+  --card: #15122f;
+  --card-foreground: #ece8fa;
+  --popover: #15122f;
+  --popover-foreground: #ece8fa;
+  --primary: #3a2f78;
+  --primary-foreground: #f7f4ff;
+  --secondary: #2a2358;
+  --secondary-foreground: #ece8fa;
+  --muted: #2a2358;
+  --muted-foreground: #aea6d6;
+  --accent: #2b2263;
+  --accent-foreground: #f7f4ff;
   --destructive: oklch(0.65 0.18 27);
-  --border: #1c2716;
-  --input: #1c2716;
-  --ring: #9dff3f;
-  --chart-1: #9dff3f;
-  --chart-2: #5fd7ff;
-  --chart-3: #ffd25f;
-  --chart-4: #ff6b5f;
-  --chart-5: #b388ff;
-  --sidebar: #101609;
-  --sidebar-foreground: #eef3e4;
-  --sidebar-primary: #9dff3f;
-  --sidebar-primary-foreground: #0a0e08;
-  --sidebar-accent: #24350f;
-  --sidebar-accent-foreground: #f5f8ee;
-  --sidebar-border: #1c2716;
-  --sidebar-ring: #9dff3f;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #8fd0ff;
+  --chart-1: #8fd0ff;
+  --chart-2: #ff9fd0;
+  --chart-3: #ffe08a;
+  --chart-4: #ff7a8a;
+  --chart-5: #c9a7ff;
+  --sidebar: #15122f;
+  --sidebar-foreground: #ece8fa;
+  --sidebar-primary: #8fd0ff;
+  --sidebar-primary-foreground: #0b0a1e;
+  --sidebar-accent: #2b2263;
+  --sidebar-accent-foreground: #f7f4ff;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #8fd0ff;
 }
 
 .dark {
@@ -255,15 +269,21 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background-color: var(--tp-ink);
+    background-image: radial-gradient(60% 50% at 10% 6%, rgba(255, 159, 208, 0.3), transparent 70%),
+      radial-gradient(55% 45% at 92% 10%, rgba(143, 208, 255, 0.28), transparent 70%),
+      radial-gradient(70% 55% at 50% 108%, rgba(201, 167, 255, 0.26), transparent 70%),
+      linear-gradient(180deg, #17133f 0%, #0b0a1e 65%);
+    background-attachment: fixed;
     font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   ::selection {
-    background: rgba(157, 255, 63, 0.28);
-    color: #f5f8ee;
+    background: rgba(255, 159, 208, 0.38);
+    color: #fff;
   }
   input,
   textarea {
@@ -274,41 +294,45 @@
   }
 }
 
-/* Type roles. Archivo carries the whole panel at its natural width (the
-   expanded width axis read as squashed): `font-minecraft` is the UI
-   heading/label voice (semibold, natural case) so nav, card titles and buttons
-   stay readable for hours. Archivo Black uppercase, the docs' display voice,
-   is kept for the one page title per screen (h1) and the brand wordmark.
-   Lives in the components layer so text, weight and leading utilities win. */
+/* Type roles. Nunito carries the whole panel; `font-minecraft` (the legacy
+   class name) is the UI label voice. Caveat Brush, the hand-painted look of
+   the 1989 lettering, is for the one page title per screen (h1) and the
+   wordmark; Playfair Display (the Folklore/Lover serif) names cards and
+   sections. Lives in the components layer so size and leading utilities win. */
 @layer components {
   .font-minecraft,
   .mc-btn {
-    font-family: var(--font-archivo), 'Segoe UI', Roboto, sans-serif;
-    font-weight: 600;
+    font-family: var(--font-nunito), 'Segoe UI', Roboto, sans-serif;
+    font-weight: 700;
     letter-spacing: 0;
   }
   h1.font-minecraft,
   .mc-display {
-    font-family: var(--font-archivo-black), var(--font-archivo), sans-serif;
+    font-family: var(--font-display);
     font-weight: 400;
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.02em;
+  }
+  [data-slot='card-title'],
+  .mc-serif {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: 0;
   }
   .mc-tag {
-    font-family: var(--font-archivo), 'Segoe UI', Roboto, sans-serif;
-    font-weight: 700;
+    font-family: var(--font-nunito), 'Segoe UI', Roboto, sans-serif;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
   .mc-count {
-    font-family: var(--font-archivo), 'Segoe UI', Roboto, sans-serif;
-    font-weight: 800;
+    font-family: var(--font-nunito), 'Segoe UI', Roboto, sans-serif;
+    font-weight: 900;
     font-variant-numeric: tabular-nums;
   }
 }
 
 .drop-shadow-glow {
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+  text-shadow: 0 2px 12px rgba(255, 159, 208, 0.45);
 }
 
 /* Custom scrollbar styles */
@@ -318,23 +342,23 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(31, 41, 55, 0.5);
+  background: rgba(255, 255, 255, 0.06);
   border-radius: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(157, 255, 63, 0.4);
+  background: rgba(255, 159, 208, 0.5);
   border-radius: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(157, 255, 63, 0.6);
+  background: rgba(255, 159, 208, 0.75);
 }
 
 /* For Firefox */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(157, 255, 63, 0.4) rgba(31, 41, 55, 0.5);
+  scrollbar-color: rgba(255, 159, 208, 0.5) rgba(255, 255, 255, 0.06);
 }
 
 /* Hide scrollbar */
@@ -488,59 +512,103 @@
 }
 
 /* ============================================================
-   Minecraft GUI design system
-   Beveled inventory panels, item slots, hotbar, pixel buttons
-   and segmented XP-style bars. Dark "deepslate" variant to sit
-   on top of the fixed world background.
+   Taylor Swift design system (1989 / Eras)
+   Glass panels with a pink-to-sky rim, soft slots, rounded
+   candy buttons and glitter-bar meters over a Midnights sky.
+   Class names keep the legacy `mc-` prefix so feature files
+   inherit the new look without edits.
    ============================================================ */
 :root {
-  --mc-frame: #0a0e08;
-  --mc-stone: #101609;
-  --mc-stone-deep: #0d1207;
-  --mc-emerald: #9dff3f;
-  --mc-diamond: #5fd7ff;
-  --mc-gold: #ffd25f;
-  --mc-lapis: #5b8dff;
-  --mc-redstone: #ff6b5f;
-  --mc-amethyst: #b388ff;
+  --tp-ink: #0b0a1e;
+  --tp-pink: #ff9fd0;
+  --tp-sky: #8fd0ff;
+  --tp-lilac: #c9a7ff;
+  --tp-gold: #ffe08a;
+  --tp-rim: linear-gradient(135deg, rgba(255, 159, 208, 0.65), rgba(201, 167, 255, 0.3) 48%, rgba(143, 208, 255, 0.6));
+  --tp-glitter: radial-gradient(1.5px 1.5px at 12px 18px, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 46px 52px, rgba(255, 224, 138, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 78px 28px, rgba(255, 159, 208, 0.8), transparent),
+    radial-gradient(1px 1px at 30px 84px, rgba(143, 208, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 92px 90px, rgba(255, 255, 255, 0.7), transparent);
+  --mc-frame: rgba(255, 255, 255, 0.14);
+  --mc-stone: #15122f;
+  --mc-stone-deep: #0f0d26;
+  --mc-emerald: #8fd0ff;
+  --mc-diamond: #8fe3ff;
+  --mc-gold: #ffe08a;
+  --mc-lapis: #7ea6ff;
+  --mc-redstone: #ff7a8a;
+  --mc-amethyst: #c9a7ff;
 }
 
-/* Blueprint grid backdrop shared with the docs landing (replaces the old
-   world-screenshot + blur overlay). */
+/* Fixed Eras-cloud photo (set inline for the base path) + glitter under the whole app (see TaylorBackdrop).
+   The gradient sky itself lives on body so every page shares it. */
 .mp-blueprint {
-  background-color: var(--mc-frame);
-  background-image: linear-gradient(rgba(157, 255, 63, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(157, 255, 63, 0.025) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-attachment: fixed;
+  background: transparent;
 }
 
-/* Mono uppercase label, matching the docs' .mp-tag */
+.tp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.55;
+}
+.tp-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--tp-glitter);
+  background-size: 110px 110px;
+  opacity: 0.55;
+}
+
+/* Mono uppercase label for breadcrumbs and data tags */
 .mp-tag {
   font-family: var(--font-jetbrains-mono), 'Fira Code', Consolas, monospace;
-  color: var(--mc-emerald);
+  color: var(--tp-pink);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-size: 12px;
 }
 
-/* Raised stone panel (chest / inventory window) */
+/* Glass card (window / panel) with a pink-to-sky rim */
 .mc-panel {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.12)), var(--mc-stone);
-  border: 3px solid var(--mc-frame);
-  border-radius: 0;
-  box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.1), inset -3px -3px 0 rgba(0, 0, 0, 0.5), 6px 6px 0 rgba(157, 255, 63, 0.1);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01) 45%), rgba(21, 18, 47, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  box-shadow: 0 14px 40px -16px rgba(0, 0, 0, 0.7), 0 0 36px -18px rgba(255, 159, 208, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-/* Subtle pixel-stone grain so panels never read as flat */
 .mc-panel::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
-  background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 4px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px);
-  mix-blend-mode: overlay;
+  background-image: var(--tp-glitter);
+  background-size: 120px 120px;
+  opacity: 0.22;
+  mix-blend-mode: screen;
+}
+
+.mc-panel::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: var(--tp-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.7;
 }
 
 .mc-panel > * {
@@ -550,97 +618,93 @@
 
 /* Window header strip */
 .mc-titlebar {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55));
-  border-bottom: 3px solid var(--mc-frame);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(90deg, rgba(255, 159, 208, 0.16), rgba(143, 208, 255, 0.1));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
 }
 
-/* Inset inventory slot */
+/* Soft inset slot */
 .mc-slot {
   position: relative;
-  background: var(--mc-stone-deep);
-  border: 3px solid var(--mc-frame);
-  border-radius: 0;
-  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.55), inset -3px -3px 0 rgba(255, 255, 255, 0.06);
+  background: rgba(11, 10, 30, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .mc-slot--active {
-  outline: 3px solid var(--mc-emerald);
-  outline-offset: -1px;
-  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.55), inset -3px -3px 0 rgba(255, 255, 255, 0.06), 0 0 16px rgba(157, 255, 63, 0.55);
+  border-color: rgba(143, 208, 255, 0.8);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 20px rgba(143, 208, 255, 0.45);
 }
 
-/* Stack-count number, bottom-right like real item stacks */
+/* Stack-count number, bottom-right of a slot */
 .mc-count {
   color: #fff;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
   line-height: 1;
 }
 
-/* Pixel push-button */
+/* Candy push-button */
 .mc-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  color: #f3fff8;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
-  background: linear-gradient(180deg, #2c3b22, #1c2716);
-  border: 3px solid var(--mc-frame);
-  border-radius: 0;
-  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.22), inset -2px -2px 0 rgba(0, 0, 0, 0.45), 0 4px 0 rgba(0, 0, 0, 0.45);
+  color: #f7f4ff;
+  background: linear-gradient(180deg, #4a3f94, #2f2670);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 18px -8px rgba(0, 0, 0, 0.7);
   cursor: pointer;
   transition: filter 0.12s ease, transform 0.05s ease, box-shadow 0.05s ease;
 }
 
 .mc-btn:hover {
-  filter: brightness(1.14);
+  filter: brightness(1.12);
 }
 
 .mc-btn:active {
-  transform: translateY(3px);
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.4), inset -2px -2px 0 rgba(255, 255, 255, 0.12);
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 .mc-btn-emerald {
-  background: linear-gradient(180deg, #9dff3f, #7fd82f);
-  color: #0a0e08;
-  text-shadow: none;
+  background: linear-gradient(180deg, #b4e1ff, #7cc4f7);
+  color: #0b0a1e;
 }
 .mc-btn-lapis {
-  background: linear-gradient(180deg, #4f7bdd, #2f55ad);
+  background: linear-gradient(180deg, #7ea6ff, #5a6fe0);
 }
 .mc-btn-gold {
-  background: linear-gradient(180deg, #ffd25f, #d9a52f);
-  color: #0a0e08;
-  text-shadow: none;
+  background: linear-gradient(180deg, #ffe9a6, #ffc857);
+  color: #0b0a1e;
 }
 .mc-btn-amethyst {
-  background: linear-gradient(180deg, #8a63d6, #5f3fa3);
+  background: linear-gradient(180deg, #d4b8ff, #a47fe6);
+  color: #0b0a1e;
 }
 
-/* Quiet square icon action for secondary row controls; only reveals its
-   slot bevel on hover so lists don't fill up with competing buttons. */
+/* Quiet icon action for secondary row controls */
 .mc-iconbtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 32px;
   height: 32px;
-  color: rgba(234, 255, 242, 0.5);
+  color: rgba(236, 232, 250, 0.55);
   background: transparent;
-  border: 2px solid transparent;
-  border-radius: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
   cursor: pointer;
   transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
 }
 
 .mc-iconbtn:hover {
-  color: var(--mc-emerald);
-  background: var(--mc-stone-deep);
-  border-color: var(--mc-frame);
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.55), inset -2px -2px 0 rgba(255, 255, 255, 0.06);
+  color: var(--tp-pink);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .mc-iconbtn:focus-visible {
@@ -652,62 +716,66 @@
   color: var(--mc-redstone);
 }
 
-/* Segmented XP / resource bar */
+/* Glitter progress bar */
 .mc-bar {
   position: relative;
-  height: 16px;
-  background: var(--mc-stone-deep);
-  border: 3px solid var(--mc-frame);
-  border-radius: 0;
-  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.55);
+  height: 14px;
+  background: rgba(11, 10, 30, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
   overflow: hidden;
 }
 
 .mc-bar__fill {
   position: relative;
   height: 100%;
-  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+  border-radius: 999px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 0 12px rgba(255, 255, 255, 0.2);
   transition: width 0.6s ease;
 }
 
 .mc-bar__fill::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
-  background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.32) 0 2px, transparent 2px 9px);
+  border-radius: inherit;
+  background-image: var(--tp-glitter);
+  background-size: 60px 14px;
+  opacity: 0.7;
 }
 
-/* Pixel chip / tag (status badge) */
+/* Status chip */
 .mc-tag {
-  border: 2px solid var(--mc-frame);
-  border-radius: 0;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.2), inset -1px -1px 0 rgba(0, 0, 0, 0.4);
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-/* Pixel text input */
+/* Text input */
 .mc-input {
-  background: var(--mc-stone-deep);
-  border: 3px solid var(--mc-frame);
-  border-radius: 0;
-  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5);
-  color: #eafff2;
+  background: rgba(11, 10, 30, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+  color: #f7f4ff;
 }
 .mc-input::placeholder {
-  color: rgba(234, 255, 242, 0.4);
+  color: rgba(236, 232, 250, 0.4);
 }
 .mc-input:focus {
   outline: none;
-  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(157, 255, 63, 0.5);
+  border-color: rgba(255, 159, 208, 0.7);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 3px rgba(255, 159, 208, 0.22);
 }
 
 @keyframes slot-glint {
   0%,
   100% {
-    box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.55), inset -3px -3px 0 rgba(255, 255, 255, 0.06), 0 0 0 rgba(157, 255, 63, 0);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 rgba(143, 208, 255, 0);
   }
   50% {
-    box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.55), inset -3px -3px 0 rgba(255, 255, 255, 0.06), 0 0 18px rgba(157, 255, 63, 0.45);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 22px rgba(143, 208, 255, 0.5);
   }
 }
 
@@ -716,31 +784,23 @@
 }
 
 /* ------------------------------------------------------------
-   Primitive skins — applied inside the shadcn base components so
+   Primitive skins, applied inside the shadcn base components so
    every Card/Button/Input/Badge/Tabs across the app inherits the
-   Minecraft GUI look. Keep colors from the component variants;
-   these only add bevel + square corners.
+   look. Colors stay with the component variants; these only add
+   the soft rim and rounded corners.
    ------------------------------------------------------------ */
-
-/* Beveled push effect for buttons (keeps variant background) */
 .mc-bevel {
-  border: 2px solid var(--mc-frame) !important;
-  border-radius: 0 !important;
-  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.2), inset -2px -2px 0 rgba(0, 0, 0, 0.42), 0 3px 0 rgba(0, 0, 0, 0.4);
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px -8px rgba(0, 0, 0, 0.7);
   transition: filter 0.12s ease, transform 0.05s ease, box-shadow 0.05s ease;
-}
-/* Dark label on the acid primary: the bevel's drop shadow only smears it. */
-.mc-bevel.text-gray-950,
-.mc-tag.text-gray-950 {
-  text-shadow: none;
 }
 .mc-bevel:hover {
   filter: brightness(1.12);
 }
 .mc-bevel:active {
-  transform: translateY(2px);
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.38), inset -2px -2px 0 rgba(255, 255, 255, 0.1);
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 .mc-bevel:disabled,
 .mc-bevel[disabled] {
@@ -748,17 +808,17 @@
   transform: none;
 }
 
-/* Inset field look for inputs/textareas */
 .mc-field {
-  border: 2px solid var(--mc-frame) !important;
-  border-radius: 0 !important;
-  background: var(--mc-stone-deep);
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 12px !important;
+  background: rgba(11, 10, 30, 0.6);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 .mc-field:focus,
 .mc-field:focus-visible {
   outline: none;
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(157, 255, 63, 0.5);
+  border-color: rgba(255, 159, 208, 0.7) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 3px rgba(255, 159, 208, 0.22);
 }
 
 /* Keep browser autofill on-theme instead of the default lavender/yellow */
@@ -766,92 +826,82 @@
 .mc-input:-webkit-autofill,
 .mc-field:-webkit-autofill:focus,
 .mc-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #eafff2;
-  caret-color: #eafff2;
-  -webkit-box-shadow: inset 0 0 0 1000px var(--mc-stone-deep), inset 2px 2px 0 rgba(0, 0, 0, 0.45);
+  -webkit-text-fill-color: #f7f4ff;
+  caret-color: #f7f4ff;
+  -webkit-box-shadow: inset 0 0 0 1000px #0f0d26;
   transition: background-color 9999s ease-in-out 0s;
 }
 
-/* Square pixel chip for badges */
 .mc-chip {
-  border: 2px solid var(--mc-frame) !important;
-  border-radius: 0 !important;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.18), inset -1px -1px 0 rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 /* ------------------------------------------------------------
-   Legacy retrofit — feature panels (config tabs, settings, modals)
-   that still use the old gray theme via raw divs get reshaped to
-   the Minecraft GUI look (square + pixel frame + inset bevel)
-   without editing each file. Matches only "panel-like" elements:
-   a rounded utility together with a gray/emerald bg + border.
-   Inputs/buttons/badges are excluded (they use mc-field/bevel/chip).
+   Legacy retrofit: feature panels (config tabs, settings, modals)
+   that still use raw gray divs become glass cards without editing
+   each file. Matches only "panel-like" elements: a rounded utility
+   together with a gray/emerald bg + border. Inputs/buttons/badges
+   are excluded (they use mc-field/bevel/chip).
    ------------------------------------------------------------ */
 [class*="rounded-"][class*="bg-gray-9"][class*="border-gray-7"]:not(input):not(textarea):not(button),
 [class*="rounded-"][class*="bg-gray-8"][class*="border-gray-7"]:not(input):not(textarea):not(button),
 [class*="rounded-"][class*="bg-gray-9"][class*="border-emerald"]:not(input):not(textarea):not(button),
 [class*="rounded-"][class*="bg-gray-8"][class*="border-emerald"]:not(input):not(textarea):not(button) {
-  border-width: 2px !important;
-  border-color: var(--mc-frame) !important;
-  border-radius: 0 !important;
+  border-width: 1px !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
 }
 
-/* Outer panels (gray-900) get the stone surface; inner boxes (gray-800)
-   get the darker inset surface so nesting still reads. */
 [class*="rounded-"][class*="bg-gray-9"][class*="border-gray-7"]:not(input):not(textarea):not(button),
 [class*="rounded-"][class*="bg-gray-9"][class*="border-emerald"]:not(input):not(textarea):not(button) {
-  background-color: var(--mc-stone) !important;
-  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.08), inset -2px -2px 0 rgba(0, 0, 0, 0.45);
+  background-color: rgba(21, 18, 47, 0.7) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 [class*="rounded-"][class*="bg-gray-8"][class*="border-gray-7"]:not(input):not(textarea):not(button),
 [class*="rounded-"][class*="bg-gray-8"][class*="border-emerald"]:not(input):not(textarea):not(button) {
-  background-color: var(--mc-stone-deep) !important;
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.5), inset -2px -2px 0 rgba(255, 255, 255, 0.05);
+  background-color: rgba(11, 10, 30, 0.55) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
-/* Legacy gradient panels (bg-linear/gradient from-gray/via-gray) → flat stone */
+/* Legacy gradient panels (bg-linear/gradient from-gray/via-gray) become flat glass */
 [class*="rounded-"][class*="border-"][class*="from-gray"]:not(input):not(textarea):not(button),
 [class*="rounded-"][class*="border-"][class*="via-gray"]:not(input):not(textarea):not(button) {
   background-image: none !important;
-  background-color: var(--mc-stone) !important;
-  border-width: 2px !important;
-  border-color: var(--mc-frame) !important;
-  border-radius: 0 !important;
-  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.08), inset -2px -2px 0 rgba(0, 0, 0, 0.45);
+  background-color: rgba(21, 18, 47, 0.7) !important;
+  border-width: 1px !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Small inline code/example chips on the old theme → square pixel chips */
-[class*="rounded"][class*="bg-gray-800"]:not([class*="border"]):not(input):not(textarea):not(button),
-[class*="rounded"][class*="bg-gray-700"]:not([class*="border"]):not(input):not(textarea):not(button) {
-  border-radius: 0 !important;
-}
-
-/* Slider skin: inset bar track, acid fill and a beveled square knob, so the
-   Radix slider matches mc-bar instead of the shadcn light defaults. */
+/* Slider skin: soft track, sky fill and a round pink-rimmed knob */
 [data-slot="slider-track"] {
-  border-radius: 0;
-  background: var(--mc-stone-deep);
-  border: 2px solid var(--mc-frame);
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.5);
+  border-radius: 999px;
+  background: rgba(11, 10, 30, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
 }
 [data-slot="slider-track"][data-orientation="horizontal"] {
-  height: 12px;
+  height: 10px;
 }
 [data-slot="slider-range"] {
-  background: var(--mc-emerald);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--tp-pink), var(--tp-sky));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 [data-slot="slider-thumb"] {
-  width: 18px;
-  height: 22px;
-  border-radius: 0;
-  background: linear-gradient(180deg, #3a4d2c, #24350f);
-  border: 2px solid var(--mc-frame);
-  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.2), inset -2px -2px 0 rgba(0, 0, 0, 0.45), 0 2px 0 rgba(0, 0, 0, 0.4);
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffd5ec 60%, #ff9fd0);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 14px rgba(255, 159, 208, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5);
   cursor: grab;
 }
 [data-slot="slider-thumb"]:hover {
-  border-color: var(--mc-emerald);
+  box-shadow: 0 0 20px rgba(255, 159, 208, 0.95), 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 [data-slot="slider-thumb"]:focus-visible {
   outline: 2px solid var(--mc-emerald);
@@ -878,7 +928,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, rgba(179, 136, 255, 0.7) 47%, rgba(226, 208, 255, 0.45) 52%, transparent 64%);
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 159, 208, 0.75) 47%, rgba(255, 255, 255, 0.5) 52%, transparent 64%);
   background-size: 300% 100%;
   mix-blend-mode: screen;
   -webkit-mask: var(--glint-mask, none) center / contain no-repeat;
@@ -900,24 +950,117 @@
     animation: none;
     background-position: 40% 0;
   }
+  .animate-slot-glint {
+    animation: none;
+  }
 }
 
-/* In-game item tooltip: near-black violet box with the purple gradient rim */
+/* Item tooltip: dark glass with the pink-to-sky rim */
 .mc-tooltip {
-  background: rgba(16, 0, 16, 0.95);
-  border: 2px solid transparent;
-  border-image: linear-gradient(180deg, #5000ff, #28007f) 1;
-  outline: 2px solid rgba(16, 0, 16, 0.95);
-  border-radius: 0;
-  padding: 4px 8px;
+  background: rgba(15, 13, 38, 0.96);
+  border: 1px solid rgba(255, 159, 208, 0.55);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.7), 0 0 18px -6px rgba(143, 208, 255, 0.5);
+  padding: 4px 10px;
   color: #fff;
   font-size: 13px;
   line-height: 1.4;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
   text-align: left;
 }
 
-/* The in-game tooltip has no pointer arrow (Radix sets display inline, hence !important) */
+/* The tooltip has no pointer arrow (Radix sets display inline, hence !important) */
 .mc-tooltip svg {
   display: none !important;
+}
+
+/* "1989 (Taylor's Version)" lettering: hand-painted numerals with the
+   small spaced caption cut across them, like the album art. */
+.tp-1989 {
+  position: relative;
+  display: inline-block;
+  line-height: 0.9;
+  font-family: var(--font-display);
+  color: #e8f1fb;
+  text-shadow: 0 2px 0 rgba(120, 150, 190, 0.55), 0 0 28px rgba(143, 208, 255, 0.55);
+}
+.tp-1989__sub {
+  display: block;
+  margin-top: 0.15em;
+  font-family: var(--font-nunito), sans-serif;
+  font-size: 0.17em;
+  font-weight: 800;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--tp-pink);
+  text-shadow: none;
+}
+
+/* Polaroid photo frame */
+.tp-polaroid {
+  background: #fdfbff;
+  padding: 8px 8px 30px;
+  border-radius: 6px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7), 0 0 30px -10px rgba(255, 159, 208, 0.6);
+}
+.tp-polaroid figcaption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 4px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #3a2f78;
+}
+
+@keyframes tp-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+.tp-twinkle {
+  animation: tp-twinkle 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-twinkle {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* Native range (music player): pink-to-sky track, round white knob */
+.tp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+}
+.tp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 159, 208, 0.9);
+  border: 0;
+}
+.tp-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 159, 208, 0.9);
+  border: 0;
+}
+.tp-range:focus-visible {
+  outline: 2px solid var(--mc-emerald);
+  outline-offset: 4px;
 }

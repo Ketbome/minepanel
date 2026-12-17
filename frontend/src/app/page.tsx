@@ -34,7 +34,8 @@ import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { GitHubStarButton } from '@/components/molecules/GitHubStarButton';
 import { ConnectionErrorDialog } from '@/components/ui/connection-error-dialog';
 import { LINK, LINK_DOCUMENTATION, LINK_GITHUB } from '@/lib/providers/constants';
-import { SeasonBackdrop, SeasonLogin, SeasonToggle } from '@/components/organisms/season';
+import { LoginPhotos } from '@/components/organisms/taylor/login-photos';
+import { Lettering1989 } from '@/components/organisms/taylor/lettering';
 
 type AuthView = 'login' | 'setup' | 'forgot' | 'reset' | 'invite';
 
@@ -323,38 +324,7 @@ function HomeContent() {
       <ConnectionErrorDialog isOpen={showErrorDialog} onRetry={checkHealth} />
       <div className="relative flex min-h-screen flex-col overflow-hidden mp-blueprint">
 
-        <SeasonBackdrop>
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <m.div
-              animate={{ y: [0, -20, 0], x: [0, 10, 0], rotate: [0, 5, 0] }}
-              transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute left-10 top-20 opacity-20"
-            >
-              <Image src="/images/grass.webp" alt="" width={60} height={60} />
-            </m.div>
-            <m.div
-              animate={{ y: [0, 20, 0], x: [0, -15, 0], rotate: [0, -5, 0] }}
-              transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-              className="absolute right-20 top-40 opacity-20"
-            >
-              <Image src="/images/diamond.webp" alt="" width={50} height={50} />
-            </m.div>
-            <m.div
-              animate={{ y: [0, -25, 0], x: [0, 12, 0] }}
-              transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-              className="absolute bottom-32 left-1/4 opacity-15"
-            >
-              <Image src="/images/grass.webp" alt="" width={45} height={45} />
-            </m.div>
-            <m.div
-              animate={{ y: [0, 18, 0], rotate: [0, 10, 0] }}
-              transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-              className="absolute bottom-20 right-1/4 opacity-15"
-            >
-              <Image src="/images/diamond.webp" alt="" width={55} height={55} />
-            </m.div>
-          </div>
-        </SeasonBackdrop>
+        <LoginPhotos />
 
         <header className="relative z-10 mc-titlebar bg-[var(--mc-stone)]/95 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-8">
@@ -369,12 +339,11 @@ function HomeContent() {
                   priority
                 />
               </m.div>
-              <span className="hidden font-minecraft text-xl text-transparent bg-linear-to-r from-emerald-300 to-emerald-500 bg-clip-text transition-all group-hover:from-emerald-400 group-hover:to-emerald-500 sm:inline">
+              <span className="hidden font-minecraft mc-display text-3xl text-transparent bg-linear-to-r from-pink-300 to-emerald-400 bg-clip-text transition-all group-hover:from-pink-400 group-hover:to-emerald-300 sm:inline">
                 Minepanel
               </span>
             </Link>
             <div className="flex items-center gap-3">
-              <SeasonToggle />
               <GitHubStarButton label={t('github')} />
               <LanguageSwitcher />
             </div>
@@ -389,13 +358,14 @@ function HomeContent() {
             className="mx-auto w-full max-w-md"
           >
             <div className="mb-8 space-y-4 text-center">
+              <Lettering1989 className="text-8xl" />
               <m.h1
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2 }}
                 className="font-minecraft text-5xl font-bold text-white"
                 style={{
-                  textShadow: '0 0 20px rgba(157, 255, 63, 0.5), 0 0 40px rgba(157, 255, 63, 0.3)',
+                  textShadow: '0 0 20px rgba(255, 159, 208, 0.55), 0 0 40px rgba(143, 208, 255, 0.35)',
                 }}
               >
                 {t('welcome')}
@@ -416,10 +386,7 @@ function HomeContent() {
               transition={{ delay: 0.3, duration: 0.4 }}
               className="relative"
             >
-              <div className="absolute -inset-1 animate-pulse bg-linear-to-r from-emerald-600 via-green-500 to-emerald-600 opacity-30 blur-lg" />
-              <div className="absolute bottom-0 right-full mr-8 hidden w-28 lg:block">
-                <SeasonLogin />
-              </div>
+              <div className="absolute -inset-1 animate-pulse bg-linear-to-r from-pink-500 via-emerald-400 to-pink-500 opacity-30 blur-lg" />
 
               <div className="mc-panel relative backdrop-blur-md">
                 <form onSubmit={handleSubmit}>

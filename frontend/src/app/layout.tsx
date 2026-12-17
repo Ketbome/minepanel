@@ -1,16 +1,23 @@
 import type React from 'react';
-import type { Metadata } from 'next';
-import { Archivo, Archivo_Black, JetBrains_Mono } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Caveat_Brush, JetBrains_Mono, Nunito, Playfair_Display } from 'next/font/google';
 import { PublicEnvScript } from '@/components/PublicEnvScript';
-import { SeasonLayer } from '@/components/organisms/season';
+import { MusicPlayer } from '@/components/organisms/taylor/music-player';
+import { TaylorBackdrop } from '@/components/organisms/taylor/backdrop';
 import { Toaster } from '@/components/ui/sonner';
 import { LanguageProvider } from '@/lib/hooks/useLanguage';
 import { MotionProvider } from '@/lib/providers/motion-provider';
 import './globals.css';
 
-const archivo = Archivo({
+const nunito = Nunito({
   subsets: ['latin', 'latin-ext'],
-  variable: '--font-archivo',
+  variable: '--font-nunito',
+  display: 'swap',
+});
+
+const playfair = Playfair_Display({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-playfair',
   display: 'swap',
 });
 
@@ -21,10 +28,10 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-const archivoBlack = Archivo_Black({
+const caveatBrush = Caveat_Brush({
   subsets: ['latin', 'latin-ext'],
   weight: '400',
-  variable: '--font-archivo-black',
+  variable: '--font-caveat-brush',
   display: 'swap',
 });
 
@@ -36,9 +43,13 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: '#0b0a1e',
+};
+
 export default function RootLayout({ children }: { readonly children: React.ReactNode }) {
   return (
-    <html lang="en" translate="no" suppressHydrationWarning className={`${archivo.variable} ${archivoBlack.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" translate="no" suppressHydrationWarning className={`${nunito.variable} ${playfair.variable} ${caveatBrush.variable} ${jetbrainsMono.variable}`}>
       <head>
         {/* The panel ships its own translations; browser translation rewrites
             React-owned text nodes and breaks hydration. */}
@@ -46,10 +57,11 @@ export default function RootLayout({ children }: { readonly children: React.Reac
         <PublicEnvScript />
       </head>
       <body>
+        <TaylorBackdrop />
         <MotionProvider>
           <LanguageProvider>
             {children}
-            <SeasonLayer />
+            <MusicPlayer />
             <Toaster />
           </LanguageProvider>
         </MotionProvider>

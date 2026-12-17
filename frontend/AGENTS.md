@@ -70,61 +70,56 @@ pnpm --filter ./frontend lint
 - Keep components focused; split large feature blocks into molecules/organisms.
 - Maintain existing visual/system patterns; do not redesign unrelated UI.
 
-Design system (Minecraft GUI, converged with the docs brand):
+Design system (Taylor Swift theme: 1989 / Eras, over the legacy `mc-*` class names):
 
-- The app uses a pixel/inventory "Minecraft GUI" look defined in `src/app/globals.css`, sharing
-  brand DNA with the docs site (`doc/.vitepress/theme/style.css`): acid green `#9dff3f` on
-  near-black `#0a0e08`, hard offset shadows, and a blueprint-grid backdrop (`mp-blueprint`).
-- Fonts (loaded via `next/font/google` in `app/layout.tsx`): Archivo (variable) carries the
-  whole UI at its natural width (no `font-stretch`; the expanded width axis read as squashed).
-  `font-minecraft` and `mc-btn` are the heading/label voice: Archivo semibold in
-  natural case, never forced uppercase. Nav items drop to `font-medium`; small uppercase
-  group labels use `tracking-[0.08em] text-gray-500`, never wide green tracking. Archivo Black uppercase is reserved for the one page
-  title per screen (`h1.font-minecraft`) and the wordmark (`mc-display`). `mc-tag` (status
-  chips) is Archivo bold small caps; `mc-count` is Archivo extra-bold tabular numbers.
-  JetBrains Mono (`--font-mono`, tabular numerals) is for data, ports, paths and `mp-tag`.
-  Do not reintroduce Mojang's proprietary Minecraft font, any pixel font, or Archivo Black
-  on body-size text.
-- Color: acid green (`emerald-*`) is the only brand accent (primary actions, active state,
-  running). Semantic hues (`blue`, `cyan`, `amber`, `yellow`, `orange`, `red`, `purple`, and
-  the `sky`/`indigo`/`violet` aliases) are retuned in `globals.css` `@theme` to sit on the
-  green-black surfaces; `green` aliases `emerald`. Secondary actions use the neutral stone
-  `mc-btn`, not extra colored fills. Save/confirm/search actions use the acid primary
-  (`bg-emerald-400 text-gray-950`, also the `minepanel` Button variant); never white text on
-  `emerald-600` (~3:1). Selected state (active tab, segmented toggle, nav item) is the tint
-  `bg-[var(--mc-emerald)]/15 text-[var(--mc-emerald)]`, not a solid fill, so it never reads as
-  a primary action. Section icon tiles are emerald (red only for danger).
-  A stopped server is neutral gray, not warning yellow.
-- Panels/windows: `mc-panel` (beveled stone window) + `mc-titlebar` (header strip). Inventory
-  slots: `mc-slot` / `mc-slot--active`. Buttons: `mc-btn` (+ `-emerald` `-lapis` `-gold` `-amethyst`).
-  Segmented bars: `mc-bar` + `mc-bar__fill` (set fill color via inline `backgroundColor`).
-  Status chips: `mc-tag`. Inputs: `mc-input`.
-- The base shadcn primitives are skinned to this look via helper classes so feature UI inherits it
-  automatically: `Card` uses `mc-panel`; `Button` uses `mc-bevel` + `font-minecraft`; `Input` uses
-  `mc-field`; `Badge` uses `mc-chip`; `Tabs` list/trigger are squared with emerald active state.
-  The shadcn theme tokens in `globals.css` `:root` are dark (the panel has no light mode), so
-  `outline`/`secondary` buttons, dialogs and skeletons fall back to the stone palette; the
-  Radix slider is skinned by `data-slot` selectors in the same file.
-  Prefer plain `Card`/`Button`/`Input`/`Badge`/`Tabs` and let the skin apply; only reach for the raw
-  `mc-*` classes for bespoke layouts (dashboards, headers).
-- The Tailwind `emerald-*`/`gray-*` scales are remapped in `globals.css` `@theme` onto the docs'
-  acid/green-tinted palette; prefer those utilities (or `--mc-*` vars) over new raw hex values.
-- Item art in `public/images/` is normalized: 128x128, transparent, content fitted to a
-  124px box and centered, so every sprite reads at the same optical size in a slot. New
-  sprites must follow the same rule (trim, fit, center). Full-bleed textures (`cow.jpg`,
-  `villager.png`, `nether.webp`, `shield.png`, `neoforged.png`, `server-icon.png`) stay as-is.
-  The `pixelated` class now means smooth downscaling (sprites are always drawn smaller than
-  128px, where nearest-neighbour drops pixel rows); do not set `image-rendering: pixelated`
-  on GUI surfaces, since it is inherited by the sprites inside them.
-- No perpetual decorative motion in operating screens (no floating item rows or bobbing
-  header icons); motion is for state changes.
-  The one exception is the season themes (`components/organisms/halloween/` and
-  `components/organisms/christmas/`, gated by `useSeasonStore` in `lib/store/season-store.ts`):
-  app code imports only the wrappers in `components/organisms/season/index.tsx`, which render
-  nothing out of season and lazy-load the art, CSS and sounds. Each season's colors are token
-  overrides under `:root[data-season='<season>']`; art colors (pumpkin orange, Christmas red and
-  gold) stay in the art and its light, never on buttons. Easter eggs start only from a user action
-  (pumpkin or tree clicks, the Konami code) and every animation stops under
+- The look lives in `src/app/globals.css`: glass cards with a pink-to-sky rim over a Midnights
+  indigo sky (`--tp-*` vars: ink `#0b0a1e`, pink `#ff9fd0`, sky `#8fd0ff`, lilac, gold). The
+  classes keep their legacy `mc-` names (`mc-panel`, `mc-titlebar`, `mc-slot`, `mc-btn`,
+  `mc-bar`, `mc-tag`, `mc-input`) so feature code needs no edits; they are now rounded glass,
+  not pixel bevels. Do not reintroduce square pixel bevels or the old acid green.
+- Fonts (`next/font/google` in `app/layout.tsx`): Nunito is the UI/body voice (`font-minecraft`
+  and `mc-btn` are Nunito bold); Caveat Brush (`--font-display`, the hand-painted 1989 look) is
+  only for the one `h1.font-minecraft` per screen, `mc-display` and the `Lettering1989`
+  wordmark; Playfair Display (`--font-serif`, `mc-serif`, card titles via
+  `[data-slot='card-title']`) names cards and sections. JetBrains Mono stays for data, ports,
+  paths and `mp-tag`. Never use Caveat Brush on body-size text.
+- Color: the Tailwind `emerald-*` scale is remapped to 1989 sky blue and is the one functional
+  accent (primary actions, active state, running/ok), so semantic status keeps working:
+  blue/ok, amber/warn, red/critical. Pink (`pink-*`, `--tp-pink`) and lilac are decoration
+  only (glow, breadcrumbs, active-nav marker, titles); never use pink for a status. `gray-*` is
+  Midnights indigo. Primary buttons are `bg-emerald-400 text-gray-950`; secondary actions use
+  the indigo `mc-btn`. Selected state is a tint, never a solid fill. Do not hardcode hex
+  accents in feature code: use `emerald-*`, `--mc-*` or `--tp-*` (the few inline bar colors
+  use `#8fd0ff`).
+- Because `.mc-panel`, `.mc-btn` and the retrofit selectors are unlayered CSS, they beat
+  Tailwind utilities: use `fixed!` / `rounded-full!` (important) to override `position` or
+  `border-radius` on them, and never put an `absolute` child directly inside an `mc-panel`
+  (its direct children are `position: relative`); wrap it in a `relative` div.
+- Backdrop: `body` carries the gradient sky, `TaylorBackdrop` (`components/organisms/taylor/`)
+  adds the fixed Eras sky photo + glitter, and `.mp-blueprint` is transparent. The photo is set
+  inline so it respects `NEXT_PUBLIC_BASE_PATH`.
+- Photos live in `public/taylor/` (`eras-petals`, `eras-blue`, `eras-cloud`, `1989-tv`,
+  `1989-cliff`, `sky`) and are shown by `components/organisms/taylor/`: `Polaroid` and
+  `Lettering1989` (`lettering.tsx`), `LoginPhotos` (login, xl screens only), `HomeHero`,
+  `SidebarPhoto` (click cycles photos). Add new photos as webp, portrait, under ~100KB.
+- Background music: `MusicPlayer` (mounted once in `app/layout.tsx`, so playback survives route
+  changes) plays every `.mp3` of the music folder in alphabetical order (case-insensitive,
+  numeric-aware: `2 - x` before `10 - x`), then wraps around; a single track loops. The folder is
+  `MUSIC_DIR` (server-side, runtime) or `frontend/public/music`. `GET /api/music` lists the files and
+  `GET /api/music/[file]` streams one with Range support (`lib/music-library.ts`; only names from
+  the listing resolve). An empty or missing folder means no player. Browsers block autoplay: it
+  tries on load and otherwise starts on the first click/key/touch, unless the user paused it.
+  Track, position, volume, paused and minimized state persist in `localStorage`
+  (`minepanel-taylor-music`). `*.mp3` is gitignored: the music is third-party copyrighted
+  material and stays local; never commit it or bake it into a published image.
+- The season themes (Halloween/Christmas) are switched off: `SeasonLayer` is no longer rendered
+  in `app/layout.tsx`, so the season store never initializes and the wrappers in
+  `components/organisms/season/` render nothing. Their code is kept; re-mount `SeasonLayer` to
+  bring them back (their token overrides would repaint the theme in season).
+- Item art in `public/images/` stays as Minecraft sprites (128x128, transparent, centered);
+  the `pixelated` class means smooth downscaling.
+- No perpetual decorative motion in operating screens; motion is for state changes. The login
+  page's twinkling stars (`tp-twinkle`) are the exception, and every animation stops under
   `prefers-reduced-motion`.
 
 Auth/session patterns:

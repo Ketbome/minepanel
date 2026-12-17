@@ -12,6 +12,7 @@ import { ServerQuickView } from "@/components/dashboard/ServerQuickView";
 import { SystemAlerts } from "@/components/dashboard/SystemAlerts";
 import { getSessionUser } from "@/services/auth/auth.service";
 import { PageTitle } from "@/components/molecules/PageTitle";
+import { HomeHero } from "@/components/organisms/taylor/home-hero";
 
 type ServerInfo = {
   id: string;
@@ -103,7 +104,7 @@ export default function HomePage() {
           label: "RAM",
           img: "/images/emerald.webp",
           icon: Activity,
-          color: "#9dff3f",
+          color: "#8fd0ff",
           text: "text-emerald-300",
           percent: systemStats.memory.usagePercentage,
           value: `${formatBytes(systemStats.memory.used)} / ${formatBytes(systemStats.memory.total)}`,
@@ -129,17 +130,20 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Inventory window header */}
+      <HomeHero
+        greeting={
+          <>
+            {t("welcomeBack")}, <span className="font-semibold text-[var(--tp-pink)]">{username || t("admin")}</span>
+          </>
+        }
+      />
+
+      {/* Stat window header */}
       <div className="mc-panel animate-fade-in-up">
         <div className="mc-titlebar px-4 py-2">
           <PageTitle
             icon="/images/grass.webp"
             title={t("homeTitle")}
-            description={
-              <>
-                {t("welcomeBack")}, <span className="text-emerald-400 font-semibold">{username || t("admin")}</span>
-              </>
-            }
           />
         </div>
 

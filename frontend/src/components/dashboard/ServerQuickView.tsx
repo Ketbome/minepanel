@@ -109,7 +109,7 @@ export function ServerQuickView({ servers, resources }: ServerQuickViewProps) {
                     <div className="flex items-center gap-2 shrink-0">
                       {server.status === "running" && (
                         <>
-                          <RuntimeChip icon={Users} label={t("players")} value={formatPlayers(server.stats)} color="#9dff3f" className="hidden sm:flex" />
+                          <RuntimeChip icon={Users} label={t("players")} value={formatPlayers(server.stats)} color="#8fd0ff" className="hidden sm:flex" />
                           <RuntimeChip icon={Clock} label={t("uptime")} value={server.stats.uptimeSeconds === null ? "—" : formatUptime(server.stats.uptimeSeconds)} color="#6fe3d4" className="hidden md:flex" />
                         </>
                       )}

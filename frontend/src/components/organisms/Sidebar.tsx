@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils';
 import { getCurrentUser, User } from '@/services/users/users.service';
 import { SidebarServerNav } from './SidebarServerNav';
 import { VersionBadge } from '../molecules/VersionBadge';
-import { SeasonSidebar } from './season';
+import { SidebarPhoto } from './taylor/sidebar-photo';
 
 const GithubIcon = ({ size = 16 }: { size?: number }) => (
   <svg
@@ -119,7 +119,7 @@ export function Sidebar() {
       label: t('documentation'),
       icon: BookOpen,
       href: 'https://minepanel.ketbome.com',
-      hoverClass: 'hover:text-[var(--mc-emerald)]',
+      hoverClass: 'hover:text-[var(--tp-pink)]',
     },
     {
       label: t('github'),
@@ -137,7 +137,7 @@ export function Sidebar() {
 
   if (!isHydrated) {
     return (
-      <div className="fixed left-0 top-0 h-full w-64 bg-[var(--mc-stone)]/95 backdrop-blur-md z-50" style={{ borderRight: "3px solid var(--mc-frame)" }}>
+      <div className="fixed left-0 top-0 h-full w-64 bg-[var(--mc-stone)]/95 backdrop-blur-md z-50" style={{ borderRight: "1px solid var(--mc-frame)" }}>
         <div className="mc-titlebar p-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-gray-700 rounded animate-pulse" />
@@ -159,7 +159,7 @@ export function Sidebar() {
   return (
     <div
       className="fixed left-0 top-0 h-full bg-[var(--mc-stone)]/95 backdrop-blur-md z-50 transition-[width] duration-300 ease-in-out overflow-hidden flex flex-col"
-      style={{ width: isCollapsed ? 64 : 256, borderRight: "3px solid var(--mc-frame)", boxShadow: "inset -3px 0 0 rgba(0,0,0,0.45), inset 3px 0 0 rgba(255,255,255,0.05)" }}
+      style={{ width: isCollapsed ? 64 : 256, borderRight: "1px solid var(--mc-frame)", boxShadow: "8px 0 40px -12px rgba(255,159,208,0.25)" }}
     >
       <div className="mc-titlebar p-4">
         <div className="flex items-center justify-between">
@@ -240,16 +240,16 @@ export function Sidebar() {
                     'relative flex h-10 items-center gap-3 transition-colors',
                     isCollapsed ? 'justify-center px-0' : 'px-3',
                     item.isActive
-                      ? 'bg-[var(--mc-emerald)]/12 text-[var(--mc-emerald)] shadow-[inset_2px_2px_0_rgba(0,0,0,0.45),inset_-2px_-2px_0_rgba(255,255,255,0.05)]'
-                      : 'text-gray-300 hover:bg-black/35 hover:text-white',
+                      ? 'rounded-xl bg-gradient-to-r from-pink-400/20 to-[var(--mc-emerald)]/15 text-white'
+                      : 'rounded-xl text-gray-300 hover:bg-white/8 hover:text-white',
                   )}
                 >
                   {item.isActive && (
-                    <span className="absolute left-0 top-0 h-full w-[3px] bg-[var(--mc-emerald)]" />
+                    <span className="absolute left-0 top-2 h-[calc(100%-1rem)] w-[3px] rounded-full bg-[var(--tp-pink)]" />
                   )}
                   <item.icon
                     size={18}
-                    className={cn('shrink-0', item.isActive ? 'text-[var(--mc-emerald)]' : 'text-gray-500')}
+                    className={cn('shrink-0', item.isActive ? 'text-[var(--tp-pink)]' : 'text-gray-500')}
                   />
                   <span
                     className={cn(
@@ -265,13 +265,13 @@ export function Sidebar() {
           </div>
 
           <div className="flex flex-1 items-end justify-center pb-2">
-            <SeasonSidebar collapsed={isCollapsed} />
+            <SidebarPhoto collapsed={isCollapsed} />
           </div>
 
           {/* External Links */}
           <div
             className={cn('mt-auto shrink-0 py-3', isCollapsed ? 'px-2' : 'px-3')}
-            style={{ borderTop: '3px solid var(--mc-frame)' }}
+            style={{ borderTop: '1px solid var(--mc-frame)' }}
           >
             <p
               className={cn(
@@ -290,7 +290,7 @@ export function Sidebar() {
                   rel="noopener noreferrer"
                   title={link.label}
                   className={cn(
-                    'flex h-9 items-center gap-3 text-gray-500 transition-colors hover:bg-black/35',
+                    'flex h-9 items-center gap-3 rounded-xl text-gray-500 transition-colors hover:bg-white/8',
                     link.hoverClass,
                     isCollapsed ? 'justify-center px-0' : 'px-3',
                   )}
