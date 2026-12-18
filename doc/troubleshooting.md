@@ -586,6 +586,7 @@ df -h
 | --- | --- | --- |
 | Limit CPU and memory | **Resources**: CPU Limit, Maximum Memory | `deploy.resources.limits` |
 | Aikar's flags | **Resources**: Use Aikar's Flags | `USE_AIKAR_FLAGS=true` |
+| MeowIce's flags (Java 17+) | **Resources**: Use MeowIce's Flags | `USE_MEOWICE_FLAGS=true` |
 | Lower view distance | **Game** tab | `VIEW_DISTANCE`, `SIMULATION_DISTANCE` (e.g. 6 and 4) |
 
 The **Metrics** tab shows which servers use the CPU.

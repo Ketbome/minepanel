@@ -338,6 +338,10 @@ export class ServerConfigDto {
 
   @IsBoolean()
   @IsOptional()
+  useMeowiceFlags?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
   enableJmx?: boolean;
 
   @IsString()

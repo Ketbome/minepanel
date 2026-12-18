@@ -54,6 +54,7 @@ export const advancedTabIsInUse = (tab: string, config: ServerConfig): boolean =
  */
 export const jvmOptionsInUse = (config: ServerConfig): boolean =>
   config.useAikarFlags === true ||
+  config.useMeowiceFlags === true ||
   config.enableJmx === true ||
   isSet(config.jvmOpts) ||
   isSet(config.jvmXxOpts) ||

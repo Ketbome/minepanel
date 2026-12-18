@@ -64,6 +64,7 @@ const defaultConfig: ServerConfig = {
   uid: '1000',
   gid: '1000',
   useAikarFlags: false,
+  useMeowiceFlags: false,
   enableJmx: false,
   jmxHost: '',
   jvmOpts: '',

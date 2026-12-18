@@ -548,7 +548,7 @@ Timezone, auto-stop, auto-pause, restart policy and rolling logs live in the
 Recommended approach:
 
 1. Set only `INIT_MEMORY` and `MAX_MEMORY` first.
-2. Enable Aikar flags if you do not have a custom JVM tuning profile.
+2. Enable Aikar flags if you do not have a custom JVM tuning profile, or MeowIce flags (`USE_MEOWICE_FLAGS`, an update of Aikar's for Java 17+) on modern versions. The two switches exclude each other; on Java older than 17 the image falls back to Aikar's.
 3. Change `JVM_XX_OPTS` only when you have measured a performance issue.
 
 ## Notifications

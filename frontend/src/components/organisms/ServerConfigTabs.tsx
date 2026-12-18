@@ -183,7 +183,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
           { value: "set-memory", label: t("memoryCpu"), icon: Cpu, target: "resources", group: t("resources"), field: "maxMemory", keywords: "ram memoria memory xms xmx" },
           { value: "set-cpu", label: t("cpuLimit"), icon: Cpu, target: "resources", group: t("resources"), field: "cpuLimit", keywords: "cpu limite limit reserva reservation nucleos cores" },
           { value: "set-uid", label: t("linuxUserUid"), icon: Cpu, target: "resources", group: t("resources"), field: "uid", keywords: "uid gid usuario user grupo group permisos permissions linux" },
-          { value: "set-jvm", label: t("jvmOptions"), icon: Cpu, target: "resources", group: t("resources"), field: "useAikarFlags", advanced: !jvmOptionsInUse(config), keywords: "jvm aikar flags java args argumentos garbage gc jmx" },
+          { value: "set-jvm", label: t("jvmOptions"), icon: Cpu, target: "resources", group: t("resources"), field: "useAikarFlags", advanced: !jvmOptionsInUse(config), keywords: "jvm aikar meowice flags java args argumentos garbage gc jmx" },
         ]
       : []),
     ...(isJava
