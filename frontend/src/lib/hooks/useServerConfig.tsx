@@ -205,9 +205,10 @@ export function useServerConfig(serverId: string) {
 
         // USE_MEOWICE_FLAGS used to be set by hand in Advanced; the switch owns it now, and a
         // leftover custom line would keep the flags on after the switch is turned off.
-        const meowice = /^\s*USE_MEOWICE_FLAGS=(.*)$/m.exec(serverConfig.envVars ?? '');
+        // The last assignment wins, and the image takes true/yes/on/1 in any case.
+        const meowice = [...(serverConfig.envVars ?? '').matchAll(/^\s*USE_MEOWICE_FLAGS=(.*)$/gm)].at(-1);
         if (meowice && serverConfig.useMeowiceFlags === undefined) {
-          serverConfig.useMeowiceFlags = meowice[1].trim().toLowerCase() === 'true';
+          serverConfig.useMeowiceFlags = ['true', 'yes', 'on', '1'].includes(meowice[1].trim().toLowerCase());
           serverConfig.envVars = serverConfig.envVars.split('\n').filter((line) => !line.trim().startsWith('USE_MEOWICE_FLAGS=')).join('\n');
         }
 

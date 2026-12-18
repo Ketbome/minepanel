@@ -285,7 +285,7 @@ export class DockerComposeService implements OnApplicationBootstrap {
         gid: env.GID ?? '1000',
 
         useAikarFlags: env.USE_AIKAR_FLAGS === 'true',
-        useMeowiceFlags: String(env.USE_MEOWICE_FLAGS ?? '').toLowerCase() === 'true',
+        useMeowiceFlags: ['true', 'yes', 'on', '1'].includes(String(env.USE_MEOWICE_FLAGS ?? '').toLowerCase()),
         enableJmx: env.ENABLE_JMX === 'true',
         jmxHost: env.JMX_HOST ?? '',
         jvmOpts: env.JVM_OPTS ?? '',
