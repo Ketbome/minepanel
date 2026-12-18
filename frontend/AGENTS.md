@@ -494,4 +494,6 @@ and keyed by server ID so drafts and history cannot cross servers.
 Never put a `<form>` inside a server tab: `ServerConfigTabs` wraps every tab in one, and
 Chromium does not bubble a nested form's `submit` to React's root listener, so the browser
 submits it natively (`GET ...?`) and reloads the page (#415). Send on Enter/click instead;
-a form inside a Dialog is fine because the portal renders outside the config form.
+a form inside a Dialog is fine in the DOM (the portal renders outside the config form), but
+React events still bubble through the portal, so its `onSubmit` must call both
+`preventDefault()` and `stopPropagation()` or it also saves the whole config (see `LogsControls`).
