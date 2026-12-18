@@ -88,6 +88,10 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
       setHistoryIndex(next);
       setCommand(next === -1 ? draft.current : history[history.length - 1 - next].command);
       setSuggesting(false);
+    } else if (event.key === "Enter") {
+      // Without this, Enter would implicitly submit the server config form around the console.
+      event.preventDefault();
+      void send();
     }
   };
 
@@ -128,13 +132,14 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
           {executing && <p className="mt-4 flex items-center gap-2 text-sm text-gray-400"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{t("sending")}</p>}
         </div>
         <p className="sr-only" role="status">{executing ? t("sending") : history.length ? `${history.at(-1)?.command}: ${history.at(-1)?.output || t("consoleNoOutput")}` : ""}</p>
-        {/* Nested in the server config form: without stopPropagation, sending also saves the whole config. */}
-        <form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void send(); }}>
+        {/* Not a <form>: this sits inside the server config form, and Chromium does not bubble a nested
+            form's submit to React's root listener, so the browser would submit it natively and reload. */}
+        <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-input`}>{t("sendCommand")}</Label>
           <div className="relative">
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input id={`${id}-input`} ref={inputRef} value={command} autoComplete="off" spellCheck={false} role="combobox" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={showSuggestions ? `${id}-suggestions` : undefined} aria-activedescendant={showSuggestions && selected >= 0 ? `${id}-option-${selected}` : undefined} aria-describedby={`${id}-hint`} onKeyDown={onKeyDown} onBlur={() => setSuggesting(false)} onChange={(event) => { setCommand(event.target.value); setSuggesting(true); setSelected(-1); setHistoryIndex(-1); }} placeholder={t("enterMinecraftCommand")} disabled={!available} readOnly={executing} className="min-w-0 flex-1 font-mono text-base" />
-              <Button type="submit" variant="minepanel" disabled={!available || executing || !command.trim()}><Send aria-hidden="true" />{executing ? t("sending") : t("send")}</Button>
+              <Button type="button" variant="minepanel" onClick={() => void send()} disabled={!available || executing || !command.trim()}><Send aria-hidden="true" />{executing ? t("sending") : t("send")}</Button>
             </div>
             {showSuggestions && (
               <ul id={`${id}-suggestions`} role="listbox" aria-label={t("quickCommands")} className="absolute bottom-full z-10 mb-2 max-h-60 w-full overflow-auto border border-gray-600 bg-gray-900 shadow-lg">
@@ -148,7 +153,7 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
           </div>
           <p id={`${id}-hint`} className="text-xs leading-relaxed text-gray-400">{!rconPort ? t("rconPortNotConfigured") : !isServerRunning ? t("startServerToExecute") : t("consoleKeyboardHint")}</p>
           <p className="text-xs text-gray-500">{t("consoleSessionHint")}</p>
-        </form>
+        </div>
       </section>
       <aside className="flex min-w-0 flex-col gap-3" aria-label={t("quickCommands")}>
         <Label htmlFor={`${id}-search`}>{t("consoleFindPreset")}</Label>
