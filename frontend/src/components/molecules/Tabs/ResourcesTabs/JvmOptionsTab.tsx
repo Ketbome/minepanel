@@ -43,7 +43,7 @@ export const JvmOptionsTab: FC<JvmOptionsTabProps> = ({ config, updateConfig }) 
           </div>
           <Switch
             id="useAikarFlags"
-            checked={config.useAikarFlags || false}
+            checked={Boolean(config.useAikarFlags && !config.useMeowiceFlags)}
             onCheckedChange={(checked) => {
               updateConfig("useAikarFlags", checked);
               if (checked) updateConfig("useMeowiceFlags", false);

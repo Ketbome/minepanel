@@ -203,6 +203,14 @@ export function useServerConfig(serverId: string) {
           }
         }
 
+        // USE_MEOWICE_FLAGS used to be set by hand in Advanced; the switch owns it now, and a
+        // leftover custom line would keep the flags on after the switch is turned off.
+        const meowice = /^\s*USE_MEOWICE_FLAGS=(.*)$/m.exec(serverConfig.envVars ?? '');
+        if (meowice && serverConfig.useMeowiceFlags === undefined) {
+          serverConfig.useMeowiceFlags = meowice[1].trim().toLowerCase() === 'true';
+          serverConfig.envVars = serverConfig.envVars.split('\n').filter((line) => !line.trim().startsWith('USE_MEOWICE_FLAGS=')).join('\n');
+        }
+
         setConfig(normalizeAutoDockerImage(normalizeAutoStopRestartPolicy({
           ...defaultConfig,
           ...serverConfig,
