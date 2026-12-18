@@ -31,7 +31,7 @@
     "overrides": {
       "dompurify": "3.5.1",
       "postcss": "8.5.26",
-      "vite": "6.4.5",
+      "vite": "6.4.6",
       "multer": "2.5.0",
       "lodash-es": "4.18.1",
       "brace-expansion@<1.1.21": "1.1.21",
@@ -41,6 +41,7 @@
       "follow-redirects@<1.16.2": "1.16.2",
       "body-parser@<2.4.0": "2.4.0",
       "qs@<6.16.1": "6.16.1",
+      "semver@>=7 <7.8.6": "7.8.6",
       "fast-uri@<3.1.9": "3.1.9",
       "hono@<4.13.16": "4.13.16",
       "@hono/node-server@<2.1.6": "2.1.6",
