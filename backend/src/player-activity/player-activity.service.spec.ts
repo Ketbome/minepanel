@@ -17,7 +17,7 @@ describe('Player activity persistence', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     now = jest.spyOn(Date, 'now').mockReturnValue(start + 32_000);
-    db = await new DataSource({ type: 'sqljs', entities: [PlayerSession, PlayerTracking], synchronize: true }).initialize();
+    db = await new DataSource({ type: 'better-sqlite3', database: ':memory:', entities: [PlayerSession, PlayerTracking], synchronize: true }).initialize();
     store.listServerDirs.mockResolvedValue(['survival']);
     store.readConfig.mockResolvedValue({ edition: 'JAVA' });
     management.readPlayerLogWindow.mockResolvedValue({ runId: 'container:boot', running: true, logs: line(0, 'Alex joined the game'), truncated: false });

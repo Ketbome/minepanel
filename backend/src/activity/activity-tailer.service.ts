@@ -198,7 +198,7 @@ export class ActivityTailerService implements OnModuleInit, OnModuleDestroy {
       cursor.offset += bytes;
     }
 
-    // sql.js rewrites the whole database on every save, so an idle log must not save anything
+    // An idle log must not write anything: this runs every 5s for every server
     if (cursor.offset !== offsetBefore || cursor.headHash !== head.hash) {
       await this.cursorRepo.save(cursor);
     }

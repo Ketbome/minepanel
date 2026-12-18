@@ -35,7 +35,7 @@ describe('ActivityService', () => {
   };
 
   beforeEach(async () => {
-    dataSource = new DataSource({ type: 'sqljs', entities: [ActivityEvent, PlayerSession, LogCursor, InventorySnapshot], synchronize: true });
+    dataSource = new DataSource({ type: 'better-sqlite3', database: ':memory:', entities: [ActivityEvent, PlayerSession, LogCursor, InventorySnapshot], synchronize: true });
     await dataSource.initialize();
     players = { readStats: jest.fn().mockResolvedValue(null), findUuid: jest.fn().mockResolvedValue(null), readInventory: jest.fn().mockResolvedValue(null) };
     service = create();

@@ -44,7 +44,7 @@ backend/src/
 |- common/crypto/           Secret encryption at rest (AES-GCM, key derived from JWT_SECRET)
 |- common/fs/               `assertContained`: symlink-safe containment for paths under mc-data
 |- mcp/                     MCP endpoint (POST /mcp): tools are loopback REST calls with the caller's token
-|- database/                TypeORM/sql.js setup
+|- database/                TypeORM/better-sqlite3 setup
 ```
 
 API tokens and actor loading:
@@ -249,13 +249,11 @@ Path and filesystem patterns (critical):
   limit is `containerMemoryLimit(maxMemory)` (`src/common/compose/container-memory.ts`), the same
   heap-plus-headroom value the compose generator writes, never the bare `-Xmx`. A failed
   inspect on a cached id looks the container up again once before reporting a status.
-- `src/database/database-persistence.service.ts` - sql.js runs with `autoSave: false`; this
-  service saves the file at most every 5s (when `total_changes()` moved) and on shutdown
-  (`enableShutdownHooks` in `main.ts`). A crash can lose the last few seconds of writes.
-  It exports and writes the file itself (temp file, fsync, rename), never `driver.save()`,
-  which truncates and rewrites the database in place (#381).
-  Every sql.js export reopens the database with foreign keys off, so the service turns them
-  back on right after each save; without that, `onDelete: 'CASCADE'` relations stop applying.
+- `src/database/database.module.ts` - better-sqlite3 writes `data/minepanel.db` in place, one
+  transaction at a time, with the default rollback journal. Keep it off WAL: a 1.13 backend
+  (sql.js) reads only the main file, so a downgrade would drop whatever sat in `-wal`. TypeORM
+  turns `foreign_keys` on at connect; `onDelete: 'CASCADE'` relations depend on it. pnpm reports
+  better-sqlite3's build script as ignored: that is intended, the bundled prebuilds load at runtime.
 - `src/server-management/strategies/server-strategy.factory.ts` - Java/Bedrock strategy selection.
 - `src/server-management/minecraft-status.util.ts` - parses the `mc-monitor` probe output (`key=value` pairs, order not guaranteed).
 - `src/docker-compose/docker-compose.service.ts` - compose generation, path-to-volume mapping, server discovery.
@@ -293,7 +291,7 @@ Path and filesystem patterns (critical):
   identified by the hash of its complete first line; a different hash (or a shorter file) is a
   rotation, and the lines between the last read and the rotation are drained from the newest
   `.log.gz` whose first line matches (that is where the shutdown's leave lines are). It only saves
-  the cursor when it moved: sql.js rewrites the whole database on every save.
+  the cursor when it moved, so an idle log writes nothing.
 - `src/activity/log-line.parser.ts` - vanilla, Paper and Forge line prefixes. Deaths are any INFO line
   starting with an online player's name that matches nothing else; add exclusions to `NOT_DEATH`.
 - `src/activity/activity.service.ts` - never creates live sessions: `player-activity` owns
@@ -303,7 +301,7 @@ Path and filesystem patterns (critical):
   own state (`newImportState`) and only save sessions older than the first recorded one.
   Inventory snapshots are deduplicated by content hash and capped at 50 per player.
   Events and snapshots have a TTL (`RETENTION_DAYS`, pruned hourly) and events have a per-server
-  cap (`MAX_EVENTS_PER_SERVER`): sql.js holds the whole DB in RAM. New activity data must get the
+  cap (`MAX_EVENTS_PER_SERVER`) that bounds the database file. New activity data must get the
   same treatment.
 - `src/files/files.service.ts` - path validation and file API boundaries.
 - `src/files/files.controller.ts` - upload/download API behavior.

@@ -40,6 +40,7 @@
     "archiver": "8.0.0",
     "axios": "1.22.0",
     "bcrypt": "6.0.0",
+    "better-sqlite3": "13.2.0",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "compression": "^1.8.2",
@@ -56,7 +57,6 @@
     "prismarine-nbt": "^2.8.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
-    "sql.js": "1.17.0",
     "typeorm": "1.1.4",
     "zod": "4.6.7"
   },
