@@ -70,7 +70,7 @@ importers:
         version: 6.8.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)
       '@nestjs/typeorm':
         specifier: 12.0.3
-        version: 12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(sql.js@1.17.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))
+        version: 12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(better-sqlite3@13.2.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))
       '@types/archiver':
         specifier: ^8.0.0
         version: 8.0.0
@@ -86,6 +86,9 @@ importers:
       bcrypt:
         specifier: 6.0.0
         version: 6.0.0
+      better-sqlite3:
+        specifier: 13.2.0
+        version: 13.2.0
       class-transformer:
         specifier: 0.5.1
         version: 0.5.1
@@ -134,12 +137,9 @@ importers:
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
-      sql.js:
-        specifier: 1.17.0
-        version: 1.17.0
       typeorm:
         specifier: 1.1.4
-        version: 1.1.4(sql.js@1.17.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3))
+        version: 1.1.4(better-sqlite3@13.2.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3))
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3673,6 +3673,10 @@ packages:
     resolution: {integrity: sha512-cU8v/EGSrnH+HnxV2z0J7/blxH8gq7Xh2JFT6Aroax7UohdmiJJlxApMxtKfuI7z68NvvVcmR78k2LbT6efhRg==}
     engines: {node: '>= 18'}
 
+  better-sqlite3@13.2.0:
+    resolution: {integrity: sha512-Z8Q/9x/uNyKxA1v4FNodyItRVRw1TeKBrmj32JhxhR0ceNcBY+wMobt/Bv7M7TzwPAXjnZRtNaEsATnUZSKWZQ==}
+    engines: {node: '>=22'}
+
   bidi-js@1.1.0:
     resolution: {integrity: sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==}
 
@@ -6754,9 +6758,6 @@ packages:
     resolution: {integrity: sha512-ed7OK4e9ywpE7pgRMkMQmZDPKSVdm0oX5IEtZiKnFucSF0zu6c80GZBe38UqHuVhTWJ9xsKgSMjCG2bml86KvA==}
     engines: {node: '>=14'}
 
-  sql.js@1.17.0:
-    resolution: {integrity: sha512-HNdo5+2eSTEm7iLcfXUd2mjZX3Oe+5mJ0uDgIpirS7gSLHhZIw9kWDWxNcDVeFGEIBxJlkgo525g0CZJoH8GgA==}
-
   stable-hash@0.0.5:
     resolution: {integrity: sha512-+L3ccpzibovGXFK+Ap/f8LOS0ahMrHTf3xu7mMLSpEGU0EO9ucaysSylKo9eRDFNhWve/y275iPmIZ4z39a9iA==}
 
@@ -8966,13 +8967,13 @@ snapshots:
       '@nestjs/core': 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata: 0.2.2
 
-  '@nestjs/typeorm@12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(sql.js@1.17.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))':
+  '@nestjs/typeorm@12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(better-sqlite3@13.2.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))':
     dependencies:
       '@nestjs/common': 12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata: 0.2.2
       rxjs: 7.8.2
-      typeorm: 1.1.4(sql.js@1.17.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3))
+      typeorm: 1.1.4(better-sqlite3@13.2.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3))
 
   '@next/env@16.5.1': {}
 
@@ -11048,6 +11049,10 @@ snapshots:
     dependencies:
       node-addon-api: 8.9.2
       node-gyp-build: 4.8.4
+
+  better-sqlite3@13.2.0:
+    dependencies:
+      node-addon-api: 8.9.2
 
   bidi-js@1.1.0:
     dependencies:
@@ -14755,8 +14760,6 @@ snapshots:
 
   sql-highlight@6.1.0: {}
 
-  sql.js@1.17.0: {}
-
   stable-hash@0.0.5: {}
 
   stack-utils@2.0.6:
@@ -15196,7 +15199,7 @@ snapshots:
       possible-typed-array-names: 1.1.0
       reflect.getprototypeof: 1.0.10
 
-  typeorm@1.1.4(sql.js@1.17.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)):
+  typeorm@1.1.4(better-sqlite3@13.2.0)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)):
     dependencies:
       '@sqltools/formatter': 1.2.5
       ansis: 4.5.0
@@ -15209,7 +15212,7 @@ snapshots:
       tslib: 2.9.1
       yargs: 18.2.0
     optionalDependencies:
-      sql.js: 1.17.0
+      better-sqlite3: 13.2.0
       ts-node: 10.9.2(@types/node@24.19.5)(typescript@6.0.3)
     transitivePeerDependencies:
       - babel-plugin-macros
