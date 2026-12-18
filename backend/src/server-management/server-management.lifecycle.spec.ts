@@ -655,6 +655,34 @@ describe('ServerManagementService lifecycle', () => {
       expect(execCalls().filter((cmd) => cmd.startsWith('docker compose ps')).length - lookups).toBe(lookups - 1);
     });
 
+    it('maps container events to servers by compose project, prefix or legacy name', async () => {
+      (fs.readdir as unknown as jest.Mock).mockResolvedValue(['.world', 'Srv', 'plain']);
+      existing.push('/app/servers/Srv/docker-compose.yml');
+      const mc = (project: string) => ({ 'com.docker.compose.project': project, 'com.docker.compose.service': 'mc' });
+
+      expect(await service.findServerForContainer(mc('srv'))).toBe('Srv');
+      expect(await service.findServerForContainer({ ...mc('srv'), 'com.docker.compose.service': 'backup' })).toBeNull();
+      expect(await service.findServerForContainer(mc('plain'))).toBeNull();
+      expect(await service.findServerForContainer({ name: 'Srv' })).toBe('Srv');
+      expect(await service.findServerForContainer({ name: 'srv' })).toBeNull();
+      expect(await service.findServerForContainer({})).toBeNull();
+
+      service = build('Panel');
+      expect(await service.findServerForContainer(mc('panel_srv'))).toBe('Srv');
+      expect(await service.findServerForContainer(mc('srv'))).toBeNull();
+
+      (fs.readdir as unknown as jest.Mock).mockRejectedValueOnce(new Error('io'));
+      expect(await service.findServerForContainer(mc('panel_srv'))).toBeNull();
+    });
+
+    it('forgets a cached container id on request', async () => {
+      const lookups = () => execCalls().filter((cmd) => cmd.includes('docker compose ps')).length;
+      await service.getServerStatus('srv');
+      service.forgetContainer('srv');
+      await service.getServerStatus('srv');
+      expect(lookups()).toBe(2);
+    });
+
     it('does not keep an empty container lookup', async () => {
       route(/docker compose ps -aq mc/, { stdout: '' });
       legacyIds([]);

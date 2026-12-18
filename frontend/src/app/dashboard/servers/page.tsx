@@ -64,6 +64,7 @@ import Link from 'next/link';
 import { useLanguage } from '@/lib/hooks/useLanguage';
 import { getStatusBadgeClass, getStatusColor, getStatusIcon } from '@/lib/utils/server-status';
 import { usePolling } from '@/lib/hooks/usePolling';
+import { useStatusStream } from '@/lib/hooks/useStatusStream';
 import { favoritesFirst, useFavoritesStore } from '@/lib/store/favorites-store';
 import { getTemplatesByEdition, ServerTemplate } from '@/lib/server-templates';
 import { ServerEdition } from '@/lib/types/types';
@@ -245,7 +246,14 @@ export default function Dashboard() {
     }
   }, []);
 
-  usePolling(loadServerInfo, servers.length > 0 ? 30000 : null);
+  const { statuses: streamed, connected } = useStatusStream();
+  const serverCount = servers.length;
+  useEffect(() => {
+    if (!connected) return;
+    setServers((current) => current.map((server) => (streamed[server.id] ? { ...server, status: streamed[server.id] } : server)));
+  }, [connected, streamed, serverCount]);
+
+  usePolling(loadServerInfo, servers.length > 0 && !connected ? 30000 : null);
 
   const handleCreateServer = async (values: { id: string }) => {
     setIsCreatingServer(true);

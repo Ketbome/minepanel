@@ -68,6 +68,7 @@ commands use the Docker Engine API directly; only `docker compose` runs as a CLI
 | Logs | Bounded container log reads (Engine API) |
 | Console commands | `rcon-cli` inside the container (RCON), through an Engine API exec |
 | Resources and uptime | One-shot container stats, `.State.StartedAt` |
+| Live status | Docker events, pushed to open pages over SSE (`/servers/status-events`) |
 | Players and version | The bundled `mc-monitor` probe (Java and Bedrock) |
 
 ## Data Flow

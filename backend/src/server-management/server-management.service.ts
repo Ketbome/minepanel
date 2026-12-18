@@ -1185,6 +1185,28 @@ export class ServerManagementService {
     }
   }
 
+  // The server a container event belongs to: its compose project (service `mc`), else the
+  // container name for servers created before compose labels.
+  async findServerForContainer(labels: Record<string, string>): Promise<string | null> {
+    const project = labels['com.docker.compose.project'];
+    let wanted = labels.name;
+    if (project) {
+      const prefix = this.COMPOSE_PROJECT ? `${this.COMPOSE_PROJECT.toLowerCase()}_` : '';
+      if (labels['com.docker.compose.service'] !== 'mc' || !project.startsWith(prefix)) return null;
+      wanted = project.slice(prefix.length);
+    }
+    if (!wanted) return null;
+
+    const directories: string[] = await fs.readdir(this.SERVERS_DIR).catch(() => []);
+    const match = directories.find((dir) => !dir.startsWith('.') && !this.RESERVED_SERVER_DIRS.has(dir) && (project ? dir.toLowerCase() === wanted : dir === wanted));
+    return match && (await fs.pathExists(this.getDockerComposePath(match))) ? match : null;
+  }
+
+  // A container created or removed outside a panel action invalidates the cached id.
+  forgetContainer(serverId: string): void {
+    this.containerIdCache.delete(serverId);
+  }
+
   async getServerInfo(serverId: string): Promise<ServerInfo> {
     try {
       if (!this.validateServerId(serverId)) {

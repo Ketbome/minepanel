@@ -1,7 +1,9 @@
-import { Controller, Get, Post, Body, Param, NotFoundException, Put, Query, BadRequestException, ValidationPipe, Delete, UseGuards, Request, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, NotFoundException, Put, Query, BadRequestException, ValidationPipe, Delete, UseGuards, Request, ForbiddenException, ConflictException, Sse, MessageEvent } from '@nestjs/common';
+import { concat, defer, filter, finalize, from, interval, map, mergeWith, Observable, ReplaySubject, takeUntil, timer } from 'rxjs';
 import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { assertValidComposeSnippets } from 'src/common/compose/compose-snippets';
 import { ServerManagementService } from './server-management.service';
+import { ServerStatusEventsService } from './server-status-events.service';
 import { EVENT_COMMAND_FIELDS, EventCommandField, normalizeEventCommands, ServerConfig, ServerEdition, UpdateServerConfigDto } from './dto/server-config.model';
 import { UpdateModWatchDto } from './dto/mod-watch.dto';
 import { UpdateSpawnPointDto } from './dto/spawn-point.dto';
@@ -30,6 +32,10 @@ import * as path from 'path';
 // Accepts an ISO 8601 timestamp, a Unix timestamp, or a Go-style duration (e.g. "10m", "1h30m").
 // Anything else is rejected so the value can never break out of the `docker logs --since` argument.
 const LOGS_SINCE_PATTERN = /^(?:\d{1,14}(?:\.\d{1,9})?|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})?|(?:\d+(?:ns|us|µs|ms|s|m|h))+)$/;
+
+// Proxies drop connections that stay silent; a comment keeps them open.
+const STATUS_STREAM_HEARTBEAT_MS = 25_000;
+const STATUS_STREAM_MAX_MS = 10 * 60_000;
 
 function assertValidSince(since: string): void {
   if (!LOGS_SINCE_PATTERN.test(since)) {
@@ -231,6 +237,7 @@ export class ServerManagementController {
     private readonly accessControlService: AccessControlService,
     private readonly auditLogService: AuditLogService,
     private readonly vanillaTweaks: VanillaTweaksService,
+    private readonly statusEvents: ServerStatusEventsService,
   ) {}
 
   private async recordServerAudit(user: Users | null, action: string, serverId: string, summary: string, outcome: 'success' | 'error' = 'success', metadata?: Record<string, unknown>) {
@@ -506,6 +513,35 @@ export class ServerManagementController {
     const user = await this.getCurrentUser(req);
     const visibleIds = new Set(this.accessControlService.getVisibleServerIds(user, Object.keys(allStatus)));
     return Object.fromEntries(Object.entries(allStatus).filter(([serverId]) => visibleIds.has(serverId)));
+  }
+
+  // Status changes pushed as they happen: a snapshot first, then one event per change. Closes
+  // after STATUS_STREAM_MAX_MS so a revoked user does not keep listening; clients reconnect.
+  @Sse('status-events')
+  async statusEventsStream(@Request() req): Promise<Observable<MessageEvent>> {
+    const user = await this.getCurrentUser(req);
+    const visible = (serverId: string) => this.accessControlService.getVisibleServerIds(user, [serverId]).length > 0;
+
+    const stream = defer(() => {
+      // Listen before reading the snapshot, and hold what arrives until it is sent.
+      const changes = new ReplaySubject<MessageEvent>();
+      const subscription = this.statusEvents
+        .changes()
+        .pipe(
+          filter((change) => visible(change.serverId)),
+          map((change): MessageEvent => ({ type: 'status', data: change })),
+        )
+        .subscribe(changes);
+      const snapshot = from(this.managementService.getAllServersStatus()).pipe(
+        map((statuses): MessageEvent => ({ type: 'snapshot', data: Object.fromEntries(Object.entries(statuses).filter(([serverId]) => visible(serverId))) })),
+      );
+      return concat(snapshot, changes).pipe(finalize(() => subscription.unsubscribe()));
+    });
+
+    return stream.pipe(
+      mergeWith(interval(STATUS_STREAM_HEARTBEAT_MS).pipe(map((): MessageEvent => ({ data: '', comment: 'ping' })))),
+      takeUntil(timer(STATUS_STREAM_MAX_MS)),
+    );
   }
 
   @Get('all-resources')

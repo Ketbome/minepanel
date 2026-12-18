@@ -169,6 +169,13 @@ export function formatStats(raw: RawStats, previous?: { cpu: number; system: num
   return { cpuUsage: `${cpuPercent.toFixed(2)}%`, memoryUsage: bytesSize(used), memoryLimit: bytesSize(memory.limit ?? 0) };
 }
 
+export interface ContainerEvent {
+  Action: string;
+  Actor: { ID: string; Attributes: Record<string, string> };
+}
+
+const STATE_EVENTS = ['create', 'start', 'restart', 'die', 'stop', 'kill', 'pause', 'unpause', 'destroy'];
+
 export const docker = {
   inspect(id: string): Promise<ContainerInfo> {
     return json<ContainerInfo>('GET', `/containers/${encodeURIComponent(id)}/json`, { timeout: READ_TIMEOUT_MS });
@@ -201,6 +208,42 @@ export const docker = {
     if (options.until) query.set('until', toUnixTimestamp(options.until));
     const { body } = await request('GET', `/containers/${encodeURIComponent(id)}/logs?${query}`, { timeout: options.timeout ?? READ_TIMEOUT_MS });
     return demux(body);
+  },
+
+  // Container state changes as they happen, one JSON object per line. Resolves when the daemon
+  // ends the stream and rejects on errors; aborting the signal ends it.
+  events(onEvent: (event: ContainerEvent) => void, signal: AbortSignal): Promise<void> {
+    const filters = encodeURIComponent(JSON.stringify({ type: ['container'], event: STATE_EVENTS }));
+    return new Promise((resolve, reject) => {
+      const req = http.request({ ...endpoint(), path: `/events?filters=${filters}`, method: 'GET', signal }, (res) => {
+        if ((res.statusCode ?? 0) >= 400) {
+          res.resume();
+          reject(new Error(`Docker API GET /events failed with ${res.statusCode}`));
+          return;
+        }
+        let buffered = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk: string) => {
+          buffered += chunk;
+          let newline: number;
+          while ((newline = buffered.indexOf('\n')) >= 0) {
+            const line = buffered.slice(0, newline).trim();
+            buffered = buffered.slice(newline + 1);
+            try {
+              if (line) onEvent(JSON.parse(line) as ContainerEvent);
+            } catch (error) {
+              // A throw inside a stream listener would be uncaught and take the process down.
+              req.destroy(error as Error);
+              return;
+            }
+          }
+        });
+        res.on('end', resolve);
+        res.on('error', reject);
+      });
+      req.on('error', reject);
+      req.end();
+    });
   },
 
   // Like `docker exec` without -t: argv runs without a shell. A timeout stops the read, as
