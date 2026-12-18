@@ -142,6 +142,7 @@ interface ModsListEditorProps {
   loader?: ModLoader;
   onChange: (value: string) => void;
   onSearch: () => void;
+  searchLabel?: string;
 }
 
 export const ModsListEditor: FC<ModsListEditorProps> = ({
@@ -159,6 +160,7 @@ export const ModsListEditor: FC<ModsListEditorProps> = ({
   loader,
   onChange,
   onSearch,
+  searchLabel,
 }) => {
   const { t } = useLanguage();
   const theme = ACCENT[accent];
@@ -361,7 +363,7 @@ export const ModsListEditor: FC<ModsListEditorProps> = ({
             className={`h-8 text-xs px-3 font-minecraft ${theme.action}`}
           >
             <Search className="h-3 w-3 mr-1" />
-            {t('searchMods')}
+            {searchLabel ?? t('searchMods')}
           </Button>
           <Button
             type="button"

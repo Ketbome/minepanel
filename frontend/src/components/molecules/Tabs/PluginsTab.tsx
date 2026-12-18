@@ -1,13 +1,17 @@
-import { FC } from "react";
+import { FC, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { HelpCircle, FolderOpen } from "lucide-react";
+import { HelpCircle, FolderOpen, Plus, Trash2 } from "lucide-react";
 import { ServerConfig } from "@/lib/types/types";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import Image from "next/image";
+import { ModsBrowserDialog } from "@/components/molecules/mods/ModsBrowserDialog";
+import { ModsListEditor } from "@/components/molecules/mods/ModsListEditor";
+import { ModProjectType, ModSearchItem } from "@/services/mods/mods-browser.service";
+import { findModEntryIndex, parseModEntries, serializeModEntries } from "@/lib/utils/mod-entries";
 
 interface PluginsTabProps {
   config: ServerConfig;
@@ -17,6 +21,36 @@ interface PluginsTabProps {
 
 export const PluginsTab: FC<PluginsTabProps> = ({ config, updateConfig, onOpenFiles }) => {
   const { t } = useLanguage();
+  const [showPluginsBrowser, setShowPluginsBrowser] = useState(false);
+
+  const currentPluginEntries = () => parseModEntries(String(config.modrinthPlugins || ""), "modrinth");
+
+  const isPluginAlreadyAdded = (mod: ModSearchItem): boolean =>
+    findModEntryIndex(currentPluginEntries(), [mod.slug, mod.projectId]) >= 0;
+
+  const togglePluginFromBrowser = (
+    mod: ModSearchItem,
+    insertAs: "slug" | "id",
+    version?: string,
+    projectType?: ModProjectType,
+  ): "added" | "removed" | "noop" => {
+    const entries = currentPluginEntries();
+    const index = findModEntryIndex(entries, [mod.slug, mod.projectId]);
+    if (index >= 0) {
+      updateConfig(
+        "modrinthPlugins",
+        serializeModEntries(entries.filter((_, entryIndex) => entryIndex !== index)),
+      );
+      return "removed";
+    }
+    const ref = insertAs === "id" ? mod.projectId : mod.slug;
+    updateConfig(
+      "modrinthPlugins",
+      serializeModEntries([...entries, { raw: ref, ref, version, separator: ":" as const, optional: false, opaque: false }]),
+    );
+    return "added";
+  };
+
   const isPluginServer = config.serverType === "SPIGOT" || config.serverType === "PAPER" || config.serverType === "BUKKIT" || config.serverType === "PUFFERFISH" || config.serverType === "PURPUR" || config.serverType === "LEAF" || config.serverType === "FOLIA";
 
   if (!isPluginServer) {
@@ -40,6 +74,7 @@ export const PluginsTab: FC<PluginsTabProps> = ({ config, updateConfig, onOpenFi
   }
 
   return (
+    <>
     <Card className="bg-gray-900/60 border-gray-700/50 shadow-lg">
       <CardHeader className="pb-3">
         <CardTitle className="text-xl text-emerald-400 font-minecraft flex items-center gap-2">
@@ -275,6 +310,42 @@ export const PluginsTab: FC<PluginsTabProps> = ({ config, updateConfig, onOpenFi
           </div>
         </div>
 
+        <div className="space-y-2 p-4 rounded-md bg-gray-800/50 border border-gray-700/50">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Image src="/images/emerald.webp" alt="Plugin catalog" width={16} height={16} className="opacity-90" />
+              <h3 className="text-emerald-400 font-minecraft text-sm">{t("pluginsCatalogTitle")}</h3>
+            </div>
+            <Button
+              type="button"
+              onClick={() => setShowPluginsBrowser(true)}
+              variant="outline"
+              size="sm"
+              className="gap-2 font-minecraft text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t("browsePlugins")}
+            </Button>
+          </div>
+          <p className="text-xs text-gray-400">{t("pluginsCatalogDesc")}</p>
+          <ModsListEditor
+            id="modrinthPlugins"
+            provider="modrinth"
+            accent="emerald"
+            icon="/images/emerald.webp"
+            label={t("pluginsCatalogLabel")}
+            description={t("pluginsCatalogDesc")}
+            helpText={t("pluginsCatalogHelp")}
+            placeholder="luckperms, essencex"
+            browseUrl="https://modrinth.com/plugins"
+            value={config.modrinthPlugins || ""}
+            minecraftVersion={config.minecraftVersion}
+            onChange={(value) => updateConfig("modrinthPlugins", value)}
+            onSearch={() => setShowPluginsBrowser(true)}
+            searchLabel={t("searchPlugins")}
+          />
+        </div>
+
         <div className="bg-gray-800/30 border border-gray-700/30 rounded-md p-4">
           <div className="flex items-start gap-3">
             <Image src="/images/chest.webp" alt="File Browser" width={20} height={20} className="flex-shrink-0 mt-0.5 opacity-90" />
@@ -329,5 +400,16 @@ export const PluginsTab: FC<PluginsTabProps> = ({ config, updateConfig, onOpenFi
         </div>
       </CardContent>
     </Card>
+
+    <ModsBrowserDialog
+      open={showPluginsBrowser}
+      onClose={() => setShowPluginsBrowser(false)}
+      provider="modrinth"
+      minecraftVersion={config.minecraftVersion}
+      projectType="plugin"
+      isAdded={isPluginAlreadyAdded}
+      onToggle={togglePluginFromBrowser}
+    />
+    </>
   );
 };
