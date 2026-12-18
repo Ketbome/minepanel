@@ -37,8 +37,13 @@ jest.mock('node:util', () => {
   };
 });
 
+jest.mock('src/common/docker/docker-api', () => ({
+  docker: { inspect: jest.fn(), findContainerIds: jest.fn(), stats: jest.fn(), logs: jest.fn(), exec: jest.fn() },
+}));
+
 // Import after mocks
 import { ServerManagementService } from './server-management.service';
+import { docker } from 'src/common/docker/docker-api';
 import { AlertsService } from '../alerts/alerts.service';
 import { PlayerSession, PlayerTracking } from '../player-activity/entities/player-session.entity';
 import { ServerStoreService } from '../docker-compose/server-store.service';
@@ -49,6 +54,8 @@ import * as fs from 'fs-extra';
 
 // Get the mocked promisify result
 const mockExec = jest.requireMock('node:util').promisify();
+const mockDocker = docker as unknown as Record<keyof typeof docker, jest.Mock>;
+const inspected = (Status: string, extra: Record<string, unknown> = {}) => ({ Id: 'container123', State: { Status, Running: Status === 'running', ExitCode: 0, StartedAt: '', ...extra } });
 
 describe('ServerManagementService', () => {
   let service: ServerManagementService;
@@ -61,6 +68,8 @@ describe('ServerManagementService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    Object.values(mockDocker).forEach((mock) => mock.mockReset());
+    mockDocker.findContainerIds.mockResolvedValue([]);
 
     const mockConfigService = {
       get: jest.fn((key: string) => {
@@ -149,9 +158,8 @@ describe('ServerManagementService', () => {
 
     it('should return "running" when container is running', async () => {
       (fs.pathExists as jest.Mock).mockResolvedValue(true);
-      mockExec
-        .mockResolvedValueOnce({ stdout: 'container123\n' })
-        .mockResolvedValueOnce({ stdout: 'running\n' });
+      mockExec.mockResolvedValueOnce({ stdout: 'container123\n' });
+      mockDocker.inspect.mockResolvedValueOnce(inspected('running') as any);
 
       const status = await service.getServerStatus('myserver');
 
@@ -160,9 +168,8 @@ describe('ServerManagementService', () => {
 
     it('should return "stopped" when container is exited', async () => {
       (fs.pathExists as jest.Mock).mockResolvedValue(true);
-      mockExec
-        .mockResolvedValueOnce({ stdout: 'container123\n' })
-        .mockResolvedValueOnce({ stdout: 'exited\n' });
+      mockExec.mockResolvedValueOnce({ stdout: 'container123\n' });
+      mockDocker.inspect.mockResolvedValueOnce(inspected('exited') as any);
 
       const status = await service.getServerStatus('myserver');
 
@@ -171,9 +178,8 @@ describe('ServerManagementService', () => {
 
     it('should return "starting" when container is restarting', async () => {
       (fs.pathExists as jest.Mock).mockResolvedValue(true);
-      mockExec
-        .mockResolvedValueOnce({ stdout: 'container123\n' })
-        .mockResolvedValueOnce({ stdout: 'restarting\n' });
+      mockExec.mockResolvedValueOnce({ stdout: 'container123\n' });
+      mockDocker.inspect.mockResolvedValueOnce(inspected('restarting') as any);
 
       const status = await service.getServerStatus('myserver');
 
@@ -184,15 +190,14 @@ describe('ServerManagementService', () => {
   describe('getCrashInfo', () => {
     it('should return the exit code and the log tail', async () => {
       (fs.pathExists as jest.Mock).mockResolvedValue(true);
-      mockExec
-        .mockResolvedValueOnce({ stdout: 'container123\n' })
-        .mockResolvedValueOnce({ stdout: '1\n' })
-        .mockResolvedValueOnce({ stdout: 'Exception in server tick loop\n' });
+      mockExec.mockResolvedValueOnce({ stdout: 'container123\n' });
+      mockDocker.inspect.mockResolvedValueOnce(inspected('exited', { ExitCode: 1 }) as any);
+      mockDocker.logs.mockResolvedValueOnce({ stdout: 'Exception in server tick loop\n', stderr: '' });
 
       const info = await service.getCrashInfo('myserver');
 
       expect(info).toEqual({ exitCode: 1, logTail: 'Exception in server tick loop\n' });
-      expect(mockExec).toHaveBeenCalledWith(expect.stringContaining('{{.State.ExitCode}}'), expect.objectContaining({ timeout: expect.any(Number) }));
+      expect(mockDocker.logs).toHaveBeenCalledWith('container123', { tail: 20 });
     });
 
     it('should return null when there is no container', async () => {
@@ -204,7 +209,8 @@ describe('ServerManagementService', () => {
 
     it('should return null when docker fails', async () => {
       (fs.pathExists as jest.Mock).mockResolvedValue(true);
-      mockExec.mockResolvedValueOnce({ stdout: 'container123\n' }).mockRejectedValueOnce(new Error('daemon down'));
+      mockExec.mockResolvedValueOnce({ stdout: 'container123\n' });
+      mockDocker.inspect.mockRejectedValueOnce(new Error('daemon down'));
 
       expect(await service.getCrashInfo('myserver')).toBeNull();
     });
@@ -226,14 +232,13 @@ describe('ServerManagementService', () => {
 
     it('should fallback to legacy exact name lookup when compose lookup fails', async () => {
       (fs.pathExists as jest.Mock).mockResolvedValue(true);
-      mockExec
-        .mockRejectedValueOnce(new Error('compose unavailable'))
-        .mockResolvedValueOnce({ stdout: 'legacy123\n', stderr: '' });
+      mockExec.mockRejectedValueOnce(new Error('compose unavailable'));
+      mockDocker.findContainerIds.mockResolvedValueOnce(['legacy123', 'legacy456']);
 
       const containerId = await (service as any).findContainerId('myserver');
 
       expect(containerId).toBe('legacy123');
-      expect(mockExec).toHaveBeenCalledWith(expect.stringContaining('name=^/myserver$'), expect.objectContaining({ timeout: expect.any(Number) }));
+      expect(mockDocker.findContainerIds).toHaveBeenCalledWith('^/myserver$');
     });
   });
 
@@ -360,9 +365,9 @@ describe('ServerManagementService', () => {
   describe('readTickCommand', () => {
     it('runs the command as a single rcon-cli argument', async () => {
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
-      const execute = jest.spyOn(service as any, 'executeProcess').mockResolvedValue({ stdout: 'TPS: 20', exitCode: 0 });
+      const execute = mockDocker.exec.mockResolvedValue({ stdout: 'TPS: 20', exitCode: 0 });
       expect(await service.readTickCommand('atm10', 'tickinfo', '25575', 'secret')).toEqual({ success: true, output: 'TPS: 20' });
-      expect(execute).toHaveBeenCalledWith('docker', ['exec', 'container123', 'rcon-cli', '--port', '25575', '--password', 'secret', '--', 'tickinfo'], { timeout: 5000 });
+      expect(execute).toHaveBeenCalledWith('container123', ['rcon-cli', '--port', '25575', '--password', 'secret', '--', 'tickinfo'], { timeout: 5000 });
     });
   });
 
@@ -542,8 +547,7 @@ describe('ServerManagementService', () => {
     });
 
     it('lists rules from help and reads each value in one exec', async () => {
-      const execute = jest
-        .spyOn(service as any, 'executeProcess')
+      const execute = mockDocker.exec
         .mockResolvedValueOnce({ stdout: '/gamerule keepInventory [<value>]/gamerule randomTickSpeed [<value>]\n/gamerule (mod:a|mod:b)', exitCode: 0 })
         .mockResolvedValueOnce({
           stdout: '@@keepInventory@@\nGamerule keepInventory is currently set to: false\n@@randomTickSpeed@@\nGamerule randomTickSpeed is currently set to: 3\n@@mod:a@@\nUnknown command\n@@mod:b@@\n',
@@ -562,15 +566,14 @@ describe('ServerManagementService', () => {
         ],
       });
       expect(execute).toHaveBeenLastCalledWith(
-        'docker',
-        ['exec', 'container123', 'sh', '-c', expect.any(String), 'sh', 'keepInventory', 'randomTickSpeed', 'mod:a', 'mod:b'],
+        'container123',
+        ['sh', '-c', expect.any(String), 'sh', 'keepInventory', 'randomTickSpeed', 'mod:a', 'mod:b'],
         { timeout: 30000 },
       );
     });
 
     it('falls back to the vanilla registry list when help only prints the syntax (1.21.11+)', async () => {
-      const execute = jest
-        .spyOn(service as any, 'executeProcess')
+      const execute = mockDocker.exec
         .mockResolvedValueOnce({ stdout: '/gamerule <rule> [<value>]', exitCode: 0 })
         .mockResolvedValueOnce({ stdout: '@@advance_time@@Gamerule minecraft:advance_time is currently set to: true@@max_minecart_speed@@Unknown game rule', exitCode: 0 });
 
@@ -585,7 +588,7 @@ describe('ServerManagementService', () => {
       expect(await service.getGamerules('bds')).toEqual({ ...empty, supported: false });
       expect(await service.getGamerules('../x')).toEqual(empty);
 
-      const execute = jest.spyOn(service as any, 'executeProcess');
+      const execute = mockDocker.exec;
       // RCON unreachable, nothing answered, and an exec failure
       execute.mockResolvedValueOnce({ stdout: '', exitCode: 1 });
       expect(await service.getGamerules('survival')).toEqual(empty);
@@ -609,23 +612,23 @@ describe('ServerManagementService', () => {
   describe('readTickStats', () => {
     it('passes explicit RCON credentials instead of trusting the container env', async () => {
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
-      const execute = jest.spyOn(service as any, 'executeProcess').mockResolvedValue({ stdout: '\u001b[32mTPS data\u001b[0m', exitCode: 0 });
+      const execute = mockDocker.exec.mockResolvedValue({ stdout: '\u001b[32mTPS data\u001b[0m', exitCode: 0 });
       expect(await service.readTickStats('atm10', 'spark', '25575', 'secret')).toEqual({ success: true, output: 'TPS data' });
-      expect(execute).toHaveBeenCalledWith('docker', ['exec', 'container123', 'rcon-cli', '--port', '25575', '--password', 'secret', '--', 'spark tps'], { timeout: 5000 });
+      expect(execute).toHaveBeenCalledWith('container123', ['rcon-cli', '--port', '25575', '--password', 'secret', '--', 'spark tps'], { timeout: 5000 });
     });
 
     it('omits --password when no RCON password is configured', async () => {
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
-      const execute = jest.spyOn(service as any, 'executeProcess').mockResolvedValue({ stdout: 'TPS data', exitCode: 0 });
+      const execute = mockDocker.exec.mockResolvedValue({ stdout: 'TPS data', exitCode: 0 });
       await service.readTickStats('atm10', 'spark', '25575');
-      expect(execute).toHaveBeenCalledWith('docker', ['exec', 'container123', 'rcon-cli', '--port', '25575', '--', 'spark tps'], { timeout: 5000 });
+      expect(execute).toHaveBeenCalledWith('container123', ['rcon-cli', '--port', '25575', '--', 'spark tps'], { timeout: 5000 });
     });
 
     it('reads native NeoForge tick measurements', async () => {
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
-      const execute = jest.spyOn(service as any, 'executeProcess').mockResolvedValue({ stdout: 'Overall: 20 TPS (25 ms/tick)', exitCode: 0 });
+      const execute = mockDocker.exec.mockResolvedValue({ stdout: 'Overall: 20 TPS (25 ms/tick)', exitCode: 0 });
       await service.readTickStats('atm10', 'neoforge', '25575', 'secret');
-      expect(execute).toHaveBeenCalledWith('docker', ['exec', 'container123', 'rcon-cli', '--port', '25575', '--password', 'secret', '--', 'neoforge tps'], { timeout: 5000 });
+      expect(execute).toHaveBeenCalledWith('container123', ['rcon-cli', '--port', '25575', '--password', 'secret', '--', 'neoforge tps'], { timeout: 5000 });
     });
 
     it('rejects invalid ids and missing containers', async () => {
@@ -642,7 +645,7 @@ describe('ServerManagementService', () => {
 
     it('treats timeouts and failed commands as missing measurements', async () => {
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
-      jest.spyOn(service as any, 'executeProcess').mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce({ stdout: '', exitCode: 1 });
+      mockDocker.exec.mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce({ stdout: '', exitCode: 1 });
       expect((await service.readTickStats('atm10', 'spark', '25575')).success).toBe(false);
       expect((await service.readTickStats('atm10', 'spark', '25575')).success).toBe(false);
     });
@@ -671,7 +674,7 @@ describe('ServerManagementService', () => {
 
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
       jest.spyOn(service as any, 'getServerEdition').mockResolvedValue('JAVA');
-      const executeProcessSpy = jest.spyOn(service as any, 'executeProcess').mockResolvedValue({
+      const execSpy = mockDocker.exec.mockResolvedValue({
         stdout: 'Done',
         stderr: '',
         exitCode: 0,
@@ -680,9 +683,9 @@ describe('ServerManagementService', () => {
       const result = await service.executeCommand('myserver', 'say hello world', '25575', 'secret');
 
       expect(result.success).toBe(true);
-      expect(executeProcessSpy).toHaveBeenCalledWith(
-        'docker',
-        ['exec', 'container123', 'rcon-cli', '--port', '25575', '--password', 'secret', 'say', 'hello', 'world'],
+      expect(execSpy).toHaveBeenCalledWith(
+        'container123',
+        ['rcon-cli', '--port', '25575', '--password', 'secret', 'say', 'hello', 'world'],
       );
     });
 
@@ -691,7 +694,7 @@ describe('ServerManagementService', () => {
 
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
       jest.spyOn(service as any, 'getServerEdition').mockResolvedValue('JAVA');
-      const executeProcessSpy = jest.spyOn(service as any, 'executeProcess').mockResolvedValue({
+      const execSpy = mockDocker.exec.mockResolvedValue({
         stdout: 'ok',
         stderr: '',
         exitCode: 0,
@@ -699,9 +702,9 @@ describe('ServerManagementService', () => {
 
       await service.executeCommand('myserver', ' \u001b[32msay hello\u001b[0m\u0007 ', '25575');
 
-      expect(executeProcessSpy).toHaveBeenCalledWith(
-        'docker',
-        ['exec', 'container123', 'rcon-cli', '--port', '25575', 'say', 'hello'],
+      expect(execSpy).toHaveBeenCalledWith(
+        'container123',
+        ['rcon-cli', '--port', '25575', 'say', 'hello'],
       );
     });
 
@@ -710,7 +713,7 @@ describe('ServerManagementService', () => {
 
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
       jest.spyOn(service as any, 'getServerEdition').mockResolvedValue('JAVA');
-      jest.spyOn(service as any, 'executeProcess').mockResolvedValue({
+      mockDocker.exec.mockResolvedValue({
         stdout: '\u001b[32mOK\u001b[0m',
         stderr: '',
         exitCode: 0,
@@ -727,7 +730,7 @@ describe('ServerManagementService', () => {
 
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
       jest.spyOn(service as any, 'getServerEdition').mockResolvedValue('JAVA');
-      const executeProcessSpy = jest.spyOn(service as any, 'executeProcess').mockResolvedValue({
+      const execSpy = mockDocker.exec.mockResolvedValue({
         stdout: 'Game rule has been updated',
         stderr: '',
         exitCode: 0,
@@ -736,9 +739,9 @@ describe('ServerManagementService', () => {
       const result = await service.executeCommand('myserver', 'gamerule keepInventory true', '25575');
 
       expect(result.success).toBe(true);
-      expect(executeProcessSpy).toHaveBeenCalledWith(
-        'docker',
-        ['exec', 'container123', 'rcon-cli', '--port', '25575', 'gamerule', 'keepInventory', 'true'],
+      expect(execSpy).toHaveBeenCalledWith(
+        'container123',
+        ['rcon-cli', '--port', '25575', 'gamerule', 'keepInventory', 'true'],
       );
     });
 
@@ -747,8 +750,7 @@ describe('ServerManagementService', () => {
 
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
       jest.spyOn(service as any, 'getServerEdition').mockResolvedValue('JAVA');
-      const executeProcessSpy = jest
-        .spyOn(service as any, 'executeProcess')
+      const execSpy = mockDocker.exec
         .mockResolvedValueOnce({
           stdout: 'Incorrect argument for commandgamerule keepInventory true<--[HERE]',
           stderr: '',
@@ -763,9 +765,7 @@ describe('ServerManagementService', () => {
       const result = await service.executeCommand('myserver', 'gamerule keepInventory true', '25575');
 
       expect(result.success).toBe(true);
-      expect(executeProcessSpy).toHaveBeenNthCalledWith(1, 'docker', [
-        'exec',
-        'container123',
+      expect(execSpy).toHaveBeenNthCalledWith(1, 'container123', [
         'rcon-cli',
         '--port',
         '25575',
@@ -773,9 +773,7 @@ describe('ServerManagementService', () => {
         'keepInventory',
         'true',
       ]);
-      expect(executeProcessSpy).toHaveBeenNthCalledWith(2, 'docker', [
-        'exec',
-        'container123',
+      expect(execSpy).toHaveBeenNthCalledWith(2, 'container123', [
         'rcon-cli',
         '--port',
         '25575',
@@ -788,7 +786,7 @@ describe('ServerManagementService', () => {
 
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
       jest.spyOn(service as any, 'getServerEdition').mockResolvedValue('JAVA');
-      jest.spyOn(service as any, 'executeProcess').mockResolvedValue({
+      mockDocker.exec.mockResolvedValue({
         stdout: 'Unknown or incomplete command, see below for error',
         stderr: '',
         exitCode: 0,
@@ -805,8 +803,7 @@ describe('ServerManagementService', () => {
 
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
       jest.spyOn(service as any, 'getServerEdition').mockResolvedValue('JAVA');
-      const executeProcessSpy = jest
-        .spyOn(service as any, 'executeProcess')
+      const execSpy = mockDocker.exec
         .mockResolvedValueOnce({
           stdout: 'Incorrect argument for commandgamerule keepInventory true<--[HERE]',
           stderr: '',
@@ -826,9 +823,7 @@ describe('ServerManagementService', () => {
       const result = await service.executeCommand('myserver', 'gamerule keepInventory true', '25575');
 
       expect(result.success).toBe(true);
-      expect(executeProcessSpy).toHaveBeenNthCalledWith(3, 'docker', [
-        'exec',
-        'container123',
+      expect(execSpy).toHaveBeenNthCalledWith(3, 'container123', [
         'rcon-cli',
         '--port',
         '25575',
@@ -986,29 +981,26 @@ describe('ServerManagementService', () => {
     const until = new Date('2026-09-24T13:00:00Z');
     it('uses fixed arguments, current boot boundary, both output streams, and a bounded tail', async () => {
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
-      const execute = jest.spyOn(service as any, 'executeProcess')
-        .mockResolvedValueOnce({ stdout: JSON.stringify({ StartedAt: '2026-09-24T12:00:00Z', Running: true }), exitCode: 0 })
-        .mockResolvedValueOnce({ stdout: 'one', stderr: 'two', exitCode: 0 });
+      mockDocker.inspect.mockResolvedValueOnce(inspected('running', { StartedAt: '2026-09-24T12:00:00Z' }) as any);
+      mockDocker.logs.mockResolvedValueOnce({ stdout: 'one', stderr: 'two' });
       expect(await service.readPlayerLogWindow('survival', since, until)).toEqual({ runId: 'container123:2026-09-24T12:00:00Z', running: true, logs: 'one\ntwo', truncated: false });
-      expect(execute).toHaveBeenLastCalledWith('docker', ['logs', '--timestamps', '--tail', '10001', '--since', '2026-09-24T12:00:00.000Z', '--until', until.toISOString(), 'container123'], { timeout: 5000 });
+      expect(mockDocker.logs).toHaveBeenLastCalledWith('container123', { tail: 10001, since: '2026-09-24T12:00:00.000Z', until: until.toISOString(), timeout: 5000 });
     });
     it('reports invalid IDs, missing containers, failed inspect/logs, and exceptions as unavailable', async () => {
       expect(await service.readPlayerLogWindow('../bad', since, until)).toBeNull();
       const find = jest.spyOn(service as any, 'findContainerId').mockResolvedValue('');
       expect(await service.readPlayerLogWindow('survival', since, until)).toBeNull();
       find.mockResolvedValue('container123');
-      const execute = jest.spyOn(service as any, 'executeProcess').mockResolvedValue({ exitCode: 1 });
+      mockDocker.inspect.mockRejectedValueOnce(new Error('No such container'));
       expect(await service.readPlayerLogWindow('survival', since, until)).toBeNull();
-      execute.mockResolvedValueOnce({ exitCode: 0, stdout: JSON.stringify({ StartedAt: '2026-09-24T12:00:00Z', Running: true }) }).mockResolvedValueOnce({ exitCode: 1 });
-      expect(await service.readPlayerLogWindow('survival', since, until)).toBeNull();
-      execute.mockRejectedValueOnce(Error('timeout'));
+      mockDocker.inspect.mockResolvedValueOnce(inspected('running', { StartedAt: '2026-09-24T12:00:00Z' }) as any);
+      mockDocker.logs.mockRejectedValueOnce(new Error('timeout'));
       expect(await service.readPlayerLogWindow('survival', since, until)).toBeNull();
     });
     it('reports log overflow as a gap', async () => {
       jest.spyOn(service as any, 'findContainerId').mockResolvedValue('container123');
-      jest.spyOn(service as any, 'executeProcess')
-        .mockResolvedValueOnce({ stdout: JSON.stringify({ StartedAt: '2026-09-24T12:00:00Z', Running: false }), exitCode: 0 })
-        .mockResolvedValueOnce({ stdout: 'line\n'.repeat(10001), stderr: '', exitCode: 0 });
+      mockDocker.inspect.mockResolvedValueOnce(inspected('exited', { StartedAt: '2026-09-24T12:00:00Z' }) as any);
+      mockDocker.logs.mockResolvedValueOnce({ stdout: 'line\n'.repeat(10001), stderr: '' });
       expect(await service.readPlayerLogWindow('survival', since, until)).toMatchObject({ truncated: true, running: false });
     });
   });
@@ -1019,7 +1011,7 @@ describe('ServerManagementService', () => {
     ['Error response from daemon: permission denied', 'unknown'],
     ['context deadline exceeded', 'unknown'],
   ])('classifies game probe diagnostic %s without counting infrastructure failure', async (stderr, status) => {
-    jest.spyOn(service as any, 'executeProcess').mockResolvedValue({ stdout: '', stderr, exitCode: 1 });
+    mockDocker.exec.mockResolvedValue({ stdout: '', stderr, exitCode: 1 });
     expect(await (service as any).runMinecraftStatusProbe('container', 'JAVA')).toEqual({ value: null, status });
   });
 });

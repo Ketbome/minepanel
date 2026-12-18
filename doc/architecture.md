@@ -58,15 +58,16 @@ recovery; unavailable samples do not clear incidents. Crash log tails remain Dis
 
 ### Docker Integration
 
-The backend runs the `docker` / `docker compose` CLI against the mounted
-`/var/run/docker.sock` to:
+The backend talks to the Docker daemon through the mounted `/var/run/docker.sock` (or
+`DOCKER_HOST`, a unix socket or plain `tcp://` such as a socket proxy). Status, stats, logs and
+commands use the Docker Engine API directly; only `docker compose` runs as a CLI:
 
 | Task | How |
 | --- | --- |
 | Start / stop / restart | `docker compose up -d` / `down` in the server's folder |
-| Logs | Bounded `docker logs` windows |
-| Console commands | `rcon-cli` inside the container (RCON) |
-| Resources and uptime | `docker stats`, `.State.StartedAt` |
+| Logs | Bounded container log reads (Engine API) |
+| Console commands | `rcon-cli` inside the container (RCON), through an Engine API exec |
+| Resources and uptime | One-shot container stats, `.State.StartedAt` |
 | Players and version | The bundled `mc-monitor` probe (Java and Bedrock) |
 
 ## Data Flow
@@ -172,7 +173,8 @@ Access to the Docker socket is root access to the host. Only give Minepanel acco
 you trust with that.
 :::
 
-Optional: Use [Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy) for additional security.
+Optional: Use [Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy) for additional security,
+and point the backend at it with `DOCKER_HOST=tcp://<proxy>:2375`.
 
 ## BASE_DIR Explained
 
