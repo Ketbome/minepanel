@@ -247,6 +247,14 @@ Path and filesystem patterns (critical):
   Inspect, stats, logs and exec go through the Engine API client (`src/common/docker/docker-api.ts`),
   never a spawned `docker` CLI: a process per poll was most of the panel's CPU. Only `docker compose`
   (client-side, no daemon API) and rare calls stay on the CLI; compose up/down never get a timeout.
+- `src/server-management/server-status-events.service.ts` - one Docker events subscription shared
+  by every `GET /servers/status-events` stream, open only while a stream is. Events map to servers
+  through `findServerForContainer` (compose project `mc` service, `COMPOSE_PROJECT` prefix, or the
+  legacy container name); the status is always re-read with `getServerStatus` after a 100 ms burst
+  window and announced only when it changed. Every (re)connect re-reads all statuses, since events
+  are lost while the stream is down. The route sends a snapshot first (changes arriving meanwhile
+  are held), filters each event by the caller's visible servers, pings every 25s and closes after
+  10 minutes so a revoked user stops listening; clients reconnect through `/all-status`.
 - `src/common/docker/docker-api.ts` - `node:http` over `DOCKER_HOST` (unix socket or plain
   `tcp://`, e.g. a socket proxy; no TLS). Reads time out after 15s. Stats are one-shot samples:
   CPU % is measured against the previous sample this process took of the container (the first

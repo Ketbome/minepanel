@@ -199,6 +199,37 @@ describe('docker-api', () => {
       await expect(docker.exec('c1', ['true'])).resolves.toEqual({ stdout: '', stderr: '', exitCode: null });
     });
 
+    it('streams container events line by line until the daemon ends the stream', async () => {
+      handler = (_req, _body, res) => {
+        res.writeHead(200);
+        res.write('{"Action":"start","Actor":{"ID":"c1","Attributes":{"name":"srv"}}}\n{"Action":"di');
+        setTimeout(() => res.end('e","Actor":{"ID":"c1","Attributes":{}}}\n\n'), 20);
+      };
+      const events: string[] = [];
+      await docker.events((event) => events.push(`${event.Action}:${event.Actor.ID}`), new AbortController().signal);
+      expect(events).toEqual(['start:c1', 'die:c1']);
+      expect(decodeURIComponent(calls[0])).toBe('GET /events?filters={"type":["container"],"event":["create","start","restart","die","stop","kill","pause","unpause","destroy"]}');
+    });
+
+    it('rejects events on daemon errors, unreadable lines and aborts', async () => {
+      handler = (_req, _body, res) => reply(res, 500, { message: 'down' });
+      await expect(docker.events(() => {}, new AbortController().signal)).rejects.toThrow('failed with 500');
+
+      handler = (_req, _body, res) => {
+        res.writeHead(200);
+        res.write('not json\n');
+      };
+      await expect(docker.events(() => {}, new AbortController().signal)).rejects.toThrow();
+
+      const controller = new AbortController();
+      handler = (_req, _body, res) => {
+        res.writeHead(200);
+        res.write('');
+        setTimeout(() => controller.abort(), 20);
+      };
+      await expect(docker.events(() => {}, controller.signal)).rejects.toThrow(/abort/i);
+    });
+
     it('aborts an exec past its timeout', async () => {
       handler = (req, _body, res) => {
         if (req.url === '/containers/c1/exec') return reply(res, 201, { Id: 'e3' });

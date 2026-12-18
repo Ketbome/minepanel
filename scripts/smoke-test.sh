@@ -28,6 +28,7 @@ fail() { printf '\nFAILED at step "%s": %s\n' "$STEP" "$*" >&2; exit 1; }
 
 cleanup() {
   local code=$?
+  [ -n "${STREAM_PID:-}" ] && kill "$STREAM_PID" 2>/dev/null || true
   if [ "$code" -ne 0 ]; then
     log "backend logs"
     docker logs --tail 200 "$BACKEND" 2>&1 || true
@@ -67,6 +68,7 @@ wait_for() {
 status_is() { [ "$(api GET "/servers/$SERVER/status" | jq -r .status)" = "$1" ]; }
 game_ready() { api POST "/servers/$SERVER/command" "$(jq -nc --arg p "$RCON_PASSWORD" '{command: "list", rconPort: "25575", rconPassword: $p}')" | jq -e '.success and (.output | test("players online"))'; }
 listed() { api GET /servers | jq -e --arg id "$SERVER" 'map(.id) | index($id) != null'; }
+streamed() { grep -qF "$1" "$BASE_DIR/events"; }
 compose_gone() { [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$SERVER")" ]; }
 
 start_backend() {
@@ -98,8 +100,14 @@ api POST /servers "$(jq -nc --arg id "$SERVER" --arg v "$MC_VERSION" --arg port 
 
 STEP='start'
 log "starting $SERVER"
+curl -sN -b "$JAR" "$API/servers/status-events" >"$BASE_DIR/events" &
+STREAM_PID=$!
+wait_for 15 "the status stream snapshot" streamed 'event: snapshot'
 api POST "/servers/$SERVER/start" | jq -e '.success' >/dev/null || fail "start did not succeed"
 wait_for 60 "status running" status_is running
+wait_for 15 "a running event on the status stream" streamed "\"serverId\":\"$SERVER\",\"status\":\"running\""
+kill "$STREAM_PID" 2>/dev/null || true
+STREAM_PID=
 
 STEP='rcon'
 log "waiting for the game to answer over RCON"

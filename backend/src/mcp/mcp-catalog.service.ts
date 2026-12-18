@@ -24,7 +24,7 @@ const METHODS: Partial<Record<RequestMethod, HttpMethod>> = {
 // Raw response/stream handlers can't be expressed as a JSON call.
 const RAW_PARAMS = new Set([RouteParamtypes.RESPONSE, RouteParamtypes.NEXT, RouteParamtypes.FILE, RouteParamtypes.FILES]);
 // Routes that read the request stream themselves, which metadata does not reveal.
-const STREAMING_PATHS = [/\/logs\/stream$/, /\/uploads(\/|$)/];
+const STREAMING_PATHS = [/\/logs\/stream$/, /\/uploads(\/|$)/, /\/status-events$/];
 
 const joinPath = (...parts: Array<string | string[] | undefined>) =>
   '/' +

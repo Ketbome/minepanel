@@ -3,6 +3,7 @@ import { mcToast } from "@/lib/utils/minecraft-toast";
 import { getServerStatus as apiGetServerStatus, startServer as apiStartServer, stopServer as apiStopServer, forceStopServer as apiForceStopServer } from "@/services/docker/fetchs";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { usePolling } from "@/lib/hooks/usePolling";
+import { useStatusStream } from "@/lib/hooks/useStatusStream";
 import { useServersStore, ServerStatus } from "@/lib/store/servers-store";
 
 export function useServerStatus(serverId: string) {
@@ -10,6 +11,8 @@ export function useServerStatus(serverId: string) {
   const [status, setStatus] = useState<string>("unknown");
   const [isProcessingAction, setIsProcessingAction] = useState(false);
   const setServerStatus = useServersStore((state) => state.setServerStatus);
+  const { statuses, connected } = useStatusStream();
+  const streamed = statuses[serverId];
 
   const translateMessage = (message: string): string => {
     const knownKeys = ["serverStarted", "serverStopped", "connectionError", "unexpectedError", "SERVER_START_ERROR", "SERVER_STOP_ERROR"];
@@ -35,7 +38,14 @@ export function useServerStatus(serverId: string) {
     fetchStatus();
   }, [fetchStatus]);
 
-  usePolling(fetchStatus, 10000);
+  useEffect(() => {
+    if (!connected || !streamed) return;
+    setStatus(streamed);
+    setServerStatus(serverId, streamed);
+  }, [connected, streamed, serverId, setServerStatus]);
+
+  // Pushed over the status stream while it is connected; polled only as a fallback.
+  usePolling(fetchStatus, connected ? null : 10000);
 
   const startServer = async () => {
     setIsProcessingAction(true);
