@@ -993,6 +993,9 @@ export const nl: Record<TranslationKey, string> = {
     'Aikar heeft onderzoek gedaan om de optimale JVM flags te vinden voor GC tuning, wat vooral belangrijk is naarmate meer gebruikers gelijktijdig verbinden.',
   aikarFlagsRecommended: 'Aanbevolen voor servers met veel spelers',
   aikarFlagsDesc: 'Gebruik geoptimaliseerde JVM instellingen voor servers met veel spelers',
+  useMeowiceFlags: 'MeowIce-flags gebruiken',
+  meowiceFlagsDesc:
+    'De flags van Aikar, bijgewerkt voor Java 17 en nieuwer. Met oudere Java valt de server terug op de flags van Aikar.',
   enableJmx: 'JMX inschakelen',
   enableJmxTooltip: 'Schakelt externe JMX monitoring in, zoals profilering met VisualVM of JMC',
   enableJmxDesc: 'Schakelt externe JMX monitoring in voor diagnostische tools',

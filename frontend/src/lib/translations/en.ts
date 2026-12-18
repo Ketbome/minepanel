@@ -967,6 +967,9 @@ export const en = {
     'Aikar has performed research to find the optimal JVM flags for GC tuning, which is most important the more users connect simultaneously.',
   aikarFlagsRecommended: 'Recommended for servers with many players',
   aikarFlagsDesc: 'Use optimized JVM settings for servers with many players',
+  useMeowiceFlags: 'Use MeowIce\'s Flags',
+  meowiceFlagsDesc:
+    'Aikar\'s flags updated for Java 17 and newer. On older Java the server falls back to Aikar\'s flags.',
   enableJmx: 'Enable JMX',
   enableJmxTooltip: 'Enables remote JMX monitoring, such as profiling with VisualVM or JMC',
   enableJmxDesc: 'Enables remote JMX monitoring for diagnostic tools',

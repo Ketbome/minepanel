@@ -151,6 +151,7 @@ export interface ServerConfig {
   enableSync: boolean;
 
   useAikarFlags: boolean;
+  useMeowiceFlags: boolean;
   enableJmx: boolean;
   jmxHost: string;
   jvmOpts: string;

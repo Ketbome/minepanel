@@ -992,6 +992,9 @@ export const tr: Record<TranslationKey, string> = {
   aikarFlagsTooltip: 'Aikar, çöp toplayıcı (GC) için en uygun JVM bayraklarını belirlemek amacıyla kapsamlı testler yaptı; bu ayarlar eşzamanlı oyuncu sayısı arttıkça daha da önem kazanır.',
   aikarFlagsRecommended: 'Çok oyunculu sunucular için önerilir',
   aikarFlagsDesc: 'Kalabalık sunucular için optimize edilmiş JVM ayarlarını kullanır',
+  useMeowiceFlags: 'MeowIce bayraklarını kullan',
+  meowiceFlagsDesc:
+    'Java 17 ve üstü için güncellenmiş Aikar bayrakları. Daha eski Java\'da sunucu Aikar bayraklarına geri döner.',
   enableJmx: "JMX'i etkinleştir",
   enableJmxTooltip:
     'VisualVM veya JMC ile profil çıkarma gibi uzaktan JMX izlemesini etkinleştirir',

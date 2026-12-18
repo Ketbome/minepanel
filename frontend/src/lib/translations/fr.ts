@@ -969,6 +969,9 @@ export const fr: Record<TranslationKey, string> = {
     "Aikar a effectué des recherches pour trouver les flags JVM optimaux pour le réglage du GC, ce qui est d'autant plus important que le nombre d'utilisateurs connectés simultanément est élevé.",
   aikarFlagsRecommended: 'Recommandé pour les serveurs avec beaucoup de joueurs',
   aikarFlagsDesc: 'Utiliser des paramètres JVM optimisés pour les serveurs avec beaucoup de joueurs',
+  useMeowiceFlags: 'Utiliser les flags de MeowIce',
+  meowiceFlagsDesc:
+    'Les flags d’Aikar mis à jour pour Java 17 et plus. Avec un Java plus ancien, le serveur revient aux flags d’Aikar.',
   enableJmx: 'Activer JMX',
   enableJmxTooltip: 'Active la supervision JMX à distance, comme le profilage avec VisualVM ou JMC',
   enableJmxDesc: 'Active la supervision JMX à distance pour les outils de diagnostic',

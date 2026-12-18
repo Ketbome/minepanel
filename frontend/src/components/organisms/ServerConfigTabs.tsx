@@ -184,6 +184,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
           { value: "set-cpu", label: t("cpuLimit"), icon: Cpu, target: "resources", group: t("resources"), field: "cpuLimit", keywords: "cpu limite limit reserva reservation nucleos cores" },
           { value: "set-uid", label: t("linuxUserUid"), icon: Cpu, target: "resources", group: t("resources"), field: "uid", keywords: "uid gid usuario user grupo group permisos permissions linux" },
           { value: "set-jvm", label: t("jvmOptions"), icon: Cpu, target: "resources", group: t("resources"), field: "useAikarFlags", advanced: !jvmOptionsInUse(config), keywords: "jvm aikar flags java args argumentos garbage gc jmx" },
+          { value: "set-meowice", label: t("useMeowiceFlags"), icon: Cpu, target: "resources", group: t("resources"), field: "useMeowiceFlags", advanced: !jvmOptionsInUse(config), keywords: "meowice flags jvm java 17 g1" },
         ]
       : []),
     ...(isJava

@@ -162,6 +162,11 @@ describe('JavaServerStrategy', () => {
       expect(strategy.getDefaultConfig('x')).toMatchObject({ edition: 'JAVA', serverType: 'VANILLA', rconPort: '25575' });
     });
 
+    it('passes MeowIce flags through only when enabled', () => {
+      expect(strategy.buildEnvironment({ ...baseConfig(), useMeowiceFlags: true } as any)).toMatchObject({ USE_MEOWICE_FLAGS: 'true' });
+      expect(strategy.buildEnvironment(baseConfig() as any)).not.toHaveProperty('USE_MEOWICE_FLAGS');
+    });
+
     it('adds jvm, automation, rcon and connectivity options', () => {
       const env = strategy.buildEnvironment({
         ...baseConfig(),

@@ -41,9 +41,35 @@ export const JvmOptionsTab: FC<JvmOptionsTabProps> = ({ config, updateConfig }) 
               </Tooltip>
             </TooltipProvider>
           </div>
-          <Switch id="useAikarFlags" checked={config.useAikarFlags || false} onCheckedChange={(checked) => updateConfig("useAikarFlags", checked)} />
+          <Switch
+            id="useAikarFlags"
+            checked={Boolean(config.useAikarFlags && !config.useMeowiceFlags)}
+            onCheckedChange={(checked) => {
+              updateConfig("useAikarFlags", checked);
+              if (checked) updateConfig("useMeowiceFlags", false);
+            }}
+          />
         </div>
         <p className="text-xs text-gray-400">{t("aikarFlagsDesc")}</p>
+      </div>
+
+      {/* itzg applies MeowIce over Aikar when both are set, so the two switches exclude each other */}
+      <div className="p-4 rounded-md bg-gray-800/50 border border-gray-700/50 space-y-3">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="useMeowiceFlags" className="text-gray-200 font-minecraft text-sm flex items-center gap-2">
+            <Image src="/images/enchanted-book.webp" alt={t("useMeowiceFlags")} width={16} height={16} />
+            {t("useMeowiceFlags")}
+          </Label>
+          <Switch
+            id="useMeowiceFlags"
+            checked={config.useMeowiceFlags || false}
+            onCheckedChange={(checked) => {
+              updateConfig("useMeowiceFlags", checked);
+              if (checked) updateConfig("useAikarFlags", false);
+            }}
+          />
+        </div>
+        <p className="text-xs text-gray-400">{t("meowiceFlagsDesc")}</p>
       </div>
 
       <div className="p-4 rounded-md bg-gray-800/50 border border-gray-700/50 space-y-3">
