@@ -1,120 +1,22 @@
-name: CI
-
-# Runs on every push: docker-publish.yml waits for this workflow's verdict.
+name: Rust
 on:
   push:
-    branches: ['**']
+    branches: [theme/taylor-swift]
   pull_request:
-    branches: [main]
-
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  HUSKY: 0
-
 jobs:
-  changes:
+  check:
     runs-on: ubuntu-latest
-    outputs:
-      backend: ${{ steps.filter.outputs.backend }}
-      frontend: ${{ steps.filter.outputs.frontend }}
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v7
-      # On push this compares the whole pushed range (before..after), so a
-      # multi-commit rebase merge is seen as one change set.
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: filter
+      - uses: actions/checkout@v6
         with:
-          filters: |
-            backend:
-              - 'backend/**'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'package.json'
-            frontend:
-              - 'frontend/**'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'package.json'
-            root:
-              - 'Dockerfile'
-              - 'config.json'
-              - 'backend/**'
-              - 'frontend/**'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'package.json'
-      # docker-publish.yml runs on workflow_run, which carries no push range, so
-      # it reads the change set from this artifact instead of guessing.
-      - name: Persist the change set
+          persist-credentials: false
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: docker compose -f docker-compose.coolify.yml config --quiet
         env:
-          BACKEND: ${{ steps.filter.outputs.backend }}
-          FRONTEND: ${{ steps.filter.outputs.frontend }}
-          ROOT: ${{ steps.filter.outputs.root }}
-        run: printf '{"backend":%s,"frontend":%s,"root":%s}\n' "$BACKEND" "$FRONTEND" "$ROOT" > changed-paths.json
-      - uses: actions/upload-artifact@v7
-        with:
-          name: changed-paths
-          path: changed-paths.json
-          retention-days: 1
-
-  backend:
-    needs: changes
-    if: needs.changes.outputs.backend == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile --filter ./backend
-      - run: pnpm --filter ./backend lint
-      - run: pnpm --filter ./backend exec tsc --noEmit
-      - run: pnpm --filter ./backend build
-      - run: pnpm --filter ./backend test --ci --maxWorkers=2
-
-      - name: Upload coverage
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: backend-coverage
-          path: backend/coverage/
-          retention-days: 7
-
-  frontend:
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile --filter ./frontend
-      - run: pnpm --filter ./frontend lint
-      - run: pnpm --filter ./frontend exec tsc --noEmit
-      - run: pnpm --filter ./frontend build
-
-  ci-status:
-    if: always()
-    needs: [backend, frontend]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check CI Status
-        run: |
-          if [[ "${{ needs.backend.result }}" == "failure" ]] || [[ "${{ needs.frontend.result }}" == "failure" ]]; then
-            echo "❌ CI failed"
-            exit 1
-          fi
-          echo "✅ CI passed"
+          FRONTEND_URL: https://panel.example.org
+      - run: docker build --tag minepanel-rust:ci .

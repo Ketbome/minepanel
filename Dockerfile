@@ -1,76 +1,25 @@
-# Fullstack image (backend + frontend under supervisord). Build context is the repo root.
-FROM node:24-alpine AS base
+FROM rust:1-bookworm@sha256:348bbd81d9ca743b08e1093f830fb4c0460cedbf34e99689bb8f68872a33efd8 AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY src src
+COPY web web
+COPY migrations migrations
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo test --locked --release -j 4 && \
+    cargo build --locked --release -j 4 && cp target/release/minepanel-rust /minepanel
 
-ENV HUSKY=0 CI=true NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
-
+FROM docker:cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS cli
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 curl \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=cli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
+RUN docker compose version
 WORKDIR /app
-
-FROM base AS builder
-
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY backend/package.json backend/
-COPY frontend/package.json frontend/
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter ./backend --filter ./frontend
-
-COPY backend/ backend/
-COPY frontend/ frontend/
-
-RUN pnpm --filter ./backend build && pnpm --filter ./frontend build:turbopack
-RUN pnpm --filter ./backend --prod --legacy deploy /out/backend
-
-FROM base AS runner
-
-RUN apk add --no-cache docker-cli docker-cli-compose supervisor
-
-# Set by CI so the panel can tell which release it is running.
-ARG APP_VERSION=dev
-ENV APP_VERSION=$APP_VERSION
-
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nextjs
-
-COPY --from=builder /out/backend ./backend
-
-# The standalone output is traced from the workspace root, so it keeps the frontend/ prefix:
-# /app/node_modules + /app/frontend/{server.js,.next}. The backend tree is self-contained.
-COPY --from=builder --chown=nextjs:nodejs /app/frontend/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/frontend/.next/static ./frontend/.next/static
-COPY --from=builder --chown=nextjs:nodejs /app/frontend/public ./frontend/public
-
-RUN mkdir -p /var/log/supervisor
-COPY <<EOT /etc/supervisord.conf
-[supervisord]
-nodaemon=true
-user=root
-logfile=/var/log/supervisor/supervisord.log
-pidfile=/var/run/supervisord.pid
-
-[program:backend]
-command=node /app/backend/dist/main.js
-directory=/app/backend
-autostart=true
-autorestart=true
-stdout_logfile=/dev/stdout
-stdout_logfile_maxbytes=0
-stderr_logfile=/dev/stderr
-stderr_logfile_maxbytes=0
-environment=NODE_ENV=production
-
-[program:frontend]
-command=node /app/frontend/server.js
-directory=/app/frontend
-user=nextjs
-autostart=true
-autorestart=true
-stdout_logfile=/dev/stdout
-stdout_logfile_maxbytes=0
-stderr_logfile=/dev/stderr
-stderr_logfile_maxbytes=0
-environment=NODE_ENV=production,PORT=3000,HOSTNAME="0.0.0.0"
-EOT
-
-EXPOSE 8091 3000
-
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"]
+COPY --from=build /minepanel /usr/local/bin/minepanel
+COPY migrations migrations
+COPY LICENSE TRADEMARK.md ./
+ENV PORT=3000
+EXPOSE 3000
+ENTRYPOINT ["/usr/local/bin/minepanel"]

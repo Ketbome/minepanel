@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MinePanel · Servidores</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing:border-box }
+  [hidden] { display:none!important }
+  body { margin:0; min-height:100svh; display:grid; place-items:center; padding:24px 16px;
+    background:linear-gradient(#080d24 0%,#182958 42%,#686299 79%,#eeacaf); color:#f7f6ff;
+    font:16px/1.45 'Segoe UI',system-ui,sans-serif; color-scheme:dark }
+  .sky,.terrain { position:fixed; pointer-events:none; z-index:-1; width:100%; inset:auto 0 0 }
+  .sky { top:0; background:radial-gradient(circle at 20% 13%,#fff9 1px,transparent 1.6px) 0 0/137px 143px,
+    radial-gradient(circle at 70% 40%,#adcdff66 1px,transparent 1.4px) 0 0/87px 59px }
+  .terrain { height:45vh }
+  main { width:min(100%,420px); padding:clamp(22px,5vw,36px); background:#101932fa; border:1px solid #ffffff26;
+    border-radius:22px; box-shadow:0 22px 90px #02061c66 }
+  header { display:flex; align-items:center; gap:10px; font-weight:700; font-size:19px; letter-spacing:-.5px }
+  small { margin-left:auto; color:#9ccfff; font:12px monospace; letter-spacing:1px }
+  h1 { font-size:28px; line-height:1.2; letter-spacing:-1px; margin:28px 0 9px; overflow-wrap:anywhere }
+  p { margin:0 0 24px; color:#bdc9e6; font-size:15px }
+  label { display:block; font-size:14px; font-weight:600; margin:16px 0 0 }
+  input,button { font:inherit; border-radius:10px; padding:12px 14px; width:100% }
+  input { margin-top:7px; border:1px solid #394760; color:white; background:#0a1228; font-size:16px; font-weight:400 }
+  input:focus-visible,button:focus-visible { outline:2px solid #8fd0ff; outline-offset:3px }
+  button { cursor:pointer; color:#101932; background:#9bd6ff; border:0; font-weight:700; margin-top:24px }
+  button:hover { background:#bee4ff } button:disabled { opacity:.6; cursor:wait }
+  #error { margin:16px 0 0; color:#ffb8ba }
+  ul { list-style:none; margin:0; padding:0 }
+  main.open {width:min(100%,950px);min-width:0}
+  body {grid-template-columns:minmax(0,1fr)}
+  .row {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .row strong {margin-right:auto;overflow-wrap:anywhere}
+  #panel button {margin:0;width:auto;font-size:14px;padding:10px 16px}
+  button.secondary {background:#243456;color:#d7e7ff}
+  button.secondary:hover {background:#344d74}
+  #stop {background:#492944;color:#ffbccf}
+  #engine {font:13px monospace;color:#c1d3f0;flex:1}
+  #engine[data-ok="true"],.running {color:#8ee4c1}
+  #engine[data-ok="false"] {color:#ffd392}
+  .grid {display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,2.1fr);gap:20px;margin-top:22px}
+  #panel li button {display:grid;text-align:left;gap:4px;width:100%;margin-bottom:8px;overflow-wrap:anywhere;
+    background:#152343;color:#f6f7ff;border:1px solid #304160;border-radius:12px;padding:15px}
+  #panel li button[aria-pressed="true"] {border-color:#8dccff;background:#1d345d}
+  li span, .hint {font-size:13px;color:#b5c7e4;font-weight:400}
+  article, #create {border:1px solid #314361;border-radius:14px;background:#0b142b;padding:20px;min-width:0}
+  #create {margin-top:18px}
+  .fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin-bottom:12px}
+  select {font:inherit;width:100%;padding:13px 10px;border:1px solid #394760;border-radius:10px;background:#101d39;margin-top:7px}
+  h2 {font-size:21px;margin:0;overflow-wrap:anywhere}
+  #state {margin-left:auto;font-size:14px}
+  #spec,#metrics {margin:10px 0 14px;overflow-wrap:anywhere}
+  #approval {font-weight:400;margin:16px 0}
+  input[type=checkbox] {width:16px;height:16px;vertical-align:middle;margin:0 6px 2px 0}
+  a {color:#9bd6ff}
+  #notice {color:#ffe3ab;margin:14px 0 0}
+  pre {font:13px/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#050c1c;
+    padding:12px;max-height:280px;overflow:auto;border-radius:8px;color:#d2e5ff}
+  #output:empty,#notice:empty {display:none}
+  #console {margin-top:20px}
+  #command input {flex:1;min-width:140px;margin:0}
+  #storage {margin-top:18px;border-top:1px solid #304160;padding-top:16px}
+  dialog {background:#0e1932;color:#f7f6ff;width:min(760px,96vw);border:1px solid #455778;
+    border-radius:18px;padding:22px;box-shadow:0 25px 100px #02061c88;max-height:90svh}
+  dialog::backdrop {background:#030917bf}
+  dialog h2 {margin-right:auto}
+  #security {width:min(460px,96vw)}
+  #qr {display:block;width:min(220px,100%);margin:auto;image-rendering:pixelated}
+  #manual {user-select:all}
+  dialog .tools {margin:16px 0 10px}
+  dialog p {margin:10px 0;overflow-wrap:anywhere}
+  dialog button {padding:8px 12px}
+  dialog button[aria-pressed=true] {color:#101932;background:#9bd6ff}
+  dialog .danger {color:#ffbccf;background:#492944}
+  dialog .entry {padding:10px 0;border-bottom:1px solid #2b3955;gap:6px}
+  dialog .entry .name {flex:1;min-width:115px;overflow-wrap:anywhere;font-size:14px}
+  dialog button.name {text-align:left;color:#abd8ff;background:transparent;padding-left:0}
+  dialog .entry .hint {margin-right:8px}
+  #entries {max-height:45svh;overflow:auto;scrollbar-color:#475d81 transparent}
+  dialog .path {color:#d2e5ff;font:14px Consolas,monospace}
+  #storageMessage {color:#ffda98}
+  #storageMessage:empty {display:none}
+  #editor textarea {display:block;width:100%;height:40svh;background:#070e21;color:#e1efff;resize:vertical;
+    border:1px solid #455778;border-radius:10px;padding:12px;font:14px/1.5 Consolas,monospace;tab-size:2}
+  dialog :focus-visible {outline:2px solid #8fd0ff;outline-offset:2px}
+  #maintenance form {border:1px solid #314361;border-radius:12px;padding:14px;margin:14px 0;background:#0b142b}
+  #maintenance .fields label {margin-top:6px;min-width:0}
+  #maintenance input, #maintenance select {min-width:0}
+  #maintenance .entry .name {min-width:min(270px,100%)}
+  #maintenance .entry .hint {display:block;margin:5px 0}
+  #maintenance .entry .warning, #maintenanceMessage {color:#ffcf8f}
+  #maintenanceMessage:empty {display:none}
+  #backupWorld {flex:1;min-width:130px;margin:0}
+  #maintenance h3 {font-size:16px;margin:18px 0 8px}
+  #maintenance .row label {margin:0}
+  #maintenanceList {max-height:44svh;overflow:auto}
+  #game .fields label {margin-top:4px; min-width:0}
+  #game .row label {margin:0}
+  #game input,#game select {min-width:0}
+  #game .entry .hint {display:block;margin:4px 0}
+  #game .entry .name {min-width:min(245px,100%)}
+  #gameMessage {color:#ffd596;white-space:pre-wrap;overflow-wrap:anywhere}
+  #gameMessage:empty,#versionPending:empty {display:none}
+  #playerList,#extensionList {overflow:auto;max-height:35svh}
+  #game .running {color:#8ee4c1}
+  #game .player {background:none;border:0;padding:0;text-align:left;color:#9bd6ff}
+  #game .player:hover {text-decoration:underline}
+  #versionPending {color:#ffd596;margin:12px 0}
+  @media(max-width:680px) {
+    dialog {padding:14px}
+    dialog .entry .name {flex-basis:100%}
+    dialog button {font-size:13px;padding:8px 10px}
+    .grid,.fields {grid-template-columns:minmax(0,1fr)}
+    main.open,article,#create {padding:15px}
+    #engine {flex-basis:100%}
+    #state {margin-left:0}
+  }
+  #live {margin:16px 0 20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  #live .row {justify-content:space-between;gap:6px}
+  #live select {width:auto;margin:0;padding:6px 9px;font-size:13px}
+  #charts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 4px}
+  #charts figure {min-width:0;margin:0;border:1px solid #304564;border-radius:12px;padding:10px 12px;background:#101e39}
+  #charts figcaption {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:13px;font-weight:600;color:#d5dff6}
+  #charts b {font-size:20px;color:var(--line)}
+  #charts .over {border-color:#f9b579;background:#302235}
+  #charts canvas {width:100%;height:72px;margin-top:6px;display:block}
+  #live p {font-size:12px;margin:6px 0 0}
+  #liveState[data-live=true] {color:#8ee4c1}
+  #live #overload {color:#ffd5a9;background:#412a2a;border-left:3px solid #ffb575;padding:9px 11px;border-radius:6px;font-size:13px}
+  #live p:empty,#metrics:empty,#catalogNote:empty {display:none}
+  #live details {font-size:12px;color:#b5c7e4;margin-top:8px}
+  #live summary {cursor:pointer;color:#9bd6ff}
+  @media(max-width:420px) {#charts figure {padding:7px} #charts b {font-size:17px}}
+  #catalogNote {color:#ffda98}
+  #catalogResults {max-height:45svh;overflow:auto;padding-right:5px}
+  #catalogResults .entry {padding:14px 0;gap:10px}
+  #catalogResults p {margin:4px 0}
+  #catalogResults .hint {display:block}
+  #catalogResults .name {min-width:min(285px,100%)}
+  #catalogResults select {margin:10px 0;max-width:100%;text-overflow:ellipsis}
+  #catalogSearch input,#packUpload input {margin:0;flex:1;min-width:140px}
+  #catalogSearch select {margin:0;width:auto}
+  #catalogPage {justify-content:space-between}
+  #packName {color:#8ee4c1;margin-bottom:10px;overflow-wrap:anywhere}
+  #packName:empty {display:none}
+</style>
+<div class="sky"></div>
+<svg class="terrain" aria-hidden="true" viewBox="0 0 1200 360" preserveAspectRatio="none">
+  <path fill="#43467c" d="M0 110h40V90h45V68h30V42h42V20h34v34h28v25h39v28h37v27h64v27h48v30h391v-42h72v-20h70V90h42V69h36V38h46V13h40v33h30v24h40v23h26v267H0z"/>
+  <path fill="#292f60" d="M0 64h34v24h38v32h30v19h48v24h64v22h46v26h93v30h234v-11h180v-25h83v-23h91v-16h50v-22h112v-22h68V98h29v262H0z"/>
+  <defs><path id="tree" d="M-8 0h16v-28h30v-16h-14v-14h-9v-8h14v-14H18v-14H9v-12h12v-14H8v-21H-8v21h-13v14h12v12h-9v14h-11v14h14v8h-9v14h-14v16h30z"/></defs>
+  <g fill="#131e43">
+    <path d="M0 206h113v13h87v18h100v19h122v22h367v-17h122v-18h139v-20h99v-28h51v165H0z"/>
+    <use href="#tree" x="72" y="220"/><use href="#tree" x="146" y="252"/><use href="#tree" x="245" y="286"/>
+    <use href="#tree" x="973" y="276"/><use href="#tree" x="1061" y="244"/><use href="#tree" x="1150" y="209"/>
+  </g>
+  <path fill="#091329" d="M0 236h70v18h90v22h61v12h110v18h141v12h239v-12h110v-14h161v-21h115v-21h103v110H0z"/>
+</svg>
+<main>
+  <header>
+    <svg aria-hidden="true" width="32" height="36" viewBox="0 0 32 36">
+      <path fill="#cef2ff" d="M16 0 32 9 16 18 0 9z"/>
+      <path fill="#8dcfff" d="M0 9 16 18v18L0 27z"/>
+      <path fill="#6188df" d="M16 18 32 9v18L16 36z"/>
+    </svg>
+    MinePanel <small>RUST</small>
+  </header>
+  <h1 id="title">Carregando…</h1>
+  <p id="description"></p>
+  <form id="access" method="post" hidden>
+    <label><span id="identity">Usuário</span>
+      <input name="username" required autocomplete="username" maxlength="254" autocapitalize="none">
+    </label>
+    <label id="email" hidden>E-mail
+      <input type="email" name="email" autocomplete="email" maxlength="254">
+    </label>
+    <label>Senha
+      <input name="password" type="password" required autocomplete="current-password" maxlength="1024">
+    </label>
+    <label id="installCode" hidden>Código de instalação
+      <input name="setupCode" autocomplete="off" maxlength="32" required disabled>
+    </label>
+    <label id="loginCode" hidden>Código do autenticador
+      <input name="code" autocomplete="one-time-code" maxlength="32" required disabled>
+      <span class="hint">Se perdeu acesso, digite o código de recuperação. Isso desativa a verificação e encerra as outras sessões.</span>
+    </label>
+    <button type="submit" id="submit">Entrar</button>
+  </form>
+  <section id="panel" hidden>
+    <div class="row">
+      <span id="engine" role="status">Consultando Docker…</span>
+      <button id="new" hidden>+ Novo servidor</button>
+      <button id="openSecurity" class="secondary">Segurança</button>
+      <button id="logout" class="secondary">Sair</button>
+    </div>
+    <dialog id="security" aria-labelledby="securityTitle">
+      <div class="row"><h2 id="securityTitle">Segurança da conta</h2>
+        <button id="closeSecurity" class="secondary">Fechar</button></div>
+      <p id="securityMessage" role="status"></p>
+      <div class="row" id="choices" hidden>
+        <button id="factor"></button><button id="editPassword" class="secondary">Alterar senha</button>
+      </div>
+      <div id="pair" hidden>
+        <p>Use seu aplicativo autenticador para ler o QR Code ou inserir a chave abaixo. Confirme em até 10 minutos.</p>
+        <img id="qr" alt="QR Code para o aplicativo autenticador">
+        <p id="manual" class="path"></p>
+      </div>
+      <form id="settings" method="post" hidden>
+        <label>Senha atual<input name="password" type="password" autocomplete="current-password" maxlength="1024" required></label>
+        <label id="newPassword">Nova senha (mínimo de 15 caracteres)<input name="newPassword" type="password" autocomplete="new-password" minlength="15" maxlength="1024" required></label>
+        <label id="verifyCode">Código novo do autenticador<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+        <button id="saveSettings" type="submit"></button>
+      </form>
+    </dialog>
+    <form id="create" hidden>
+      <h2>Novo servidor</h2>
+      <div class="fields">
+        <label>Nome do servidor<input name="serverName" required maxlength="64" placeholder="Meu mundo"></label>
+        <label>Identificador<input name="id" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="meu-mundo"></label>
+        <label>Edição<select name="edition"><option value="JAVA">Java</option><option value="BEDROCK">Bedrock</option></select></label>
+        <label>Tipo<select name="serverType"><option value="VANILLA">Vanilla</option><option value="PAPER">Paper</option><option value="FABRIC">Fabric</option><option value="FORGE">Forge</option><option value="NEOFORGE">NeoForge</option></select></label>
+        <label>Versão<input name="minecraftVersion" required value="LATEST" pattern="LATEST|[0-9]{1,3}([.][0-9]{1,3}){1,2}"></label>
+        <label>Porta no host<input type="number" name="port" min="1024" max="65535" value="25565" required></label>
+        <label>Memória (MiB)<input type="number" name="memoryMb" min="512" max="32768" value="2048" required></label>
+        <label>Jogadores<input type="number" name="maxPlayers" min="1" max="100" value="10" required></label>
+      </div>
+      <p id="help" class="hint"></p>
+      <div class="row"><button type="submit">Salvar servidor</button><button class="secondary" type="button" id="cancel">Cancelar</button></div>
+      <p role="alert" id="createError" hidden></p>
+    </form>
+    <div class="grid" id="workspace" hidden>
+      <ul id="servers" aria-label="Servidores"></ul>
+      <article>
+        <div class="row"><h2 id="world"></h2><span id="state"></span></div>
+        <p class="hint" id="spec"></p>
+        <p id="packName" class="hint"></p>
+        <p id="metrics"></p>
+        <section id="live" hidden aria-label="Desempenho do servidor">
+          <div class="row">
+            <strong>Desempenho</strong><span class="hint" id="liveState"></span>
+            <select id="historyRange" aria-label="Período dos gráficos">
+              <option value="300">Últimos 5 min</option>
+              <option value="3600">Última hora</option>
+              <option value="86400">Últimas 24 h</option>
+            </select>
+          </div>
+          <p id="overload" role="alert"></p>
+          <div id="charts"></div>
+          <div class="row hint"><span id="fromTime"></span><span id="toTime"></span></div>
+          <p class="hint" id="reading"></p>
+          <p class="hint" id="historyNote"></p>
+          <p id="io" class="hint"></p>
+          <details>
+            <summary>Como ler as métricas e os alertas</summary>
+            <p>O painel avisa após duas leituras seguidas com TPS abaixo de 18, MSPT a partir de 50 ms, CPU a partir de 100% ou memória a partir de 90%. A linha tracejada indica o limite de cada gráfico.</p>
+            <p>100% de CPU equivale a um núcleo lógico ocupado. A memória inclui todo o contêiner. TPS mede os ticks por segundo e MSPT, o tempo médio para processar cada tick. Essas duas leituras exigem comandos compatíveis no Minecraft Java. Um traço indica que não há leitura disponível.</p>
+          </details>
+        </section>
+        <div id="controls" hidden>
+          <label id="approval" hidden><input type="checkbox" id="eula">Li e aceito a <a href="https://www.minecraft.net/eula" target="_blank" rel="noopener noreferrer">EULA do Minecraft</a> para este servidor.</label>
+          <div class="row">
+            <button id="start" disabled>Iniciar</button>
+            <button id="restart" class="secondary" disabled>Reiniciar</button>
+            <button id="stop" disabled>Parar</button>
+            <button id="archive" class="secondary" hidden>Arquivar</button>
+          </div>
+          <p id="notice" role="status"></p>
+          <p class="hint" id="versionPending"></p>
+          <div class="row" id="storage">
+            <button class="secondary" id="openFiles">Arquivos</button>
+            <button class="secondary" id="openWorlds">Mundos</button>
+            <button class="secondary" id="openBackups">Backups</button>
+            <button class="secondary" id="openTasks">Tarefas</button>
+            <button class="secondary" id="openVersion">Versão</button>
+            <button class="secondary" id="openExtensions">Plugins e mods</button>
+            <button class="secondary" id="openCatalog">Modrinth</button>
+            <button class="secondary" id="openPacks">Modpacks</button>
+            <button class="secondary" id="openPlayers">Jogadores</button>
+          </div>
+          <section id="console" hidden>
+            <strong>Console</strong>
+            <pre id="logs" tabindex="0" aria-label="Últimas 100 linhas"></pre>
+            <form class="row" id="command">
+              <input name="line" autocomplete="off" aria-label="Comando" placeholder="Ex. list" maxlength="512" required>
+              <button>Enviar</button>
+            </form>
+            <pre id="output" role="status"></pre>
+          </section>
+        </div>
+      </article>
+    </div>
+    <dialog id="discover" aria-labelledby="catalogTitle">
+      <div class="row"><h2 id="catalogTitle"></h2><button class="secondary" id="closeCatalog">Fechar</button></div>
+      <div class="row tools">
+        <button class="secondary" id="browse">Catálogo Modrinth</button>
+        <button class="secondary" id="library">Meus modpacks</button>
+      </div>
+      <form class="row" id="catalogSearch">
+        <select aria-label="Tipo de projeto" name="kind"></select>
+        <input type="search" name="q" placeholder="Buscar por nome" maxlength="180" aria-label="Buscar no Modrinth">
+        <button>Buscar</button>
+      </form>
+      <form class="row" id="packUpload" hidden>
+        <input type="file" accept=".mrpack" required aria-label="Arquivo .mrpack">
+        <button>Importar .mrpack</button>
+      </form>
+      <p class="hint" id="catalogHelp"></p>
+      <p id="catalogNote" role="status"></p>
+      <div id="catalogResults"></div>
+      <div class="row tools" id="catalogPage" hidden>
+        <button class="secondary" id="previousProjects">Anterior</button>
+        <span class="hint" id="projectCount"></span>
+        <button class="secondary" id="nextProjects">Próxima</button>
+      </div>
+    </dialog>
+    <dialog id="game" aria-labelledby="gameTitle">
+      <div class="row">
+        <h2 id="gameTitle"></h2>
+        <button class="secondary" id="closeGame">Fechar</button>
+      </div>
+      <div class="row tools">
+        <button class="secondary" id="versionTab">Versão</button>
+        <button class="secondary" id="extensionsTab">Plugins e mods</button>
+        <button class="secondary" id="playersTab">Jogadores</button>
+      </div>
+      <p class="hint" id="gameHint"></p>
+      <form id="versionForm" hidden>
+        <div class="fields">
+          <label>Tipo do servidor<select name="loader"></select></label>
+          <label>Versão do Minecraft<input name="release" maxlength="15" required autocomplete="off"></label>
+        </div>
+        <p class="hint" id="releaseHint"></p>
+        <label><input type="checkbox" name="backup" checked>Criar backup do mundo selecionado, se já gerado</label>
+        <p class="hint">Trocar de tipo ou voltar a uma versão anterior pode afetar dimensões, plugins e mods. Verifique a compatibilidade antes de iniciar.</p>
+        <div class="row tools">
+          <button type="submit" data-stopped>Aplicar no próximo início</button>
+          <button type="submit" class="secondary" id="installNow" data-stopped>Instalar e iniciar</button>
+        </div>
+        <p class="hint" id="installHint"></p>
+      </form>
+      <section id="extensionsPanel" hidden>
+        <div class="row tools">
+          <strong id="loaderName"></strong>
+          <button id="uploadJar" data-stopped>Instalar JAR</button>
+          <input id="jarInput" type="file" accept=".jar" hidden>
+          <button class="secondary" id="reloadJars">Atualizar</button>
+        </div>
+        <p class="hint" id="jarHint"></p>
+        <div id="extensionList"></div>
+      </section>
+      <section id="playersPanel" hidden>
+        <div class="row tools">
+          <strong id="playerCount">Jogadores conhecidos</strong>
+          <button class="secondary" id="refreshPlayers">Atualizar</button>
+        </div>
+        <div id="playerList"></div>
+        <form id="playerForm">
+          <div class="fields">
+            <label>Jogador<input name="player" maxlength="16" required autocomplete="off"></label>
+            <label>Ação<select name="action"></select></label>
+          </div>
+          <div class="row tools">
+            <button type="submit" data-running>Executar</button>
+            <button class="secondary" type="button" id="enableWhitelist" data-running>Ativar lista de acesso</button>
+            <button class="secondary" type="button" id="disableWhitelist" data-running>Desativar lista</button>
+          </div>
+        </form>
+        <p class="hint" id="playerHint"></p>
+      </section>
+      <p id="gameMessage" role="status"></p>
+    </dialog>
+    <dialog id="maintenance" aria-labelledby="maintenanceTitle">
+      <div class="row">
+        <h2 id="maintenanceTitle"></h2>
+        <button class="secondary" id="closeMaintenance">Fechar</button>
+      </div>
+      <div class="row tools">
+        <button class="secondary" id="backupTab">Backups</button>
+        <button class="secondary" id="taskTab">Tarefas</button>
+        <button class="secondary" id="refreshMaintenance">Atualizar</button>
+      </div>
+      <section id="backupPanel" hidden>
+        <p class="hint" id="backupHint"></p>
+        <div class="row">
+          <select id="backupWorld" aria-label="Mundo para backup"></select>
+          <button id="createBackup" data-offline>Criar backup</button>
+        </div>
+        <form id="restoreForm" hidden>
+          <strong id="restoreTitle"></strong>
+          <label>Nome do mundo restaurado<input name="destination" required maxlength="64"></label>
+          <label><input type="checkbox" name="useWorld" checked>Selecionar a cópia para o próximo início</label>
+          <p class="hint">O mundo original permanece intacto. Escolha um nome livre.</p>
+          <div class="row">
+            <button type="submit" data-offline>Restaurar cópia</button>
+            <button type="button" class="secondary" id="cancelRestore">Cancelar</button>
+          </div>
+        </form>
+      </section>
+      <section id="taskPanel" hidden>
+        <div class="row">
+          <strong>Agenda do servidor</strong>
+          <button id="newTask">Nova tarefa</button>
+        </div>
+        <p class="hint">Horário local do navegador. Mantenha o painel Rust em execução mesmo com o navegador fechado.</p>
+        <form id="taskForm" hidden>
+          <div class="fields">
+            <label>Ação
+              <select name="kind">
+                <option value="backup">Backup do mundo selecionado</option>
+                <option value="start">Iniciar servidor</option>
+                <option value="stop">Parar servidor</option>
+                <option value="restart">Reiniciar servidor</option>
+              </select>
+            </label>
+            <label>Primeira execução<input type="datetime-local" name="at" step="1" required></label>
+            <label>Repetir a cada (minutos)<input name="minutes" type="number" min="0" max="525600" value="1440" required></label>
+            <label id="keepField">Cópias por mundo<input name="keep" type="number" min="0" max="100" value="7" required></label>
+          </div>
+          <p class="hint">Use 0 minutos para executar uma única vez.</p>
+          <div id="backupOptions">
+            <label><input name="stopForBackup" type="checkbox">Autorizar parada temporária e retorno após o backup</label>
+            <p class="hint">A parada desconecta os jogadores. Sem autorização, o backup exige o servidor parado. A retenção remove apenas cópias antigas desta tarefa e deste mundo. Use 0 cópias para guardar todas.</p>
+          </div>
+          <p class="hint" id="powerHint" hidden></p>
+          <div class="row">
+            <button type="submit">Salvar e ativar</button>
+            <button type="button" class="secondary" id="cancelTask">Cancelar</button>
+          </div>
+        </form>
+      </section>
+      <p id="maintenanceMessage" role="status"></p>
+      <h3 id="maintenanceHeading"></h3>
+      <div id="maintenanceList"></div>
+    </dialog>
+    <dialog id="manager" aria-labelledby="storageTitle">
+      <div class="row">
+        <h2 id="storageTitle"></h2>
+        <button class="secondary" id="closeManager">Fechar</button>
+      </div>
+      <div class="row tools">
+        <button class="secondary" id="filesTab">Arquivos</button>
+        <button class="secondary" id="worldsTab">Mundos</button>
+        <button class="secondary" id="reloadStorage">Atualizar</button>
+      </div>
+      <p class="hint" id="lockHint"></p>
+      <section id="browser">
+        <div class="row tools" id="fileTools">
+          <button class="secondary" id="parentDir">↑ Voltar</button>
+          <button id="newFolder" data-write>Nova pasta</button>
+          <button id="newFile" data-write>Novo arquivo</button>
+          <button id="uploadFile" data-write>Enviar arquivo</button>
+          <input type="file" hidden id="fileInput">
+        </div>
+        <div id="worldTools" hidden>
+          <div class="row tools">
+            <button id="newWorld" data-write>Novo mundo</button>
+            <button id="importWorld" data-write>Importar mundo</button>
+            <input type="file" hidden id="worldInput" accept=".zip,.mcworld">
+          </div>
+          <p class="hint">A seleção vale no próximo início. Importe um ZIP com level.dat ou um .mcworld do Bedrock. Limite de 512 MiB.</p>
+        </div>
+        <p class="path" id="storagePath"></p>
+        <div id="entries"></div>
+      </section>
+      <section id="editor" hidden>
+        <p class="path" id="editing"></p>
+        <textarea spellcheck="false" aria-label="Conteúdo UTF-8" wrap="off"></textarea>
+        <div class="row tools">
+          <button id="saveFile" data-write>Salvar arquivo</button>
+          <button id="cancelEdit" class="secondary">Voltar</button>
+        </div>
+      </section>
+      <p role="status" id="storageMessage"></p>
+    </dialog>
+  </section>
+  <p role="alert" id="error" hidden></p>
+</main>
+<script src="/app.js"></script>
+<script src="/security.js"></script>
+<script src="/files.js"></script>
+<script src="/maintenance.js"></script>
+<script src="/game.js"></script>
+<script src="/discover.js"></script>
+<script src="/monitor.js"></script>
+</html>

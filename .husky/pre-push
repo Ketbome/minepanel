@@ -1,3 +1,0 @@
-# Same gate as CI, minus the builds: lint, typecheck and tests.
-# Takes ~20s. Skipping it with --no-verify only moves the failure to CI.
-pnpm verify

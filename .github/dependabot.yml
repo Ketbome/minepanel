@@ -1,25 +1,14 @@
 version: 2
 updates:
-  - package-ecosystem: npm
+  - package-ecosystem: cargo
     directory: /
     schedule:
       interval: weekly
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-    # Types track the Node runtime (24); bump them together with it.
-    ignore:
-      - dependency-name: '@types/node'
-        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directories: [/, /backend, /frontend]
+    directory: /
     schedule:
       interval: weekly
-    # Node moves between LTS lines on purpose; odd majors are never LTS.
-    ignore:
-      - dependency-name: node
-        update-types: [version-update:semver-major]

@@ -1,60 +1,29 @@
-# Coolify (Build Pack: Docker Compose): builds this fork from git instead of pulling the
-# upstream ketbom/* images. The build context is the repo root (pnpm workspace).
-# Set JWT_SECRET, FRONTEND_URL and NEXT_PUBLIC_BACKEND_URL in Coolify's Environment Variables,
-# and attach one domain to each service (frontend :3000, backend :8091).
+# Keep the existing Coolify frontend domain and internal port.
 services:
-  backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-      args:
-        APP_VERSION: ${APP_VERSION:-dev}
-    ports:
-      - '${BACKEND_PORT:-8091}:8091'
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      - NODE_ENV=production
-      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
-      - JWT_SECRET=${JWT_SECRET} # Required. Generate with: openssl rand -base64 32
-      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-}
-      - ALLOW_INSECURE_AUTH_COOKIES=${ALLOW_INSECURE_AUTH_COOKIES:-false}
-      - BASE_DIR=${BASE_DIR:-/srv/minepanel}
-      - COMPOSE_PROJECT=${COMPOSE_PROJECT:-}
-      - BASE_PATH=${BASE_PATH:-}
-    volumes:
-      # BASE_DIR is a HOST path: the backend hands it to Docker for the Minecraft servers it
-      # creates, so the host side and BASE_DIR must be the same absolute path.
-      - ${BASE_DIR:-/srv/minepanel}/servers:/app/servers
-      - ${BASE_DIR:-/srv/minepanel}/data:/app/data
-      - /var/run/docker.sock:/var/run/docker.sock
-    networks:
-      - minepanel-network
-    restart: unless-stopped
-
   frontend:
-    build:
-      context: .
-      dockerfile: frontend/Dockerfile
-      args:
-        NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-}
-    ports:
-      - '${FRONTEND_PORT:-3000}:3000'
+    build: .
     environment:
-      - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-http://localhost:8091}
-      - NEXT_PUBLIC_BASE_PATH=${NEXT_PUBLIC_BASE_PATH:-}
-      - NEXT_PUBLIC_DEFAULT_LANGUAGE=${NEXT_PUBLIC_DEFAULT_LANGUAGE:-en}
-      - NEXT_PUBLIC_SEASONAL_THEME=${NEXT_PUBLIC_SEASONAL_THEME:-}
-      # Background-music folder (.mp3 files are gitignored, so they live on the host)
-      - MUSIC_DIR=/app/music
+      PANEL_PUBLIC_URL: ${FRONTEND_URL:?Configure FRONTEND_URL com a origem HTTPS do painel}
+      PANEL_DATA_DIR: ${BASE_DIR:-/srv/minepanel}/rust/panel
+      JAVA_BINDINGS: ${JAVA_BINDINGS:-}
+      JAVA_PUBLIC_HOST: ${JAVA_PUBLIC_HOST:-}
+      HOME: /tmp
+      PORT: "3000"
+    expose:
+      - "3000"
     volumes:
-      - ${MUSIC_HOST_DIR:-/srv/minepanel/music}:/app/music:ro
-    networks:
-      - minepanel-network
+      - ${BASE_DIR:-/srv/minepanel}/rust:${BASE_DIR:-/srv/minepanel}/rust
+      - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
-
-networks:
-  minepanel-network:
-    name: minepanel-network
-    driver: bridge
+    stop_grace_period: 3m
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      retries: 4
+      timeout: 5s
+      start_period: 15s

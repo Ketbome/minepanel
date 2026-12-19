@@ -1,0 +1,6 @@
+{
+  "name": "minepanel-player-benchmark",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "dependencies": { "mineflayer": "4.39.1" }
+}

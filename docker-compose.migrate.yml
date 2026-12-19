@@ -1,0 +1,31 @@
+# One-time operation on the Coolify host, separate from the web service.
+services:
+  migrate:
+    image: minepanel-rust:preflight
+    pull_policy: never
+    environment:
+      LEGACY_TZ: ${LEGACY_TZ:-UTC}
+      LEGACY_NEOFORGE: ${LEGACY_NEOFORGE:-}
+    entrypoint: ["/bin/sh", "/migrate.sh"]
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./deploy/migrate.sh:/migrate.sh:ro
+      - type: bind
+        source: ${BASE_DIR:-/srv/minepanel}/data
+        target: /source/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BASE_DIR:-/srv/minepanel}/servers
+        target: /source/servers
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${BASE_DIR:-/srv/minepanel}/snapshots:/snapshots
+      - ${BASE_DIR:-/srv/minepanel}/rust:/out

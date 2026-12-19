@@ -1,0 +1,8 @@
+{
+  "id": "ilha",
+  "edition": "JAVA",
+  "serverName": "Ilha",
+  "serverType": "PAPER",
+  "motd": "Sobrevivência Java",
+  "port": "25565"
+}
