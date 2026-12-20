@@ -103,6 +103,21 @@ timeout. Cross-compiling the whole builder is not a substitute either -- `sharp`
 `@img/sharp-linuxmusl-<arch>` at install time and the Next standalone trace carries that
 binary into the image, so the install must run on the target architecture.
 
+Security checks live outside `pnpm verify`, in CI and the publish workflow:
+
+- `ci.yml` job `security`: actionlint, zizmor (fails on high) and hadolint (fails on error) on
+  every push and PR; `dependency-review` fails a PR whose new or changed dependencies carry a
+  high/critical advisory or a license outside the allow-list. Both are part of `ci-status`.
+- `docker-publish.yml` `build`: Trivy fails on a fixable CRITICAL before `merge`, so a vulnerable
+  image is never tagged; it also attests a CycloneDX SBOM per arch digest, and `merge` attests
+  build provenance on the multi-arch digest (`actions/attest`, Sigstore).
+- `security-scan.yml`: weekly Trivy over the three `latest` images, report only.
+
+Every report also lands in the Security tab. Exceptions go in the repo with a reason:
+`.trivyignore.yaml` (with `expired_at`), `.hadolint.yaml`, and inline `# zizmor: ignore[rule]`
+comments. Runtime images ship only `node`: npm, npx, corepack and yarn are removed there, so
+never call them from runtime code or entrypoints.
+
 The `git push` half only works once husky has claimed the hooks. Any `pnpm install` (root or
 inside `backend/`/`frontend/`) runs the root `prepare` script that does it; the repo `.npmrc`
 sets `ignore-scripts=false` so a user-level `ignore-scripts=true` cannot silently skip it.

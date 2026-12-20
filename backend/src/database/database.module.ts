@@ -1,7 +1,6 @@
 import { Module, Global } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { DatabasePersistenceService } from './database-persistence.service';
 
 @Global()
 @Module({
@@ -11,9 +10,8 @@ import { DatabasePersistenceService } from './database-persistence.service';
       useFactory: (configService: ConfigService) => {
         const { path } = configService.get('database');
         return {
-          type: 'sqljs',
-          location: path,
-          autoSave: false,
+          type: 'better-sqlite3',
+          database: path,
           synchronize: true,
           autoLoadEntities: true,
           entities: ['dist/**/*.entity{.ts,.js}'],
@@ -21,7 +19,6 @@ import { DatabasePersistenceService } from './database-persistence.service';
       },
     }),
   ],
-  providers: [DatabasePersistenceService],
   exports: [TypeOrmModule],
 })
 export class DatabaseModule {}

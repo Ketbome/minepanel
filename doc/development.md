@@ -118,7 +118,7 @@ NEXT_PUBLIC_DEFAULT_LANGUAGE=en
 ### Backend
 
 - NestJS
-- TypeORM + SQLite (sql.js)
+- TypeORM + SQLite (better-sqlite3)
 - Docker API
 - Passport JWT
 
