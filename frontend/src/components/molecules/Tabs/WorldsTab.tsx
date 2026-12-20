@@ -126,7 +126,8 @@ export const WorldsTab: FC<WorldsTabProps> = ({ serverId, config, updateConfig }
   // Folder names are user data: a null prototype keeps "__proto__" or "constructor" a plain group.
   const globalWorldGroups = globalWorlds.reduce<Record<string, AvailableWorld[]>>((acc, world) => {
     const [groupName, ...rest] = world.displayPath.split("/");
-    const key = rest.length > 0 ? groupName : "_root";
+    // "/" never appears in a folder segment, so root worlds cannot merge with a folder.
+    const key = rest.length > 0 ? groupName : "/";
     if (!acc[key]) acc[key] = [];
     acc[key].push(world);
     return acc;
@@ -227,10 +228,10 @@ export const WorldsTab: FC<WorldsTabProps> = ({ serverId, config, updateConfig }
                   {sortedGlobalGroupNames.map((groupName) => (
                     <div key={groupName} className="rounded-md border border-cyan-900/50 bg-cyan-950/10 p-2">
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-cyan-300">
-                        {groupName === "_root" ? t("worldSourceLibrary") : groupName}
+                        {groupName === "/" ? t("worldSourceLibrary") : groupName}
                       </p>
                       <div className="space-y-2">
-                        {renderWorldList(globalWorldGroups[groupName], groupName === "_root" ? undefined : groupName)}
+                        {renderWorldList(globalWorldGroups[groupName], groupName === "/" ? undefined : groupName)}
                       </div>
                     </div>
                   ))}
