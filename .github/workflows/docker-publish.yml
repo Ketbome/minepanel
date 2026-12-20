@@ -166,12 +166,14 @@ jobs:
       - name: Scan image
         env:
           REF: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}@${{ steps.build.outputs.digest }}
+          # The digest is an index (image + provenance); Trivy would pick linux/amd64 from it.
+          PLATFORM: linux/${{ matrix.arch }}
         run: |
           trivy() { docker run --rm -v "$PWD:/work" -v "$RUNNER_TEMP/trivy:/root/.cache" -w /work "$TRIVY_IMAGE" "$@"; }
-          trivy image --quiet --scanners vuln --ignorefile .trivyignore.yaml \
+          trivy image --quiet --platform "$PLATFORM" --scanners vuln --ignorefile .trivyignore.yaml \
             --severity HIGH,CRITICAL --format sarif --output trivy.sarif "$REF"
-          trivy image --quiet --format cyclonedx --output sbom.cdx.json "$REF"
-          trivy image --quiet --scanners vuln --ignorefile .trivyignore.yaml \
+          trivy image --quiet --platform "$PLATFORM" --format cyclonedx --output sbom.cdx.json "$REF"
+          trivy image --quiet --platform "$PLATFORM" --scanners vuln --ignorefile .trivyignore.yaml \
             --severity CRITICAL --ignore-unfixed --table-mode detailed --exit-code 1 "$REF"
       - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         if: always() && hashFiles('trivy.sarif') != ''

@@ -172,6 +172,8 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
+          # The default (runtime only) would skip dev dependencies in both checks.
+          fail-on-scopes: runtime, development, unknown
           allow-licenses: >-
             MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, BlueOak-1.0.0,
             Unlicense, CC0-1.0, CC-BY-4.0, Zlib, Python-2.0, PSF-2.0, MPL-2.0,
