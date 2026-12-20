@@ -34,7 +34,7 @@ async function bootstrap() {
     },
   });
 
-  // Runs the shutdown hooks on SIGTERM; the database flushes its last writes there.
+  // Runs the shutdown hooks on SIGTERM; TypeORM closes the database there.
   app.enableShutdownHooks();
 
   // Logs and stats JSON are repetitive text. Event streams stay uncompressed: the middleware

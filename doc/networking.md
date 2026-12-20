@@ -252,6 +252,11 @@ api.yourdomain.com {
 }
 ```
 
+Server status reaches the panel live over Server-Sent Events (`/servers/status-events`). The
+backend sends `X-Accel-Buffering: no` and a ping every 25 seconds, so the configs above work as
+they are. A proxy that buffers responses or closes connections idle for under 30 seconds does not
+break anything: the panel falls back to polling.
+
 ## Choosing a proxy
 
 A proxy puts every Java server behind one public port. Minepanel runs it for you as its own

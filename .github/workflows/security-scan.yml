@@ -1,0 +1,38 @@
+name: Security scan
+
+# New CVEs keep landing in Alpine and Node after an image ships: this rescans the published
+# `latest` images every week and reports to the Security tab. It never blocks anything.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [minepanel, minepanel-backend, minepanel-frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan latest
+        env:
+          REF: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:latest
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work "$TRIVY_IMAGE" image --quiet --scanners vuln \
+            --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL --format sarif --output trivy.sarif "$REF"
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-latest-${{ matrix.image }}
