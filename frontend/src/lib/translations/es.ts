@@ -2477,4 +2477,6 @@ export const es: Record<TranslationKey, string> = {
   newYearFireworks: "Fuegos artificiales sobre el panel. Haz clic para lanzar otro. Esc termina el show.",
   newYearGreeting: "¡Feliz Año Nuevo {year}!",
   newYearEnd: "Terminar el show",
+  newYearFireworksStill: "Fuegos artificiales sobre el panel. Esc termina el show.",
+  newYearLaunch: "Lanzar un cohete",
 };

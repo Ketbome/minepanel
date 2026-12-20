@@ -35,7 +35,20 @@ const useParts = (always = false) => useSeasonStore((s) => (s.season && (always 
 export function SeasonLayer() {
   const init = useSeasonStore((s) => s.init);
   const { layer: Layer } = useParts();
-  useEffect(() => init(), [init]);
+  // again after each local midnight, so the Advent door and the New Year phase follow the day
+  useEffect(() => {
+    init();
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      const now = new Date();
+      timer = setTimeout(() => {
+        init();
+        schedule();
+      }, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime() + 1000);
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, [init]);
   return Layer ? <Layer /> : null;
 }
 
