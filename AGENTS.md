@@ -76,6 +76,10 @@ pnpm docs:build
 docker compose up -d
 docker compose -f docker-compose.development.yml up --build
 docker compose -f docker-compose.test.yml up -d
+
+# smoke test: a backend image against real Docker and a real Minecraft server (~2-6 min)
+docker build -f backend/Dockerfile -t minepanel-backend:smoke .
+scripts/smoke-test.sh minepanel-backend:smoke
 ```
 
 ## Verification Gate
@@ -128,6 +132,13 @@ functions). Adding code without tests fails the gate; keep the threshold, add te
 meant to catch is not a gate.
 
 Never use `--no-verify` on `git commit` / `git push`. Fix what `pnpm verify` reports instead.
+
+Unit tests mock Docker, Compose and RCON. The CI job `smoke` (`scripts/smoke-test.sh`) covers the
+real path on every backend change: it builds the backend image and drives one Vanilla server
+through create, start, RCON `list`, graceful stop (status `stopped`, `world/level.dat` present), a backend restart and delete.
+It is part of `ci-status`. Changes to lifecycle, compose generation, RCON or Docker access must
+keep it green; run it locally before pushing them. A failed download (itzg image, Mojang jar)
+is the only expected flake: rerun the job.
 
 Docker images build from the repo root (`docker build -f backend/Dockerfile .`): the pnpm
 lockfile lives there. `backend/Dockerfile` uses `pnpm deploy --legacy` to produce a flat

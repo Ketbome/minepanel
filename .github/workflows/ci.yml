@@ -116,6 +116,37 @@ jobs:
       - run: pnpm --filter ./frontend exec tsc --noEmit
       - run: pnpm --filter ./frontend build
 
+  # The production backend image against real Docker and a real Minecraft server: create,
+  # start, RCON, graceful stop, persistence across a backend restart, delete.
+  smoke:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: backend/Dockerfile
+          load: true
+          tags: minepanel-backend:smoke
+          # Read only: docker-publish.yml owns this cache and keeps it warm.
+          cache-from: type=gha,scope=backend-amd64
+      - name: Smoke test
+        # bash -eo pipefail: without it a failing script piped into tee passes.
+        shell: bash
+        run: scripts/smoke-test.sh minepanel-backend:smoke 2>&1 | tee smoke.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: smoke-logs
+          path: smoke.log
+          retention-days: 7
+
   # Workflow and Dockerfile checks. Each tool gates on its own severity, and its full report
   # goes to the Security tab, except on fork PRs, whose read-only token cannot upload it.
   security:
@@ -183,7 +214,7 @@ jobs:
 
   ci-status:
     if: always()
-    needs: [backend, frontend, security, dependency-review]
+    needs: [backend, frontend, smoke, security, dependency-review]
     runs-on: ubuntu-latest
     steps:
       - name: Check CI Status
