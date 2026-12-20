@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/lib/hooks/useLanguage';
+import { useSeasonStore } from '@/lib/store/season-store';
 import { cn } from '@/lib/utils';
 import { STORM_EVENT } from './layer';
 import { note } from './sound';
@@ -17,6 +18,9 @@ export function Tree({ collapsed }: { readonly collapsed: boolean }) {
   const [lit, setLit] = useState(0);
   const [poked, setPoked] = useState(false);
   const timers = useRef<number[]>([]);
+  // Advent: today's door, 1 to 24
+  const door = useSeasonStore((s) => (s.phase === 'advent' && s.date.getMonth() === 11 && s.date.getDate() <= 24 ? s.date.getDate() : null));
+  const doorLabel = door ? t('christmasAdventDoor').replace('{n}', String(door)) : null;
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -39,12 +43,17 @@ export function Tree({ collapsed }: { readonly collapsed: boolean }) {
     <button
       type="button"
       onClick={poke}
-      aria-label={t('christmasTree')}
+      aria-label={doorLabel ? `${t('christmasTree')}. ${doorLabel}` : t('christmasTree')}
       className={cn('xm-tree', poked && 'is-poked', lit >= BAUBLES && 'is-full')}
       style={{ width: collapsed ? 40 : 76, ...Object.fromEntries(Array.from({ length: lit }, (_, i) => [`--o${i}`, 1])) }}
     >
       <span className="xm-glow" style={{ ...anchorAt('tree', 'star'), width: '120%', aspectRatio: '1' }} />
       <Voxel name="tree" className="xm-lit" />
+      {door && (
+        <span className="xm-door font-minecraft" title={doorLabel ?? undefined} aria-hidden="true">
+          {door}/24
+        </span>
+      )}
     </button>
   );
 }

@@ -31,6 +31,7 @@ import { MinecraftStatusProbe, parseMinecraftStatus } from './minecraft-status.u
 import { assertContained } from 'src/common/fs/contained-path';
 import { isVelocityBackend } from 'src/proxy/velocity-backend';
 import { containerMemoryLimit } from 'src/common/compose/container-memory';
+import { docker } from 'src/common/docker/docker-api';
 
 const execAsync = promisify(exec);
 
@@ -46,15 +47,7 @@ const DOCKER_COMMANDS = {
   COMPOSE_DOWN: (timeout: number) => `docker compose down --timeout ${timeout}`,
   COMPOSE_UP: 'docker compose up -d',
   COMPOSE_PS_SERVICE: 'docker compose ps -aq mc',
-  PS_FILTER: (serverId: string) => `docker ps -a --filter "name=^/${serverId}$" --format "{{.ID}}"`,
   PS_PARTIAL: (serverId: string) => `docker ps -a --filter "name=${serverId}" --format "{{.ID}}"`,
-  INSPECT_STATUS: (containerId: string) => `docker inspect --format="{{.State.Status}}" ${containerId}`,
-  INSPECT_STATUSES: (containerIds: string[]) => `docker inspect --format="{{.Id}} {{.State.Status}}" ${containerIds.join(' ')}`,
-  INSPECT_EXIT_CODE: (containerId: string) => `docker inspect --format="{{.State.ExitCode}}" ${containerId}`,
-  STATS_ONE: (containerId: string) => String.raw`docker stats ${containerId} --no-stream --format "{{.CPUPerc}}\t{{.MemUsage}}"`,
-  // Single command to get all running containers stats at once (much faster)
-  STATS_ALL: String.raw`docker stats --no-stream --format "{{.Container}}\t{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"`,
-  LOGS: (containerId: string, lines: number) => `docker logs --tail ${lines} --timestamps ${containerId} 2>&1`,
   // Bedrock: TODO - commands disabled due to TTY/permission issues with send-command
   EXEC_BEDROCK: (_containerId: string, _command: string) => {
     return `echo "Commands not supported for Bedrock servers yet"`;
@@ -157,6 +150,12 @@ const REGISTRY_GAMERULES = [
   'tnt_explosion_drop_decay', 'universal_anger', 'water_source_conversion',
 ];
 
+export type BackupRun =
+  | { state: 'idle' }
+  | { state: 'running'; startedAt: string }
+  | { state: 'succeeded'; startedAt: string; finishedAt: string }
+  | { state: 'failed'; startedAt: string; finishedAt: string; error: 'rcon' | 'failed' | 'timeout' };
+
 @Injectable()
 export class ServerManagementService {
   private readonly deletionGuards = new Set<ServerDeletionGuard>();
@@ -164,6 +163,8 @@ export class ServerManagementService {
 
   private readonly restoring = new Set<string>();
   private readonly lifecycleOperations = new Map<string, number>();
+  private readonly backupRuns = new Map<string, BackupRun>();
+  private readonly BACKUP_RUN_TIMEOUT_MS = 6 * 60 * 60_000;
 
   private async duringLifecycle(serverId: string, operation: () => Promise<boolean>): Promise<boolean> {
     if (this.restoring.has(serverId)) return false;
@@ -718,7 +719,7 @@ export class ServerManagementService {
     rconPassword: string | undefined,
     normalizedCommand: string,
   ): Promise<CommandExecutionResponse> {
-    const baseArgs = ['exec', containerId, 'rcon-cli', '--port', rconPort];
+    const baseArgs = ['rcon-cli', '--port', rconPort];
     if (rconPassword) {
       baseArgs.push('--password', rconPassword);
     }
@@ -734,7 +735,7 @@ export class ServerManagementService {
     let lastError = 'Command execution failed';
 
     for (const commandStyle of styles) {
-      const { stdout, stderr, exitCode } = await this.executeProcess('docker', [...baseArgs, ...commandStyle]);
+      const { stdout, stderr, exitCode } = await docker.exec(containerId, [...baseArgs, ...commandStyle]);
       const sanitizedStdout = this.sanitizeCommandOutput(stdout || '');
       const sanitizedStderr = this.sanitizeCommandOutput(stderr || '');
       const combinedOutput = (sanitizedStdout || sanitizedStderr || '').trim();
@@ -965,12 +966,8 @@ export class ServerManagementService {
       }
     }
 
-    const { stdout } = await execRead(DOCKER_COMMANDS.PS_FILTER(serverId));
-    if (stdout.trim()) {
-      const containerIds = stdout
-        .trim()
-        .split('\n')
-        .filter((id) => id.trim());
+    const containerIds = await docker.findContainerIds(`^/${serverId}$`);
+    if (containerIds.length > 0) {
       if (containerIds.length > 1) {
         this.logger.warn(`Multiple exact matches found for server "${serverId}". Using first: ${containerIds[0]}. ` + `Found: ${containerIds.join(', ')}`);
       }
@@ -1079,9 +1076,9 @@ export class ServerManagementService {
       if (!containerId) {
         return null;
       }
-      const { stdout: exitCode } = await execRead(DOCKER_COMMANDS.INSPECT_EXIT_CODE(containerId));
-      const { stdout: logTail } = await execRead(DOCKER_COMMANDS.LOGS(containerId, 20));
-      return { exitCode: Number.parseInt(exitCode.trim(), 10), logTail };
+      const { State } = await docker.inspect(containerId);
+      const { stdout, stderr } = await docker.logs(containerId, { tail: 20 });
+      return { exitCode: State.ExitCode, logTail: stdout + stderr };
     } catch (error) {
       this.logger.warn(`Failed to read crash info for ${serverId}: ${(error as Error).message}`);
       return null;
@@ -1104,12 +1101,12 @@ export class ServerManagementService {
       const containerId = await this.findContainerId(serverId);
 
       if (containerId) {
-        const inspected = await execRead(DOCKER_COMMANDS.INSPECT_STATUS(containerId)).catch((error) => {
+        const inspected = await docker.inspect(containerId).catch((error) => {
           this.containerIdCache.delete(serverId);
           if (!retry) throw error;
           return null;
         });
-        return inspected ? this.toServerStatus(inspected.stdout) : this.getServerStatus(serverId, false);
+        return inspected ? this.toServerStatus(inspected.State.Status) : this.getServerStatus(serverId, false);
       }
 
       if (await fs.pathExists(this.getDockerComposePath(serverId))) {
@@ -1130,8 +1127,7 @@ export class ServerManagementService {
     return 'stopped';
   }
 
-  // getServerStatus for many servers with a single `docker inspect`, so a fleet poll costs
-  // one inspect instead of one per server.
+  // getServerStatus for many servers, with the container lookups and inspects run in parallel.
   private async getServerStatuses(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
     const lookups = await Promise.all(
       serverIds.map(async (serverId) => {
@@ -1148,15 +1144,12 @@ export class ServerManagementService {
 
     const ids = lookups.map(({ containerId }) => containerId).filter((id): id is string => !!id);
     const states = new Map<string, string>();
-    if (ids.length > 0) {
-      // Exits non-zero when one id is gone, but still prints the others.
-      const { stdout } = await execRead(DOCKER_COMMANDS.INSPECT_STATUSES(ids)).catch((error: { stdout?: string }) => ({ stdout: error.stdout ?? '' }));
-      for (const line of stdout.trim().split('\n')) {
-        const [fullId, state] = line.trim().split(' ');
-        const id = fullId && ids.find((candidate) => fullId.startsWith(candidate));
-        if (id && state) states.set(id, state);
-      }
-    }
+    await Promise.all(
+      ids.map(async (id) => {
+        const info = await docker.inspect(id).catch(() => null);
+        if (info) states.set(id, info.State.Status);
+      }),
+    );
 
     const result = new Map<string, { status: ServerStatus; containerId: string }>();
     for (const { serverId, containerId, exists } of lookups) {
@@ -1198,6 +1191,28 @@ export class ServerManagementService {
       this.logger.error('Error obtaining all servers status', error);
       return {};
     }
+  }
+
+  // The server a container event belongs to: its compose project (service `mc`), else the
+  // container name for servers created before compose labels.
+  async findServerForContainer(labels: Record<string, string>): Promise<string | null> {
+    const project = labels['com.docker.compose.project'];
+    let wanted = labels.name;
+    if (project) {
+      const prefix = this.COMPOSE_PROJECT ? `${this.COMPOSE_PROJECT.toLowerCase()}_` : '';
+      if (labels['com.docker.compose.service'] !== 'mc' || !project.startsWith(prefix)) return null;
+      wanted = project.slice(prefix.length);
+    }
+    if (!wanted) return null;
+
+    const directories: string[] = await fs.readdir(this.SERVERS_DIR).catch(() => []);
+    const match = directories.find((dir) => !dir.startsWith('.') && !this.RESERVED_SERVER_DIRS.has(dir) && (project ? dir.toLowerCase() === wanted : dir === wanted));
+    return match && (await fs.pathExists(this.getDockerComposePath(match))) ? match : null;
+  }
+
+  // A container created or removed outside a panel action invalidates the cached id.
+  forgetContainer(serverId: string): void {
+    this.containerIdCache.delete(serverId);
   }
 
   async getServerInfo(serverId: string): Promise<ServerInfo> {
@@ -1362,15 +1377,7 @@ export class ServerManagementService {
       const containerId = await this.findContainerId(serverId);
       if (!containerId) throw new Error('Container not found or not running');
 
-      const { stdout } = await execRead(DOCKER_COMMANDS.STATS_ONE(containerId));
-      const [cpuStats = '', memStats = ''] = stdout.trim().split('\t');
-
-      const memoryParts = memStats.trim().split(' / ');
-      return {
-        cpuUsage: cpuStats.trim(),
-        memoryUsage: memoryParts[0],
-        memoryLimit: memoryParts[1] || 'N/A',
-      };
+      return await docker.stats(containerId);
     } catch (error) {
       this.logger.error(`Failed to get resource usage for server ${serverId}`, error);
       return {
@@ -1427,15 +1434,19 @@ export class ServerManagementService {
 
       const validServers = serverDirectories.filter((dir): dir is string => dir !== null);
 
-      // Get all stats in ONE docker command (much faster than individual calls)
-      const [allStats, statuses] = await Promise.all([this.getAllContainersStats(), this.getServerStatuses(validServers)]);
+      const statuses = await this.getServerStatuses(validServers);
 
       const serverDataPromises = validServers.map(async (serverId) => {
-        const limits = await this.getServerLimits(serverId);
         const { status, containerId } = statuses.get(serverId);
-
-        // Prefer exact container ID mapping, then fallback to legacy name patterns
-        const stats = allStats.byId[containerId] || allStats.byName[serverId] || allStats.byName[`${serverId}-minecraft-1`] || allStats.byName[`${serverId}_minecraft_1`];
+        const [limits, stats] = await Promise.all([
+          this.getServerLimits(serverId),
+          status === 'running' && containerId
+            ? docker.stats(containerId).catch((error) => {
+                this.logger.warn(`Failed to get stats for ${serverId}: ${(error as Error).message}`);
+                return null;
+              })
+            : null,
+        ]);
 
         if (status !== 'running' || !stats) {
           return {
@@ -1473,46 +1484,6 @@ export class ServerManagementService {
     }
   }
 
-  // Get stats for ALL running containers in a single docker command
-  private async getAllContainersStats(): Promise<{
-    byId: Record<string, { cpuUsage: string; memoryUsage: string; memoryLimit: string }>;
-    byName: Record<string, { cpuUsage: string; memoryUsage: string; memoryLimit: string }>;
-  }> {
-    try {
-      const { stdout } = await execRead(DOCKER_COMMANDS.STATS_ALL);
-      const statsById: Record<string, { cpuUsage: string; memoryUsage: string; memoryLimit: string }> = {};
-      const statsByName: Record<string, { cpuUsage: string; memoryUsage: string; memoryLimit: string }> = {};
-
-      const lines = stdout
-        .trim()
-        .split('\n')
-        .filter((line) => line.trim());
-      for (const line of lines) {
-        const parts = line.split('\t');
-        if (parts.length >= 4) {
-          const containerId = parts[0].trim();
-          const name = parts[1].trim();
-          const cpuUsage = parts[2].trim();
-          const memUsage = parts[3].trim();
-          const memoryParts = memUsage.split(' / ');
-
-          const parsedStats = {
-            cpuUsage,
-            memoryUsage: memoryParts[0] || 'N/A',
-            memoryLimit: memoryParts[1] || 'N/A',
-          };
-          statsById[containerId] = parsedStats;
-          statsByName[name] = parsedStats;
-        }
-      }
-
-      return { byId: statsById, byName: statsByName };
-    } catch (error) {
-      this.logger.warn('Failed to get all containers stats:', error);
-      return { byId: {}, byName: {} };
-    }
-  }
-
   private async probeMinecraftStatus(serverId: string, containerId: string, edition: ServerEdition): Promise<GameProbeResult> {
     const cached = this.statusProbeCache.get(serverId);
     if (cached && Date.now() - cached.at < this.STATUS_PROBE_TTL_MS) {
@@ -1542,8 +1513,6 @@ export class ServerManagementService {
   private async runMinecraftStatusProbe(containerId: string, edition: ServerEdition): Promise<GameProbeResult> {
     const isBedrock = edition === 'BEDROCK';
     const args = [
-      'exec',
-      containerId,
       'mc-monitor',
       isBedrock ? 'status-bedrock' : 'status',
       '--host',
@@ -1555,7 +1524,7 @@ export class ServerManagementService {
     ];
 
     try {
-      const { stdout, stderr, exitCode } = await this.executeProcess('docker', args, { timeout: 5_000 });
+      const { stdout, stderr, exitCode } = await docker.exec(containerId, args, { timeout: 5_000 });
       if (exitCode !== 0) {
         const diagnostic = `${stderr} ${stdout}`;
         const infrastructure = /docker daemon|error response from daemon|OCI runtime|exec failed|permission denied|executable file not found|no such container/i.test(diagnostic);
@@ -1606,38 +1575,24 @@ export class ServerManagementService {
     }
   }
 
-  // One docker inspect for every container, not one per server.
   private async getContainersStartedAt(containerIds: string[]): Promise<Record<string, number>> {
     const ids = containerIds.filter((id) => id);
     if (ids.length === 0) {
       return {};
     }
 
-    try {
-      const { stdout, exitCode } = await this.executeProcess('docker', ['inspect', '--format={{.Id}} {{.State.StartedAt}}', ...ids], { timeout: 5_000 });
-      if (exitCode !== 0) {
-        return {};
-      }
-
-      const startedAt: Record<string, number> = {};
-      for (const line of stdout.trim().split('\n')) {
-        const [fullId, rawStartedAt] = line.trim().split(' ');
-        if (!fullId || !rawStartedAt) continue;
-
-        const parsed = Date.parse(rawStartedAt);
-        if (!Number.isFinite(parsed) || parsed <= 0 || parsed > Date.now()) continue;
-
-        // Callers hold short ids, docker inspect answers with the full one.
-        const matchedId = ids.find((id) => fullId.startsWith(id));
-        if (matchedId) {
-          startedAt[matchedId] = parsed;
+    const startedAt: Record<string, number> = {};
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const parsed = Date.parse((await docker.inspect(id)).State.StartedAt);
+          if (Number.isFinite(parsed) && parsed > 0 && parsed <= Date.now()) startedAt[id] = parsed;
+        } catch (error) {
+          this.logger.debug(`Could not read the start time of container ${id}: ${(error as Error).message}`);
         }
-      }
-      return startedAt;
-    } catch (error) {
-      this.logger.debug(`Could not read container start times: ${(error as Error).message}`);
-      return {};
-    }
+      }),
+    );
+    return startedAt;
   }
 
   private toUptimeSeconds(startedAt: number | undefined): number | null {
@@ -1790,7 +1745,8 @@ export class ServerManagementService {
         };
       }
 
-      const { stdout: logs } = await execRead(DOCKER_COMMANDS.LOGS(containerId, lines));
+      const output = await docker.logs(containerId, { tail: lines });
+      const logs = output.stdout + output.stderr;
       const logAnalysis = this.analyzeLogs(logs);
 
       return {
@@ -1886,14 +1842,8 @@ export class ServerManagementService {
         };
       }
 
-      let logs: string;
-      if (since) {
-        const { stdout, stderr } = await this.executeProcess('docker', ['logs', '--since', since, '--timestamps', containerId]);
-        logs = stdout + stderr;
-      } else {
-        const { stdout, stderr } = await this.executeProcess('docker', ['logs', '--tail', String(lines), '--timestamps', containerId]);
-        logs = stdout + stderr;
-      }
+      const { stdout, stderr } = await docker.logs(containerId, since ? { since } : { tail: lines });
+      const logs = stdout + stderr;
       const logAnalysis = this.analyzeLogs(logs);
 
       let lastTimestamp: string | undefined;
@@ -1968,7 +1918,7 @@ export class ServerManagementService {
         };
       }
 
-      const { stdout, stderr } = await this.executeProcess('docker', ['logs', '--since', timestamp, '--timestamps', containerId]);
+      const { stdout, stderr } = await docker.logs(containerId, { since: timestamp });
       const logs = stdout + stderr;
       const hasNewContent = logs.trim().length > 0;
       const logAnalysis = this.analyzeLogs(logs);
@@ -2017,16 +1967,67 @@ export class ServerManagementService {
     }
   }
 
+  getBackupRun(serverId: string): BackupRun {
+    return this.backupRuns.get(serverId) ?? { state: 'idle' };
+  }
+
+  // Runs one pass of the mc-backup sidecar (`backup now`) in the background, so it only works
+  // while the server and its sidecar run. The run is tracked in memory; the sidecar finishes it
+  // even if the panel restarts.
+  async startBackup(serverId: string, onFailure?: () => Promise<void>): Promise<BackupRun> {
+    if (!this.validateServerId(serverId) || !this.hostDirIsKnown(serverId)) throw new BadRequestException('Invalid server directory');
+    const previous = this.backupRuns.get(serverId);
+    if (previous?.state === 'running' || this.restoring.has(serverId) || this.lifecycleOperations.has(serverId)) {
+      throw new ConflictException('A server operation is in progress');
+    }
+    const run: BackupRun = { state: 'running', startedAt: new Date().toISOString() };
+    this.backupRuns.set(serverId, run);
+    const backup = (await this.runningServiceId(serverId, 'mc')) ? await this.runningServiceId(serverId, 'backup') : '';
+    if (!backup) {
+      if (previous) this.backupRuns.set(serverId, previous);
+      else this.backupRuns.delete(serverId);
+      throw new BadRequestException('The server and its backup container must be running');
+    }
+    void this.finishBackup(serverId, backup, run.startedAt, onFailure);
+    return run;
+  }
+
+  private async runningServiceId(serverId: string, service: string): Promise<string> {
+    const options = this.getComposeExecOptions(serverId);
+    try {
+      const { stdout, exitCode } = await this.executeProcess('docker', ['compose', 'ps', '-q', service], { cwd: options.cwd as string, env: options.env });
+      return exitCode === 0 ? stdout.trim().split('\n')[0] : '';
+    } catch {
+      return '';
+    }
+  }
+
+  private async finishBackup(serverId: string, containerId: string, startedAt: string, onFailure?: () => Promise<void>): Promise<void> {
+    let error: 'rcon' | 'failed' | 'timeout' | undefined;
+    try {
+      const { stdout, stderr, exitCode } = await this.executeProcess('docker', ['exec', containerId, 'backup', 'now'], { timeout: this.BACKUP_RUN_TIMEOUT_MS });
+      const output = `${stdout}\n${stderr}`;
+      if (output.includes('Unable to turn saving off')) error = 'rcon';
+      else if (exitCode === null) error = 'timeout';
+      else if (exitCode !== 0 || output.includes('Backup failed with exit code')) error = 'failed';
+    } catch {
+      error = 'failed';
+    }
+    const finishedAt = new Date().toISOString();
+    this.backupRuns.set(serverId, error ? { state: 'failed', startedAt, finishedAt, error } : { state: 'succeeded', startedAt, finishedAt });
+    if (!error) return;
+    this.logger.warn(`On-demand backup of ${serverId} failed (${error})`);
+    await this.notificationsService.sendOperationalAlert('backup', serverId, 'An on-demand backup failed. Check the backup container logs.').catch(() => undefined);
+    await onFailure?.().catch(() => undefined);
+  }
+
   async readPlayerLogWindow(serverId: string, since: Date, until: Date): Promise<{ runId: string; running: boolean; logs: string; truncated: boolean } | null> {
     if (!this.validateServerId(serverId)) return null;
     try {
       const containerId = await this.findContainerId(serverId);
       if (!containerId) return null;
-      const inspect = await this.executeProcess('docker', ['inspect', '--format', '{{json .State}}', containerId], { timeout: 5_000 });
-      if (inspect.exitCode !== 0) return null;
-      const state = JSON.parse(inspect.stdout) as { StartedAt: string; Running: boolean };
-      const result = await this.executeProcess('docker', ['logs', '--timestamps', '--tail', '10001', '--since', new Date(Math.max(since.getTime(), Date.parse(state.StartedAt) || 0)).toISOString(), '--until', until.toISOString(), containerId], { timeout: 5_000 });
-      if (result.exitCode !== 0) return null;
+      const { State: state } = await docker.inspect(containerId);
+      const result = await docker.logs(containerId, { tail: 10001, since: new Date(Math.max(since.getTime(), Date.parse(state.StartedAt) || 0)).toISOString(), until: until.toISOString(), timeout: 5_000 });
       const logs = `${result.stdout}\n${result.stderr}`;
       return { runId: `${containerId}:${state.StartedAt}`, running: state.Running, logs, truncated: logs.split('\n').filter(Boolean).length >= 10001 };
     } catch {
@@ -2048,11 +2049,11 @@ export class ServerManagementService {
       if (!(await this.serverExists(serverId))) return { success: false, output: '' };
       const containerId = await this.findContainerId(serverId);
       if (!containerId) return { success: false, output: '' };
-      const args = ['exec', containerId, 'rcon-cli', '--port', rconPort];
+      const args = ['rcon-cli', '--port', rconPort];
       if (rconPassword) args.push('--password', rconPassword);
       // `--` ends rcon-cli's flags: a command such as `--host=evil` must stay the command.
       args.push('--', command);
-      const { stdout, exitCode } = await this.executeProcess('docker', args, { timeout: 5_000 });
+      const { stdout, exitCode } = await docker.exec(containerId, args, { timeout: 5_000 });
       return { success: exitCode === 0, output: this.sanitizeCommandOutput(stdout) };
     } catch {
       return { success: false, output: '' };
@@ -2072,14 +2073,14 @@ export class ServerManagementService {
       const containerId = await this.findContainerId(serverId);
       if (!containerId) return empty;
 
-      const help = await this.executeProcess('docker', ['exec', containerId, 'rcon-cli', 'help', 'gamerule'], { timeout: 10_000 });
+      const help = await docker.exec(containerId, ['rcon-cli', 'help', 'gamerule'], { timeout: 10_000 });
       if (help.exitCode !== 0) return empty;
       const listed = this.parseGameruleNames(this.sanitizeCommandOutput(help.stdout));
       const names = listed.length > 0 ? listed : REGISTRY_GAMERULES;
 
       // One exec for all rules; names are argv, never interpolated into the script.
       const script = 'for r do echo "@@$r@@"; rcon-cli gamerule "$r"; done';
-      const { stdout } = await this.executeProcess('docker', ['exec', containerId, 'sh', '-c', script, 'sh', ...names], { timeout: 30_000 });
+      const { stdout } = await docker.exec(containerId, ['sh', '-c', script, 'sh', ...names], { timeout: 30_000 });
       const rules = this.parseGameruleValues(this.sanitizeCommandOutput(stdout), names);
       return rules.length > 0 ? { success: true, supported: true, complete: listed.length > 0, rules } : empty;
     } catch (error) {
@@ -2318,7 +2319,7 @@ export class ServerManagementService {
     if (!containerId) return false;
 
     try {
-      const { exitCode } = await this.executeProcess('docker', ['exec', containerId, 'rcon-cli', 'stop']);
+      const { exitCode } = await docker.exec(containerId, ['rcon-cli', 'stop']);
       if (exitCode !== 0) {
         this.logger.warn(`RCON stop rejected for ${serverId}, falling back to compose shutdown`);
         return false;
@@ -2423,7 +2424,8 @@ export class ServerManagementService {
       await new Promise((resolve) => setTimeout(resolve, 500));
 
       // Read recent logs to find the response
-      const { stdout: logs } = await execRead(DOCKER_COMMANDS.LOGS(containerId, 20));
+      const output = await docker.logs(containerId, { tail: 20 });
+      const logs = output.stdout + output.stderr;
 
       // Bedrock format: "There are X/Y players online:"
       const match = /There are (\d+)\/(\d+) players online[:\s]*(.*)/i.exec(logs);

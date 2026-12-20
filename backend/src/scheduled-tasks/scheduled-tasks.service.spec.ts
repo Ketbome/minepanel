@@ -89,9 +89,25 @@ describe('ScheduledTasksService', () => {
       expect(task.scheduleKind).toBe('cron');
       expect(task.intervalMinutes).toBeNull();
       expect(task.cronExpression).toBe('0 4 * * *');
-      expect(task.nextRunAt.getHours()).toBe(4);
-      expect(task.nextRunAt.getMinutes()).toBe(0);
+      expect(task.nextRunAt.getUTCHours()).toBe(4);
+      expect(task.nextRunAt.getUTCMinutes()).toBe(0);
       expect(task.nextRunAt.getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it('should evaluate the cron expression in the server timezone', async () => {
+      dockerCompose.getServerConfig.mockResolvedValue({ tz: 'America/New_York' });
+      const task = await service.create('srv', { name: 'morning', type: 'restart', scheduleKind: 'cron', cronExpression: '0 9 * * *' } as any);
+
+      const wallClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(task.nextRunAt);
+      expect(wallClock).toBe('09:00');
+      expect(dockerCompose.getServerConfig).toHaveBeenCalledWith('srv');
+    });
+
+    it('should fall back to UTC when the server timezone is invalid', async () => {
+      dockerCompose.getServerConfig.mockResolvedValue({ tz: 'Not/AZone' });
+      const task = await service.create('srv', { name: 'nightly', type: 'restart', scheduleKind: 'cron', cronExpression: '0 4 * * *' } as any);
+
+      expect(task.nextRunAt.getUTCHours()).toBe(4);
     });
 
     it('should reject an invalid cron expression', async () => {

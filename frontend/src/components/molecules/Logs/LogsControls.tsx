@@ -92,7 +92,7 @@ const LogsControls: FC<LogsControlsProps> = ({ serverId, searchTerm, setSearchTe
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input aria-invalid={regexInvalid} title={regexInvalid ? t("logRegexInvalid") : undefined} placeholder={t("searchInLogs")} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 bg-gray-800/70 border-gray-700/50 text-gray-200 placeholder-gray-400 focus:border-emerald-500/50" />
+            <Input aria-label={t("searchInLogs")} aria-invalid={regexInvalid} title={regexInvalid ? t("logRegexInvalid") : undefined} placeholder={t("searchInLogs")} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 bg-gray-800/70 border-gray-700/50 text-gray-200 placeholder-gray-400 focus:border-emerald-500/50" />
           </div>
           <div className="relative">
             <select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className="h-10 appearance-none rounded-md border border-gray-700/50 bg-gray-800/70 text-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500/50 pr-8">

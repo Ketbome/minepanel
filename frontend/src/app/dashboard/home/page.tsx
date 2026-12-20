@@ -164,12 +164,12 @@ export default function HomePage() {
         {/* System Health */}
         <div className="mc-panel">
           <div className="mc-titlebar flex items-center justify-between px-4 py-2.5">
-            <span className="font-minecraft text-sm text-white flex items-center gap-2">
+            <span className="font-minecraft text-sm text-gray-100 flex items-center gap-2">
               <Cpu className="w-4 h-4 text-cyan-300" />
               {t("systemHealth")}
             </span>
             <span className="mc-tag bg-emerald-700/70 text-emerald-200 text-xs px-2 py-0.5 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 bg-emerald-300 rounded-full animate-pulse" />
+              <span className="w-1.5 h-1.5 bg-emerald-300 rounded-full" />
               {t("healthy")}
             </span>
           </div>
@@ -200,7 +200,7 @@ export default function HomePage() {
         {/* Quick Actions */}
         <div className="mc-panel">
           <div className="mc-titlebar flex items-center px-4 py-2.5">
-            <span className="font-minecraft text-sm text-white flex items-center gap-2">
+            <span className="font-minecraft text-sm text-gray-100 flex items-center gap-2">
               <Image src="/images/crafting-table.webp" alt="" width={18} height={18} className="pixelated" />
               {t("quickActions")}
             </span>

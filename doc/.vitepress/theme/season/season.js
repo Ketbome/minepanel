@@ -1,24 +1,27 @@
 import { ref } from 'vue';
+import { SEASONS, seasonOn } from './calendar';
 
-// by the reader's own clock
-const DATES = {
-  // October 24 to November 1
-  halloween: (month, day) => (month === 9 && day >= 24) || (month === 10 && day === 1),
-  // December 1 to January 6
-  christmas: (month, day) => month === 11 || (month === 0 && day <= 6),
-};
-
+// by the reader's own clock; the dates live in scripts/season-art/calendar.mjs
 export const season = ref(null);
+export const phase = ref(null);
+export const date = ref(new Date());
 export const enabled = ref(false);
+
+// ?season-date=YYYY-MM-DD pretends today is that day (phases, next year's checks)
+function today(params) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(params.get('season-date') ?? '');
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date();
+}
 
 export function initSeason() {
   // ?halloween=1 or ?christmas=1 shows that season any day (previews, next year's checks);
   // =0 hides the current one
   const params = new URLSearchParams(window.location.search);
-  const now = new Date();
-  const forced = Object.keys(DATES).find((s) => params.get(s) === '1');
-  const today = Object.keys(DATES).find((s) => DATES[s](now.getMonth(), now.getDate()));
-  season.value = forced ?? (today && params.get(today) !== '0' ? today : null);
+  const forced = SEASONS.find((s) => params.get(s) === '1');
+  date.value = today(params);
+  const current = seasonOn(date.value);
+  season.value = forced ?? (current && params.get(current.season) !== '0' ? current.season : null);
+  phase.value = current?.season === season.value ? current.phase : null;
   let off = false;
   try {
     off = !!season.value && localStorage.getItem(`minepanel-${season.value}`) === 'off';

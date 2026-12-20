@@ -102,9 +102,9 @@ Design system (Minecraft GUI, converged with the docs brand):
 - The base shadcn primitives are skinned to this look via helper classes so feature UI inherits it
   automatically: `Card` uses `mc-panel`; `Button` uses `mc-bevel` + `font-minecraft`; `Input` uses
   `mc-field`; `Badge` uses `mc-chip`; `Tabs` list/trigger are squared with emerald active state.
-  The shadcn theme tokens in `globals.css` `:root` are dark (the panel has no light mode), so
-  `outline`/`secondary` buttons, dialogs and skeletons fall back to the stone palette; the
-  Radix slider is skinned by `data-slot` selectors in the same file.
+  The shadcn theme tokens in `globals.css` `:root` are the dark default, so `outline`/`secondary`
+  buttons, dialogs and skeletons fall back to the stone palette; the Radix slider is skinned by
+  `data-slot` selectors in the same file.
   Prefer plain `Card`/`Button`/`Input`/`Badge`/`Tabs` and let the skin apply; only reach for the raw
   `mc-*` classes for bespoke layouts (dashboards, headers).
 - The Tailwind `emerald-*`/`gray-*` scales are remapped in `globals.css` `@theme` onto the docs'
@@ -116,15 +116,29 @@ Design system (Minecraft GUI, converged with the docs brand):
   The `pixelated` class now means smooth downscaling (sprites are always drawn smaller than
   128px, where nearest-neighbour drops pixel rows); do not set `image-rendering: pixelated`
   on GUI surfaces, since it is inherited by the sprites inside them.
-- No perpetual decorative motion in operating screens (no floating item rows or bobbing
-  header icons); motion is for state changes.
-  The one exception is the season themes (`components/organisms/halloween/` and
-  `components/organisms/christmas/`, gated by `useSeasonStore` in `lib/store/season-store.ts`):
-  app code imports only the wrappers in `components/organisms/season/index.tsx`, which render
+- Light theme: `next-themes` (`app/layout.tsx`, `attribute="class"`, default `dark`, stored in
+  `localStorage minepanel-theme`) puts `.light` on `<html>`. `globals.css` `:root.light` flips the
+  gray scale (100-500 are text, 600-900 surfaces and borders), darkens the green and hue text
+  steps (100-400) and turns 900/950 (green 700-950) into light tints; fills (hue 500-800) and
+  `gray-950` keep their dark values, so labels on the acid fill and white-on-red buttons hold.
+  `.light .mc-*` rules relight the GUI classes. Rules for new UI: use `text-gray-100` for
+  bright text, never `text-white` (keep white only on a solid hue fill); no raw hex or
+  `rgba()` text/background colors; `bg-black/NN` only for scrims; and wrap terminal-style
+  output (logs, console, code) in `mp-dark`, which restores the dark scale inside it. A season's
+  token recolor must be scoped `:root[data-season='…']:not(.light)` (art and eggs stay in Light).
+  Check both themes; `ThemeToggle.tsx` (header) and Preferences > Theme switch it.
+- No perpetual decorative motion in operating screens or the login (no floating item rows,
+  bobbing icons, glows or pulsing halos); motion is for state changes, and `animate-pulse` only
+  marks something live or pending. `lib/providers/motion-provider.tsx` sets framer's
+  `MotionConfig reducedMotion="user"`, so entrances drop their movement for reduced-motion users.
+  The one exception is the season themes (`components/organisms/halloween/`,
+  `components/organisms/christmas/`, `components/organisms/easter/` and `components/organisms/party/`, gated by `useSeasonStore` in `lib/store/season-store.ts`,
+  dates in the generated `lib/season-calendar.js`): app code imports only the wrappers in
+  `components/organisms/season/index.tsx` (a `PARTS` map per season), which render
   nothing out of season and lazy-load the art, CSS and sounds. Each season's colors are token
   overrides under `:root[data-season='<season>']`; art colors (pumpkin orange, Christmas red and
   gold) stay in the art and its light, never on buttons. Easter eggs start only from a user action
-  (pumpkin or tree clicks, the Konami code) and every animation stops under
+  (pumpkin, tree, bunny, cake or logo clicks, the Konami code) and every animation stops under
   `prefers-reduced-motion`.
 
 Auth/session patterns:
@@ -216,9 +230,9 @@ Tooling / build (Next.js 16):
 - `src/components/molecules/Tabs/ServerTypeTab.tsx`
 - `src/components/organisms/ServerConfigTabs.tsx` - server view content. Owns the single tab metadata source + command-palette index (`paletteItems`) + the `RENAMED_TABS` hash aliases; publishes the tab list/active tab to the global sidebar via `server-nav-store`.
 - `src/components/organisms/Sidebar.tsx` - global sidebar; drills into a per-server tab nav when on `/dashboard/servers/[server]` (back button + grouped tabs), otherwise shows the base navigation.
-- `src/components/organisms/SidebarServerNav.tsx` - server tab nav rendered inside the sidebar drill-in (grouped config/operation/monitoring, filter input + `TabSearch` palette); selecting a tab sets the URL hash.
+- `src/components/organisms/SidebarServerNav.tsx` - server tab nav rendered inside the sidebar drill-in (grouped config/operation/monitoring, plus the button that opens the command palette); selecting a tab sets the URL hash.
 - `src/lib/store/server-nav-store.ts` - shares the active server's tab list and active tab between the server page and the global sidebar.
-- `src/components/organisms/TabSearch.tsx` - command palette (Ctrl/Cmd+K) to jump to tabs and settings.
+- `src/components/organisms/CommandPalette.tsx` - the one Ctrl/Cmd+K palette, mounted in `DashboardShell` and opened through `lib/store/palette-store.ts`: pages, settings pages (`lib/settings-links.ts`, shared with `SettingsNav`), servers, start/stop/restart (stop and restart confirm), create server (`/dashboard/servers?new=1`), language and season; the server page adds its tabs and fields through `server-nav-store` `paletteItems`. Offer only what the sidebar and settings nav show the same user.
   Setting entries in `paletteItems` carry `field` (an element id in the tab); `ServerConfigTabs`
   scrolls to it via `server-nav-store.field`. Renaming a field `id` means updating its entry,
   and a field inside a section simple mode hides needs `advanced` set.
@@ -419,6 +433,11 @@ Routing and data flow:
 
 - `dashboard/servers/[server]` route param is the source of truth for selected server ID.
 - Keep service hooks (`useServerConfig`, `useServerStatus`) aligned with API endpoints.
+- Server status is pushed over SSE: `useStatusStream` (`lib/hooks/useStatusStream.ts`) shares one
+  `EventSource` per tab (`lib/store/status-stream-store.ts`), held only while the tab is visible.
+  Each (re)connect first calls `/all-status` through axios, which refreshes an expired session; the
+  browser's own EventSource retry cannot. Consumers poll only while `connected` is false. Do not
+  open another EventSource per component: browsers allow six HTTP/1.1 connections per origin.
 - Do not move API logic into presentation components.
 
 i18n:

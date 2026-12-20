@@ -192,11 +192,11 @@ export const WorldsTab: FC<WorldsTabProps> = ({ serverId, config, updateConfig }
 
         <div className="relative min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-          <Input
+          <Input aria-label={t("searchWorlds")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchWorlds")}
-            className="h-11 pl-10 bg-gray-800 border-gray-600/80 text-white font-minecraft tracking-wide focus:border-emerald-500/60"
+            className="h-11 pl-10 bg-gray-800 border-gray-600/80 text-gray-100 font-minecraft tracking-wide focus:border-emerald-500/60"
           />
         </div>
 

@@ -90,6 +90,18 @@ docker compose pull  # downloads the new images
 docker compose up -d
 ```
 
+### Verify an image (optional)
+
+Every release image is built by this repository's GitHub Actions and carries a signed build
+provenance attestation and an SBOM. With the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify oci://docker.io/ketbom/minepanel-backend:latest -R Ketbome/minepanel
+```
+
+It fails if the image was not built by the Minepanel workflow. The same works for
+`minepanel` and `minepanel-frontend`.
+
 ## Installation Options
 
 | Option | Command | Use it for |

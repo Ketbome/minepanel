@@ -43,8 +43,9 @@ backend/src/
 |- settings/                Global (instance-wide) integration settings: SMTP/OIDC in DB
 |- common/crypto/           Secret encryption at rest (AES-GCM, key derived from JWT_SECRET)
 |- common/fs/               `assertContained`: symlink-safe containment for paths under mc-data
+|- common/docker/           Docker Engine API client (`docker-api.ts`), own container id, host context
 |- mcp/                     MCP endpoint (POST /mcp): tools are loopback REST calls with the caller's token
-|- database/                TypeORM/sql.js setup
+|- database/                TypeORM/better-sqlite3 setup
 ```
 
 API tokens and actor loading:
@@ -243,19 +244,33 @@ Path and filesystem patterns (critical):
   Container ids are cached per server (`containerIdCache`, 30s TTL) because every status,
   stats and logs poll needs one. Anything that recreates or removes a server's container
   must go through `execComposeCommand`, which drops the entry; an empty lookup is never kept.
-  Fleet endpoints read every status with one `docker inspect` (`getServerStatuses`).
-  Read-only docker calls go through `execRead` (15s timeout); compose up/down never get one.
+  Inspect, stats, logs and exec go through the Engine API client (`src/common/docker/docker-api.ts`),
+  never a spawned `docker` CLI: a process per poll was most of the panel's CPU. Only `docker compose`
+  (client-side, no daemon API) and rare calls stay on the CLI; compose up/down never get a timeout.
+- `src/server-management/server-status-events.service.ts` - one Docker events subscription shared
+  by every `GET /servers/status-events` stream, open only while a stream is. Events map to servers
+  through `findServerForContainer` (compose project `mc` service, `COMPOSE_PROJECT` prefix, or the
+  legacy container name); the status is always re-read with `getServerStatus` after a 100 ms burst
+  window and announced only when it changed. Every (re)connect re-reads all statuses, since events
+  are lost while the stream is down. The route sends a snapshot first (changes arriving meanwhile
+  are held), filters each event by the caller's visible servers, pings every 25s and closes after
+  10 minutes so a revoked user stops listening; clients reconnect through `/all-status`.
+- `src/common/docker/docker-api.ts` - `node:http` over `DOCKER_HOST` (unix socket or plain
+  `tcp://`, e.g. a socket proxy; no TLS). Reads time out after 15s. Stats are one-shot samples:
+  CPU % is measured against the previous sample this process took of the container (the first
+  one costs ~1s), and samples under 2s apart share one answer. It is CPU time over the daemon's
+  `read` times, never over `system_cpu_usage`: Podman's excludes idle time. `demux` handles both multiplexed
+  (no TTY) and raw (TTY) streams. Logs keep the CLI's `--timestamps` line format; `since`/`until`
+  accept what the logs endpoints accept and are turned into Unix timestamps.
   CPU/memory limits shown with stats come from `server.json`, not the compose file; the memory
   limit is `containerMemoryLimit(maxMemory)` (`src/common/compose/container-memory.ts`), the same
   heap-plus-headroom value the compose generator writes, never the bare `-Xmx`. A failed
   inspect on a cached id looks the container up again once before reporting a status.
-- `src/database/database-persistence.service.ts` - sql.js runs with `autoSave: false`; this
-  service saves the file at most every 5s (when `total_changes()` moved) and on shutdown
-  (`enableShutdownHooks` in `main.ts`). A crash can lose the last few seconds of writes.
-  It exports and writes the file itself (temp file, fsync, rename), never `driver.save()`,
-  which truncates and rewrites the database in place (#381).
-  Every sql.js export reopens the database with foreign keys off, so the service turns them
-  back on right after each save; without that, `onDelete: 'CASCADE'` relations stop applying.
+- `src/database/database.module.ts` - better-sqlite3 writes `data/minepanel.db` in place, one
+  transaction at a time, with the default rollback journal. Keep it off WAL: a 1.13 backend
+  (sql.js) reads only the main file, so a downgrade would drop whatever sat in `-wal`. TypeORM
+  turns `foreign_keys` on at connect; `onDelete: 'CASCADE'` relations depend on it. pnpm reports
+  better-sqlite3's build script as ignored: that is intended, the bundled prebuilds load at runtime.
 - `src/server-management/strategies/server-strategy.factory.ts` - Java/Bedrock strategy selection.
 - `src/server-management/minecraft-status.util.ts` - parses the `mc-monitor` probe output (`key=value` pairs, order not guaranteed).
 - `src/docker-compose/docker-compose.service.ts` - compose generation, path-to-volume mapping, server discovery.
@@ -293,7 +308,7 @@ Path and filesystem patterns (critical):
   identified by the hash of its complete first line; a different hash (or a shorter file) is a
   rotation, and the lines between the last read and the rotation are drained from the newest
   `.log.gz` whose first line matches (that is where the shutdown's leave lines are). It only saves
-  the cursor when it moved: sql.js rewrites the whole database on every save.
+  the cursor when it moved, so an idle log writes nothing.
 - `src/activity/log-line.parser.ts` - vanilla, Paper and Forge line prefixes. Deaths are any INFO line
   starting with an online player's name that matches nothing else; add exclusions to `NOT_DEATH`.
 - `src/activity/activity.service.ts` - never creates live sessions: `player-activity` owns
@@ -303,7 +318,7 @@ Path and filesystem patterns (critical):
   own state (`newImportState`) and only save sessions older than the first recorded one.
   Inventory snapshots are deduplicated by content hash and capped at 50 per player.
   Events and snapshots have a TTL (`RETENTION_DAYS`, pruned hourly) and events have a per-server
-  cap (`MAX_EVENTS_PER_SERVER`): sql.js holds the whole DB in RAM. New activity data must get the
+  cap (`MAX_EVENTS_PER_SERVER`) that bounds the database file. New activity data must get the
   same treatment.
 - `src/files/files.service.ts` - path validation and file API boundaries.
 - `src/files/files.controller.ts` - upload/download API behavior.
@@ -389,7 +404,7 @@ Data migration and compatibility:
 
 Runtime stats (`/servers/:id/runtime-stats`, `/servers/all-runtime-stats`):
 
-- Player totals and version come from `docker exec <container> mc-monitor status|status-bedrock`,
+- Player totals and version come from `mc-monitor status|status-bedrock` run with `docker.exec`,
   the binary the itzg images already ship for their healthcheck. No RCON password, no npm dependency,
   works on both editions.
 - **A failed probe must never render as `0` players.** `playersOnline`/`version` stay `null` and
@@ -397,7 +412,7 @@ Runtime stats (`/servers/:id/runtime-stats`, `/servers/all-runtime-stats`):
 - Edition and `maxPlayers` are read through `ServerStoreService.readConfig`, never from the
   generated compose file.
 - Probes are cached per server (`STATUS_PROBE_TTL_MS`) with in-flight dedupe, and container start
-  times come from one batched `docker inspect`. The home page and the server page both poll: do not
+  times come from the same container inspect. The home page and the server page both poll: do not
   add a docker spawn per server per request.
 - Bedrock permission fix depends on host path mount and UID/GID from compose; do not break this flow.
 - Bedrock runs NetherNet (26.60+ clients cannot use RakNet): the game port is published as
@@ -487,5 +502,7 @@ start disabled, reject HTTP redirects and reuse bounded explicit-429 retry and d
 Lifecycle operations dispatch notifications in the background; delivery failures must not delay
 stop, force-stop, delete or start-error responses. Backup freshness uses the backup sidecar
 StartedAt, since restarting only Minecraft does not reset the backup schedule.
+
+On-demand backups (`startBackup` in `server-management.service.ts`) run `backup now` in the running `backup` sidecar, found by Compose service ID, and track one run per server in memory. mc-backup exits 0 when the backup method fails, so the output is checked too; never forward it to notifications.
 
 Restic snapshot restore uses a temporary Compose backup service, filters full /data snapshots by server hostname, verifies the staged data, and preserves the previous directory. Keep start, restart, deletion and data reset fenced during restore. Drain admitted file mutations before replacing game data and cover file-browser writes through both server IDs and the admin root. Serialize recovery per server and verify the published directory before rotating the rollback copy.

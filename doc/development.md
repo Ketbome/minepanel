@@ -118,7 +118,7 @@ NEXT_PUBLIC_DEFAULT_LANGUAGE=en
 ### Backend
 
 - NestJS
-- TypeORM + SQLite (sql.js)
+- TypeORM + SQLite (better-sqlite3)
 - Docker API
 - Passport JWT
 
@@ -177,6 +177,19 @@ docs: update install guide
 pnpm test                      # backend unit tests (coverage gate: 90%)
 pnpm --filter ./backend test:e2e
 ```
+
+Unit tests mock Docker. The smoke test runs a real backend image against your Docker and
+drives one Vanilla server through create, start, an RCON command, stop, a backend restart and
+delete. CI runs it on every backend change; run it yourself when you touch server lifecycle,
+compose generation or RCON:
+
+```bash
+docker build -f backend/Dockerfile -t minepanel-backend:smoke .
+scripts/smoke-test.sh minepanel-backend:smoke
+```
+
+It needs `docker`, `curl` and `jq`, uses host ports 18091 and 25599 (`SMOKE_API_PORT`,
+`SMOKE_GAME_PORT`) and removes everything it created when it ends.
 
 ## Documentation
 

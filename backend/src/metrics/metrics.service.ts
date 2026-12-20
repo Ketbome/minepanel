@@ -265,7 +265,7 @@ export class MetricsService implements OnModuleInit, OnModuleDestroy {
       ['metric', () => this.sampleRepo.delete({ createdAt: LessThan(cutoff(RETENTION_DAYS)) })],
       ['uptime', () => this.uptimeRepo.delete({ endedAt: LessThan(cutoff(UPTIME_RETENTION_DAYS)) })],
     ] as const;
-    // Keep sql.js writes sequential, but a failure in one table must not skip the other.
+    // Sequential, and a failure in one table must not skip the other.
     for (const [name, prune] of prunes) {
       try {
         await prune();

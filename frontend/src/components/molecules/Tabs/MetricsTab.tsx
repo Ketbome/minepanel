@@ -166,7 +166,9 @@ function MonitoringView({ serverId, config, updateConfig }: MetricsTabProps) {
         </label>
       </div>
       {historyError && <p role="alert" className="text-sm text-destructive">{t("monitoringHistoryError")}</p>}
-      {loading ? <p role="status" className="py-8 text-center text-gray-400">{t("loading")}</p> : (
+      {loading ? <p role="status" className="py-8 text-center text-gray-400">{t("loading")}</p> : points.length === 0 ? (
+        <Card><CardContent className="py-10 text-center text-sm text-gray-400">{t("metricsEmpty")}</CardContent></Card>
+      ) : (
         <div key={hours} className="grid gap-4 lg:grid-cols-2">
           <MonitoringChart title={nativeHistory ? t("monitoringEstimatedTps") : "TPS"} description={t(nativeHistory ? "monitoringNativeHelp" : "monitoringTpsWindow")} points={points} metric="tps" reference={20} />
           <MonitoringChart title={mixedHistory ? "MSPT · mean / P95" : meanHistory ? "MSPT" : "MSPT · P95"} description={mixedHistory ? `${t("monitoringMeanHelp")} · ${t("monitoringP95Help")}` : t(meanHistory ? "monitoringMeanHelp" : "monitoringP95Help")} points={msptPoints} metric={meanHistory ? "msptMean" : "msptP95"} unit=" ms" reference={50} />

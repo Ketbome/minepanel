@@ -131,8 +131,8 @@ export const ActivityTab: FC<ActivityTabProps> = ({ serverId }) => {
             ))}
           </div>
           <div className="flex gap-2">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("playerName")} className="h-8 text-sm max-w-[200px]" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} className="h-8 text-sm" />
+            <Input aria-label={t("playerName")} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("playerName")} className="h-8 text-sm max-w-[200px]" />
+            <Input aria-label={t("search")} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} className="h-8 text-sm" />
           </div>
         </div>
 

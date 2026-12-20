@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/organisms/Sidebar";
 import { DashboardHeader } from "@/components/organisms/DashboardHeader";
+import { CommandPalette } from "@/components/organisms/CommandPalette";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useUIStore } from "@/lib/store/ui-store";
@@ -49,6 +50,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
   return (
     <div className="flex min-h-screen mp-blueprint relative">
       <Sidebar />
+      <CommandPalette />
 
       <div
         className={`flex flex-col relative z-10 transition-all duration-300 min-w-0 ${

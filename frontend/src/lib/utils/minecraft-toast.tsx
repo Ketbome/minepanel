@@ -20,7 +20,7 @@ export const mcToast = {
   success: (message: string, options?: MinecraftToastOptions) => {
     sonnerToast.custom(
       () => (
-        <div className="bg-gray-900/95 border-2 border-emerald-600/50 rounded-lg p-3 shadow-lg shadow-emerald-900/20 backdrop-blur-sm text-white">
+        <div className="bg-gray-900/95 border-2 border-emerald-600/50 rounded-lg p-3 shadow-lg shadow-emerald-900/20 backdrop-blur-sm text-gray-100">
           <ToastContent icon="/images/emerald.webp" title={message} description={options?.description} />
         </div>
       ),
@@ -31,7 +31,7 @@ export const mcToast = {
   error: (message: string, options?: MinecraftToastOptions) => {
     sonnerToast.custom(
       () => (
-        <div className="bg-gray-900/95 border-2 border-red-600/50 rounded-lg p-3 shadow-lg shadow-red-900/20 backdrop-blur-sm text-white">
+        <div className="bg-gray-900/95 border-2 border-red-600/50 rounded-lg p-3 shadow-lg shadow-red-900/20 backdrop-blur-sm text-gray-100">
           <ToastContent icon="/images/redstone.webp" title={message} description={options?.description} />
         </div>
       ),
@@ -66,7 +66,7 @@ export const mcToast = {
       () => (
         <div className="bg-gray-900/95 border-2 border-purple-600/50 rounded-lg p-3 shadow-lg shadow-purple-900/20 backdrop-blur-sm">
           <div className="flex items-start gap-3">
-            <Image src="/images/ender-pearl.webp" alt="" width={24} height={24} className="flex-shrink-0 mt-0.5 pixelated animate-pulse" />
+            <Image src="/images/ender-pearl.webp" alt="" width={24} height={24} className="flex-shrink-0 mt-0.5 pixelated" />
             <div className="flex-1 min-w-0">
               <p className="font-minecraft text-sm font-medium">{message}</p>
               {options?.description && <p className="text-xs text-gray-400 mt-0.5">{options.description}</p>}

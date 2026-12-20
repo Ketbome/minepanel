@@ -143,7 +143,7 @@ export function WorldDiscoverPanel({ onImported }: WorldDiscoverPanelProps) {
 
           <div className="space-y-2 md:col-span-2">
             <label className="text-sm font-medium text-gray-200">{t("worldDiscoverTargetFolder")}</label>
-            <Input
+            <Input aria-label={t("worldDiscoverTargetFolder")}
               value={targetFolder}
               onChange={(e) => setTargetFolder(e.target.value)}
               placeholder={t("worldDiscoverTargetFolderPlaceholder")}
@@ -157,7 +157,7 @@ export function WorldDiscoverPanel({ onImported }: WorldDiscoverPanelProps) {
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                <Input
+                <Input aria-label={t("worldDiscoverSearchPlaceholder")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && runSearch(0)}
@@ -185,15 +185,15 @@ export function WorldDiscoverPanel({ onImported }: WorldDiscoverPanelProps) {
                     className="rounded-md border border-gray-700/60 bg-gray-800/40 p-3 cursor-pointer transition-colors hover:bg-gray-800/60"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
+                      <button type="button" aria-expanded={expandedProjectId === world.projectId} className="min-w-0 flex-1 text-left">
+                        <span className="flex items-center gap-2">
                           {world.iconUrl ? (
                             <Image src={world.iconUrl} alt={world.name} width={20} height={20} className="rounded" />
                           ) : null}
-                          <p className="text-sm font-medium text-gray-100 truncate">{world.name}</p>
-                        </div>
-                        <p className="text-xs text-gray-400 mt-1 line-clamp-2">{world.summary || t("noDescription")}</p>
-                      </div>
+                          <span className="text-sm font-medium text-gray-100 truncate">{world.name}</span>
+                        </span>
+                        <span className="block text-xs text-gray-400 mt-1 line-clamp-2">{world.summary || t("noDescription")}</span>
+                      </button>
                       <Button
                         type="button"
                         size="sm"
@@ -278,7 +278,7 @@ export function WorldDiscoverPanel({ onImported }: WorldDiscoverPanelProps) {
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
               <label className="text-sm font-medium text-gray-200">{t("worldDiscoverUrlLabel")}</label>
-              <Input
+              <Input aria-label={t("worldDiscoverUrlLabel")}
                 value={downloadUrl}
                 onChange={(e) => setDownloadUrl(e.target.value)}
                 placeholder="https://example.com/world.zip"
@@ -287,7 +287,7 @@ export function WorldDiscoverPanel({ onImported }: WorldDiscoverPanelProps) {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-200">{t("worldDiscoverFileName")}</label>
-              <Input
+              <Input aria-label={t("worldDiscoverFileName")}
                 value={urlFileName}
                 onChange={(e) => setUrlFileName(e.target.value)}
                 placeholder="optional-world-name.zip"

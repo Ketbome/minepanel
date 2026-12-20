@@ -51,9 +51,9 @@ export function ModpackDetailsModal({ modpack, open, onClose }: ModpackDetailsMo
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-gray-900 border-2 border-gray-700 text-white">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-gray-900 border-2 border-gray-700 text-gray-100">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold font-minecraft text-white">{modpack.name}</DialogTitle>
+          <DialogTitle className="text-2xl font-bold font-minecraft text-gray-100">{modpack.name}</DialogTitle>
           <DialogDescription className="text-gray-400">{t("modpackDetails")}</DialogDescription>
         </DialogHeader>
 
@@ -136,7 +136,7 @@ export function ModpackDetailsModal({ modpack, open, onClose }: ModpackDetailsMo
               <div className="bg-gray-800/60 p-4 rounded-lg border border-gray-700 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-gray-400">{t("fileName")}:</span>
-                  <span className="text-white font-medium">{latestFile.fileName}</span>
+                  <span className="text-gray-100 font-medium">{latestFile.fileName}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-400">{t("gameVersions")}:</span>
@@ -150,7 +150,7 @@ export function ModpackDetailsModal({ modpack, open, onClose }: ModpackDetailsMo
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-400">{t("releaseDate")}:</span>
-                  <span className="text-white">{formatDate(latestFile.fileDate)}</span>
+                  <span className="text-gray-100">{formatDate(latestFile.fileDate)}</span>
                 </div>
               </div>
             </div>
@@ -162,7 +162,7 @@ export function ModpackDetailsModal({ modpack, open, onClose }: ModpackDetailsMo
               <div>
                 <Label className="text-gray-300 text-sm mb-1">{t("modpackId")}</Label>
                 <div className="flex gap-2">
-                  <Input value={modpack.id.toString()} readOnly className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={modpack.id.toString()} readOnly className="bg-gray-800 border-gray-700 text-gray-100" />
                   <Button
                     variant="outline"
                     size="icon"
@@ -177,7 +177,7 @@ export function ModpackDetailsModal({ modpack, open, onClose }: ModpackDetailsMo
               <div>
                 <Label className="text-gray-300 text-sm mb-1">{t("modpackSlug")}</Label>
                 <div className="flex gap-2">
-                  <Input value={modpack.slug} readOnly className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={modpack.slug} readOnly className="bg-gray-800 border-gray-700 text-gray-100" />
                   <Button
                     variant="outline"
                     size="icon"
@@ -192,7 +192,7 @@ export function ModpackDetailsModal({ modpack, open, onClose }: ModpackDetailsMo
               <div>
                 <Label className="text-gray-300 text-sm mb-1">{t("curseforgeUrl")}</Label>
                 <div className="flex gap-2">
-                  <Input value={modpack.links.websiteUrl} readOnly className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={modpack.links.websiteUrl} readOnly className="bg-gray-800 border-gray-700 text-gray-100" />
                   <Button
                     variant="outline"
                     size="icon"

@@ -123,7 +123,7 @@ const Slot: FC<{ item?: PlayerItem | null; version?: string | null; emptySlot?: 
               )}
             </span>
           ) : (
-            <span className={`text-[9px] leading-tight text-center px-0.5 break-all ${item.name ? "text-cyan-300" : "text-gray-300"}`}>{item.name ?? humanizeId(item.id)}</span>
+            <span className={`text-[10px] leading-tight text-center px-0.5 break-all ${item.name ? "text-cyan-300" : "text-gray-300"}`}>{item.name ?? humanizeId(item.id)}</span>
           )}
           {item.count > 1 && <span className="mc-count absolute bottom-0.5 right-1 text-xs tabular-nums">{item.count}</span>}
           {item.contents && <span className="absolute top-0.5 left-0.5 h-1.5 w-1.5 bg-amber-400" />}

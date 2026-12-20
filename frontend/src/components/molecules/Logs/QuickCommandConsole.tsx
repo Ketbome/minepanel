@@ -57,7 +57,7 @@ export const QuickCommandConsole: FC<QuickCommandConsoleProps> = ({ serverId, rc
           {t("quickCommandConsole")}
         </div>
         <div className="flex gap-2">
-          <Input ref={inputRef} value={command} onChange={(e) => setCommand(e.target.value)} onKeyDown={handleKeyDown} placeholder={t("enterMinecraftCommand")} disabled={!hasRconConfigured || !isServerRunning || executing} className="flex-1 bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 font-mono text-sm" />
+          <Input aria-label={t("enterMinecraftCommand")} ref={inputRef} value={command} onChange={(e) => setCommand(e.target.value)} onKeyDown={handleKeyDown} placeholder={t("enterMinecraftCommand")} disabled={!hasRconConfigured || !isServerRunning || executing} className="flex-1 bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 font-mono text-sm" />
           <Button type="button" onClick={() => executeCommand()} disabled={!hasRconConfigured || !isServerRunning || !command.trim() || executing} className="gap-2 bg-emerald-400 hover:bg-emerald-300 text-gray-950 font-minecraft">
             {executing ? (
               <>
@@ -83,11 +83,11 @@ export const QuickCommandConsole: FC<QuickCommandConsoleProps> = ({ serverId, rc
           </div>
           <div className="relative mt-1">
             <div className="absolute top-2 right-2">
-              <Button type="button" variant="ghost" size="icon" onClick={clearResponse} className="h-6 w-6 text-gray-400 hover:text-white hover:bg-gray-700/50">
+              <Button type="button" variant="ghost" size="icon" onClick={clearResponse} className="h-6 w-6 text-gray-400 hover:text-gray-100 hover:bg-gray-700/50">
                 <Trash className="h-4 w-4" />
               </Button>
             </div>
-            <div className="p-4 bg-gray-950/80 text-emerald-400 border border-gray-700/50 rounded-md min-h-[100px] max-h-[200px] overflow-auto font-mono text-sm whitespace-pre-wrap">{response}</div>
+            <div className="mp-dark p-4 bg-gray-950/80 text-emerald-400 border border-gray-700/50 rounded-md min-h-[100px] max-h-[200px] overflow-auto font-mono text-sm whitespace-pre-wrap">{response}</div>
           </div>
         </div>
       )}

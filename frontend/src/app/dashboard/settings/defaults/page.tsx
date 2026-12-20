@@ -47,9 +47,9 @@ export default function DefaultsSettingsPage() {
 
   if (!isLoading && !canManageSystemSettings) {
     return (
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-white font-minecraft">{t('javaServerDefaultsTitle')}</CardTitle>
+          <CardTitle className="text-gray-100 font-minecraft">{t('javaServerDefaultsTitle')}</CardTitle>
           <CardDescription className="text-gray-400">{t('settingsRestrictedDesc')}</CardDescription>
         </CardHeader>
       </Card>
@@ -70,14 +70,14 @@ export default function DefaultsSettingsPage() {
   };
 
   return (
-    <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
             <SlidersHorizontal className="h-5 w-5 text-emerald-400" />
           </div>
           <div>
-            <CardTitle className="text-white font-minecraft">{t('javaServerDefaultsTitle')}</CardTitle>
+            <CardTitle className="text-gray-100 font-minecraft">{t('javaServerDefaultsTitle')}</CardTitle>
             <CardDescription className="text-gray-400">{t('javaServerDefaultsDesc')}</CardDescription>
           </div>
         </div>
@@ -108,7 +108,7 @@ export default function DefaultsSettingsPage() {
                     value={(javaDefaults as Record<string, string | undefined>)[key] || ''}
                     onChange={(event) => setJavaDefaults((current) => ({ ...current, [key]: event.target.value }))}
                     placeholder={placeholder}
-                    className="bg-gray-800 border-gray-700 text-white"
+                    className="bg-gray-800 border-gray-700 text-gray-100"
                   />
                 </div>
               ))}

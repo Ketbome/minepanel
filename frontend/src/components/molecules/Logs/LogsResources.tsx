@@ -32,7 +32,7 @@ const LogsResources: FC<LogsResourcesProps> = ({ resources, loadingResources, re
               } else {
                 cpuContent = resources?.cpuUsage || "N/A";
               }
-              return <p className="text-sm font-medium text-white">{cpuContent}</p>;
+              return <p className="text-sm font-medium text-gray-100">{cpuContent}</p>;
             })()}
           </div>
         </div>
@@ -53,7 +53,7 @@ const LogsResources: FC<LogsResourcesProps> = ({ resources, loadingResources, re
               } else {
                 memoryContent = `${resources?.memoryUsage || "N/A"} / ${resources?.memoryLimit || "N/A"}`;
               }
-              return <p className="text-sm font-medium text-white">{memoryContent}</p>;
+              return <p className="text-sm font-medium text-gray-100">{memoryContent}</p>;
             })()}
           </div>
         </div>

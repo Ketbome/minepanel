@@ -121,6 +121,15 @@ export const MCP_TOOLS: McpTool[] = [
     run: ({ serverId }, api) => get(api, `/servers/${enc(serverId)}/backups/snapshots`),
   },
   {
+    name: 'run_backup',
+    description:
+      'Start a backup of a running Java server with backups enabled, now. Returns at once with state "running"; ' +
+      'read the outcome with call_endpoint GET /servers/{serverId}/backups/run, and new restic snapshots with list_backups.',
+    input: server,
+    getOnly: false,
+    run: ({ serverId }, api) => api.request({ method: 'POST', path: `/servers/${enc(serverId)}/backups/run` }),
+  },
+  {
     name: 'list_worlds',
     description: 'List the worlds a server can switch to (its own library and the shared one).',
     input: server,

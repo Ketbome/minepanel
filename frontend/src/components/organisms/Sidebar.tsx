@@ -125,7 +125,7 @@ export function Sidebar() {
       label: t('github'),
       icon: GithubIcon,
       href: 'https://github.com/Ketbome/minepanel',
-      hoverClass: 'hover:text-white',
+      hoverClass: 'hover:text-gray-100',
     },
     {
       label: t('reportBug'),
@@ -174,7 +174,7 @@ export function Sidebar() {
               <ArrowLeft size={18} className="shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs uppercase tracking-[0.08em] text-gray-500 font-minecraft">{t('back')}</p>
-                <p className="font-minecraft text-sm text-white truncate">{serverDisplayName}</p>
+                <p className="font-minecraft text-sm text-gray-100 truncate">{serverDisplayName}</p>
               </div>
             </Link>
           ) : (
@@ -191,7 +191,7 @@ export function Sidebar() {
                 height={32}
                 className="object-contain shrink-0"
               />
-              <h2 className="font-minecraft text-lg text-white whitespace-nowrap">
+              <h2 className="font-minecraft text-lg text-gray-100 whitespace-nowrap">
                 {t('minecraftPanel')}
               </h2>
             </div>
@@ -201,7 +201,7 @@ export function Sidebar() {
             variant="ghost"
             size="sm"
             onClick={toggleSidebar}
-            className="p-2 hover:bg-gray-800/60 text-gray-400 hover:text-white shrink-0"
+            className="p-2 hover:bg-gray-800/60 text-gray-400 hover:text-gray-100 shrink-0"
           >
             {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </Button>
@@ -241,7 +241,7 @@ export function Sidebar() {
                     isCollapsed ? 'justify-center px-0' : 'px-3',
                     item.isActive
                       ? 'bg-[var(--mc-emerald)]/12 text-[var(--mc-emerald)] shadow-[inset_2px_2px_0_rgba(0,0,0,0.45),inset_-2px_-2px_0_rgba(255,255,255,0.05)]'
-                      : 'text-gray-300 hover:bg-black/35 hover:text-white',
+                      : 'text-gray-300 hover:bg-black/35 hover:text-gray-100',
                   )}
                 >
                   {item.isActive && (

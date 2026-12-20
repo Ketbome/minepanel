@@ -28,7 +28,7 @@ interface FileToolbarProps {
   isUploading?: boolean;
 }
 
-const actionClass = "gap-2 text-gray-300 hover:text-white hover:bg-gray-700/50";
+const actionClass = "gap-2 text-gray-300 hover:text-gray-100 hover:bg-gray-700/50";
 
 export const FileToolbar: FC<FileToolbarProps> = ({
   onCreateFolder,
@@ -101,7 +101,7 @@ export const FileToolbar: FC<FileToolbarProps> = ({
           // A selection swaps the creation actions for what can be done with it, so the
           // bar never has to fit both.
           <>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-white hover:bg-gray-700/50" onClick={onClearSelection} aria-label={t("fmClearSelection")}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-100 hover:bg-gray-700/50" onClick={onClearSelection} aria-label={t("fmClearSelection")}>
               <X className="h-4 w-4" />
             </Button>
             <span className="text-sm font-medium text-[var(--mc-emerald)]">{t("fmSelectedCount").replace("{count}", String(selectedFiles.length))}</span>
@@ -176,7 +176,7 @@ export const FileToolbar: FC<FileToolbarProps> = ({
           )}
         </div>
 
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-white hover:bg-gray-700/50" onClick={onRefresh} aria-label={t("refresh")}>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-100 hover:bg-gray-700/50" onClick={onRefresh} aria-label={t("refresh")}>
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
@@ -187,7 +187,7 @@ export const FileToolbar: FC<FileToolbarProps> = ({
           <DialogHeader>
             <DialogTitle className="text-gray-200">{t("newFolder")}</DialogTitle>
           </DialogHeader>
-          <Input
+          <Input aria-label={t("newFolder")}
             value={newFolderName}
             onChange={(e) => setNewFolderName(e.target.value)}
             placeholder={t("folderName")}

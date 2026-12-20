@@ -27,7 +27,12 @@ jest.mock('node:util', () => {
   return { ...jest.requireActual('node:util'), promisify: () => execMock };
 });
 
+jest.mock('src/common/docker/docker-api', () => ({
+  docker: { inspect: jest.fn(), findContainerIds: jest.fn(), stats: jest.fn(), logs: jest.fn(), exec: jest.fn() },
+}));
+
 import * as fs from 'fs-extra';
+import { docker } from 'src/common/docker/docker-api';
 import { assertContained } from 'src/common/fs/contained-path';
 import { spawn } from 'node:child_process';
 import { ServerManagementService } from './server-management.service';
@@ -36,6 +41,7 @@ import { MetricsService } from 'src/metrics/metrics.service';
 import { UptimeInterval } from 'src/metrics/entities/uptime-interval.entity';
 
 const mockExec = jest.requireMock('node:util').promisify();
+const mockDocker = docker as unknown as Record<keyof typeof docker, jest.Mock>;
 
 type ExecResult = { stdout: string; stderr?: string };
 type SpawnResult = { stdout?: string; stderr?: string; exitCode?: number; error?: Error };
@@ -79,6 +85,7 @@ describe('ServerManagementService lifecycle', () => {
   let existing: string[];
   let execRoutes: Array<[RegExp, ExecResult | ((cmd: string) => ExecResult | Promise<ExecResult>)]>;
   let spawnQueue: SpawnResult[];
+  let states: Record<string, string | Error>;
   let probe: SpawnResult;
   let settingsRepo: { findOne: jest.Mock; manager: { transaction: jest.Mock } };
   let discord: { sendServerNotification: jest.Mock };
@@ -95,8 +102,18 @@ describe('ServerManagementService lifecycle', () => {
     execRoutes.unshift([pattern, result]);
   };
   const execCalls = () => mockExec.mock.calls.map((call) => call[0] as string);
-  // Answers a batched `docker inspect` with every requested container in `state`.
-  const inspectAll = (state: string) => (cmd: string) => ({ stdout: cmd.split('"').pop()!.trim().split(' ').map((id) => `${id}full ${state}`).join('\n') });
+  const clearContainerIds = () => (service as unknown as { containerIdCache?: Map<string, unknown> } | undefined)?.containerIdCache?.clear();
+  // What `docker inspect` reports, per container id ('*' for any other).
+  const setState = (state: string | Error, id = '*') => {
+    clearContainerIds();
+    states[id] = state;
+  };
+  // Containers found by exact name when compose knows none.
+  const legacyIds = (result: string[] | Error) => {
+    clearContainerIds();
+    if (result instanceof Error) mockDocker.findContainerIds.mockRejectedValue(result);
+    else mockDocker.findContainerIds.mockResolvedValue(result);
+  };
   const settle = async () => {
     for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setImmediate(resolve));
   };
@@ -118,6 +135,7 @@ describe('ServerManagementService lifecycle', () => {
     existing = ['/app/servers/srv', '/app/servers/srv/docker-compose.yml'];
     execRoutes = [];
     spawnQueue = [];
+    states = { '*': 'running' };
     probe = { stdout: 'version=1.21.4 online=0 max=20', exitCode: 0 };
     compose = COMPOSE_JAVA;
 
@@ -146,9 +164,21 @@ describe('ServerManagementService lifecycle', () => {
       return child;
     });
 
+    Object.values(mockDocker).forEach((mock) => mock.mockReset());
+    mockDocker.inspect.mockImplementation(async (id: string) => {
+      const state = states[id] ?? states['*'];
+      if (state instanceof Error) throw state;
+      return { Id: id, State: { Status: state, Running: state === 'running', ExitCode: 0, StartedAt: '2026-01-01T00:00:00Z' } };
+    });
+    mockDocker.findContainerIds.mockResolvedValue([]);
+    mockDocker.logs.mockResolvedValue({ stdout: '', stderr: '' });
+    mockDocker.exec.mockImplementation(async (_id: string, cmd: string[]) => {
+      const result = spawnQueue.shift() ?? (cmd[0] === 'mc-monitor' ? probe : { stdout: '', exitCode: 0 });
+      if (result.error) throw result.error;
+      return { stdout: result.stdout ?? '', stderr: result.stderr ?? '', exitCode: result.exitCode ?? 0 };
+    });
+
     route(/docker compose ps -aq mc/, { stdout: 'abc123\n' });
-    route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'running\n' });
-    route(/docker inspect --format="\{\{.Id\}\} \{\{.State.Status\}\}"/, inspectAll('running'));
 
     settingsRepo = { findOne: jest.fn().mockResolvedValue({ discordWebhook: 'https://hook', language: 'en' }), manager: { transaction: jest.fn(async (run) => run({ delete: jest.fn(), find: async () => [], save: jest.fn() })) } };
     discord = { sendServerNotification: jest.fn().mockResolvedValue(undefined) };
@@ -377,10 +407,10 @@ describe('ServerManagementService lifecycle', () => {
 
     it('forceStopServer asks the server to stop over RCON before compose down', async () => {
       spawnQueue.push({ stdout: '', exitCode: 0 });
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'exited\n' });
+      setState('exited');
 
       expect(await service.forceStopServer('srv')).toBe(true);
-      expect((spawn as jest.Mock).mock.calls[0][1]).toEqual(['exec', 'abc123', 'rcon-cli', 'stop']);
+      expect(mockDocker.exec.mock.calls[0]).toEqual(['abc123', ['rcon-cli', 'stop']]);
       expect(execCalls()).toContain('docker compose down --timeout 10');
     });
 
@@ -391,9 +421,9 @@ describe('ServerManagementService lifecycle', () => {
       expect(await service.forceStopServer('srv')).toBe(true);
 
       compose = COMPOSE_BEDROCK;
-      (spawn as jest.Mock).mockClear();
+      mockDocker.exec.mockClear();
       expect(await service.forceStopServer('srv')).toBe(true);
-      expect(spawn).not.toHaveBeenCalled();
+      expect(mockDocker.exec).not.toHaveBeenCalled();
 
       expect(await service.forceStopServer('bad id')).toBe(false);
       existing = ['/app/servers/srv'];
@@ -423,7 +453,7 @@ describe('ServerManagementService lifecycle', () => {
       await jest.advanceTimersByTimeAsync(5_000);
       await settle();
       expect(notified('started')).toHaveLength(1);
-      expect((spawn as jest.Mock).mock.lastCall[1]).toEqual(['exec', 'abc123', 'mc-monitor', 'status', '--host', '127.0.0.1', '--port', '25565', '--timeout', '3s']);
+      expect(mockDocker.exec.mock.lastCall).toEqual(['abc123', ['mc-monitor', 'status', '--host', '127.0.0.1', '--port', '25565', '--timeout', '3s'], { timeout: 5_000 }]);
     });
 
     it('posts "restarted" once the restarted server answers', async () => {
@@ -437,7 +467,7 @@ describe('ServerManagementService lifecycle', () => {
       expect(await service.startServer('srv')).toBe(true);
       await settle();
 
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'exited\n' });
+      setState('exited');
       await jest.advanceTimersByTimeAsync(5_000);
       await settle();
       probe = { stdout: 'version=1.21.4 online=0 max=20', exitCode: 0 };
@@ -564,24 +594,24 @@ describe('ServerManagementService lifecycle', () => {
     });
 
     it('getServerStatus maps container states and errors', async () => {
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'paused\n' });
+      setState('paused');
       expect(await service.getServerStatus('srv')).toBe('stopped');
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'created\n' });
+      setState('created');
       expect(await service.getServerStatus('srv')).toBe('starting');
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'weird\n' });
+      setState('weird');
       expect(await service.getServerStatus('srv')).toBe('stopped');
 
       route(/docker compose ps -aq mc/, { stdout: '\n' });
-      route(/docker ps -a --filter "name=\^\/srv\$"/, { stdout: 'x1\nx2\n' });
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'running\n' });
+      legacyIds(['x1', 'x2']);
+      setState('running');
       expect(await service.getServerStatus('srv')).toBe('running');
 
-      route(/docker ps -a --filter "name=\^\/srv\$"/, { stdout: '' });
+      legacyIds([]);
       expect(await service.getServerStatus('srv')).toBe('stopped');
       existing = ['/app/servers/srv'];
       expect(await service.getServerStatus('srv')).toBe('not_found');
 
-      route(/docker inspect/, () => Promise.reject(new Error('docker down')));
+      setState(new Error('docker down'));
       existing.push('/app/servers/srv/docker-compose.yml');
       route(/docker compose ps -aq mc/, { stdout: 'abc\n' });
       expect(await service.getServerStatus('srv')).toBe('not_found');
@@ -589,7 +619,7 @@ describe('ServerManagementService lifecycle', () => {
 
     it('reuses the container id until compose recreates the container or it disappears', async () => {
       route(/docker compose ps -aq mc/, { stdout: 'abc123\n' });
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'running\n' });
+      setState('running');
       const lookups = () => execCalls().filter((cmd) => cmd.includes('docker compose ps')).length;
 
       await Promise.all([service.getServerStatus('srv'), service.getServerStatus('srv')]);
@@ -602,23 +632,22 @@ describe('ServerManagementService lifecycle', () => {
 
       // Removed outside the panel: the stale id is looked up again before answering.
       execRoutes.unshift([/docker compose ps -aq mc/, { stdout: '' }]);
-      execRoutes.unshift([/docker inspect --format="\{\{.State.Status\}\}"/, () => Promise.reject(new Error('No such container'))]);
+      states['*'] = new Error('No such container');
       expect(await service.getServerStatus('srv')).toBe('stopped');
       expect(lookups()).toBe(3);
     });
 
-    it('reads every status with one inspect and forgets containers that are gone', async () => {
+    it('reads every status in parallel and forgets containers that are gone', async () => {
       (fs.readdir as unknown as jest.Mock).mockResolvedValue(['srv', 'idle', 'gone']);
       existing.push('/app/servers/idle', '/app/servers/idle/docker-compose.yml', '/app/servers/gone', '/app/servers/gone/docker-compose.yml');
       mockExec.mockImplementation(async (cmd: string, options?: { cwd?: string }) => {
         if (cmd.startsWith('docker compose ps')) return { stdout: options?.cwd?.endsWith('idle') ? '' : `${options?.cwd?.split('/').pop()}-id\n` };
-        if (cmd.startsWith('docker inspect --format="{{.Id}}')) return Promise.reject(Object.assign(new Error('No such object: gone-id'), { stdout: 'srv-id-full running\n' }));
-        if (cmd.startsWith('docker inspect')) return Promise.reject(new Error('No such object: gone-id'));
         return { stdout: '' };
       });
+      setState(new Error('No such container: gone-id'), 'gone-id');
 
       expect(await service.getAllServersStatus()).toEqual({ srv: 'running', idle: 'stopped', gone: 'not_found' });
-      expect(execCalls().filter((cmd) => cmd.startsWith('docker inspect'))[0]).toBe('docker inspect --format="{{.Id}} {{.State.Status}}" srv-id gone-id');
+      expect(mockDocker.inspect.mock.calls.map(([id]) => id).slice(0, 2).sort()).toEqual(['gone-id', 'srv-id']);
 
       // srv stays cached; idle (no container) and gone (looked up again, still gone) are not.
       const lookups = execCalls().filter((cmd) => cmd.startsWith('docker compose ps')).length;
@@ -626,9 +655,37 @@ describe('ServerManagementService lifecycle', () => {
       expect(execCalls().filter((cmd) => cmd.startsWith('docker compose ps')).length - lookups).toBe(lookups - 1);
     });
 
+    it('maps container events to servers by compose project, prefix or legacy name', async () => {
+      (fs.readdir as unknown as jest.Mock).mockResolvedValue(['.world', 'Srv', 'plain']);
+      existing.push('/app/servers/Srv/docker-compose.yml');
+      const mc = (project: string) => ({ 'com.docker.compose.project': project, 'com.docker.compose.service': 'mc' });
+
+      expect(await service.findServerForContainer(mc('srv'))).toBe('Srv');
+      expect(await service.findServerForContainer({ ...mc('srv'), 'com.docker.compose.service': 'backup' })).toBeNull();
+      expect(await service.findServerForContainer(mc('plain'))).toBeNull();
+      expect(await service.findServerForContainer({ name: 'Srv' })).toBe('Srv');
+      expect(await service.findServerForContainer({ name: 'srv' })).toBeNull();
+      expect(await service.findServerForContainer({})).toBeNull();
+
+      service = build('Panel');
+      expect(await service.findServerForContainer(mc('panel_srv'))).toBe('Srv');
+      expect(await service.findServerForContainer(mc('srv'))).toBeNull();
+
+      (fs.readdir as unknown as jest.Mock).mockRejectedValueOnce(new Error('io'));
+      expect(await service.findServerForContainer(mc('panel_srv'))).toBeNull();
+    });
+
+    it('forgets a cached container id on request', async () => {
+      const lookups = () => execCalls().filter((cmd) => cmd.includes('docker compose ps')).length;
+      await service.getServerStatus('srv');
+      service.forgetContainer('srv');
+      await service.getServerStatus('srv');
+      expect(lookups()).toBe(2);
+    });
+
     it('does not keep an empty container lookup', async () => {
       route(/docker compose ps -aq mc/, { stdout: '' });
-      route(/docker ps -a --filter/, { stdout: '' });
+      legacyIds([]);
       await service.getServerStatus('srv');
       await service.getServerStatus('srv');
       expect(execCalls().filter((cmd) => cmd.includes('docker compose ps'))).toHaveLength(2);
@@ -650,34 +707,38 @@ describe('ServerManagementService lifecycle', () => {
       expect(await service.getServerInfo('srv')).toMatchObject({ exists: false, error: 'du failed' });
     });
 
-    it('getServerResources parses docker stats', async () => {
-      route(/docker stats abc123 --no-stream --format "\{\{.CPUPerc\}\}\\t\{\{.MemUsage\}\}"/, { stdout: '12.5%\t1GiB / 4GiB\n' });
-      expect(await service.getServerResources('srv')).toEqual({ cpuUsage: '12.5%', memoryUsage: '1GiB', memoryLimit: '4GiB' });
+    it('getServerResources reads the container stats', async () => {
+      mockDocker.stats.mockResolvedValue({ cpuUsage: '12.50%', memoryUsage: '1GiB', memoryLimit: '4GiB' });
+      expect(await service.getServerResources('srv')).toEqual({ cpuUsage: '12.50%', memoryUsage: '1GiB', memoryLimit: '4GiB' });
+      expect(mockDocker.stats).toHaveBeenCalledWith('abc123');
       expect(await service.getServerResources('bad id')).toEqual({ cpuUsage: 'N/A', memoryUsage: 'N/A', memoryLimit: 'N/A' });
     });
 
     it('collects resources and runtime stats for every server in one pass', async () => {
       (fs.readdir as unknown as jest.Mock).mockResolvedValue(['srv', 'idle']);
       existing.push('/app/servers/idle', '/app/servers/idle/docker-compose.yml');
-      route(/docker stats --no-stream --format/, { stdout: 'abc123\tsrv\t5%\t512MiB / 2GiB\nzzz\tidle-minecraft-1\t1%\t100MiB / 1GiB\nbroken line\n' });
-      route(/docker compose ps -aq mc/, { stdout: 'abc123\n' });
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'running\n' });
-      spawnQueue.push({ stdout: 'abc123full 2026-01-01T00:00:00Z\n', exitCode: 0 }, { stdout: '', exitCode: 1 }, { stdout: '', exitCode: 1 });
+      mockExec.mockImplementation(async (cmd: string, options?: { cwd?: string }) => ({ stdout: cmd.startsWith('docker compose ps') ? `${options?.cwd?.split('/').pop()}-id\n` : '' }));
+      setState('exited', 'idle-id');
+      mockDocker.stats.mockResolvedValue({ cpuUsage: '5.00%', memoryUsage: '512MiB', memoryLimit: '2GiB' });
+      spawnQueue.push({ stdout: '', exitCode: 1 }, { stdout: '', exitCode: 1 });
 
       const resources = await service.getAllServersResources();
-      expect(resources.srv).toEqual({ status: 'running', cpuUsage: '5%', memoryUsage: '512MiB', memoryLimit: '2GiB', cpuLimit: '2', memoryConfigLimit: '7680M' });
-      expect(resources.idle).toMatchObject({ status: 'running', cpuUsage: '5%' });
+      expect(resources.srv).toEqual({ status: 'running', cpuUsage: '5.00%', memoryUsage: '512MiB', memoryLimit: '2GiB', cpuLimit: '2', memoryConfigLimit: '7680M' });
+      expect(resources.idle).toMatchObject({ status: 'stopped', cpuUsage: 'N/A' });
+      // Only running containers are sampled.
+      expect(mockDocker.stats.mock.calls).toEqual([['srv-id']]);
 
       const stats = await service.getAllServersRuntimeStats();
       expect(stats.srv).toMatchObject({ status: 'running', playersOnline: null, gameReachable: false });
-      expect(typeof stats.srv.uptimeSeconds === 'number' || stats.srv.uptimeSeconds === null).toBe(true);
+      expect(stats.srv.uptimeSeconds).toBeGreaterThan(0);
+
+      mockDocker.stats.mockRejectedValue(new Error('cgroup gone'));
+      expect((await service.getAllServersResources()).srv).toMatchObject({ status: 'running', cpuUsage: 'N/A' });
     });
 
     it('collectServersResources falls back gracefully', async () => {
       (fs.readdir as unknown as jest.Mock).mockResolvedValue(['srv']);
-      route(/docker stats --no-stream --format/, () => Promise.reject(new Error('no stats')));
-      route(/docker inspect --format="\{\{.State.Status\}\}"/, { stdout: 'exited\n' });
-      route(/docker inspect --format="\{\{.Id\}\} \{\{.State.Status\}\}"/, inspectAll('exited'));
+      setState('exited');
       store.readConfig.mockRejectedValue(new Error('no config'));
       const resources = await service.getAllServersResources();
       expect(resources.srv).toEqual({ status: 'stopped', cpuUsage: 'N/A', memoryUsage: 'N/A', memoryLimit: 'N/A', cpuLimit: '1', memoryConfigLimit: '4G' });
@@ -691,7 +752,7 @@ describe('ServerManagementService lifecycle', () => {
 
     it('getServerRuntimeStats reads limits and probe config errors', async () => {
       spawnQueue.push({ stdout: '', exitCode: 1 }, { stdout: '', exitCode: 1 });
-      route(/docker stats abc123 --no-stream --format "\{\{.CPUPerc\}\}\\t\{\{.MemUsage\}\}"/, { stdout: '1%\t1GiB / 4GiB\n' });
+      mockDocker.stats.mockResolvedValue({ cpuUsage: '1.00%', memoryUsage: '1GiB', memoryLimit: '4GiB' });
       expect(await service.getServerRuntimeStats('srv')).toMatchObject({ status: 'running', cpuLimit: '2', memoryConfigLimit: '7680M', playersMax: 20 });
 
       // Limits and the probe config both come from server.json; unreadable means defaults.
@@ -703,56 +764,57 @@ describe('ServerManagementService lifecycle', () => {
       expect(await service.getServerRuntimeStats('srv')).toMatchObject({ cpuLimit: '1', memoryConfigLimit: '4G' });
 
       route(/docker compose ps -aq mc/, () => Promise.reject(new Error('boom')));
-      route(/docker ps -a --filter/, () => Promise.reject(new Error('boom')));
+      legacyIds(new Error('boom'));
       expect((await service.getServerRuntimeStats('srv')).status).toBe('not_found');
     });
   });
 
   describe('logs', () => {
     it('getServerLogs analyzes docker output', async () => {
-      route(/docker logs --tail 50/, { stdout: '[INFO] started\n[WARN] slow tick\n[ERROR] Exception: boom\n' });
+      mockDocker.logs.mockResolvedValueOnce({ stdout: '[INFO] started\n[WARN] slow tick\n', stderr: '[ERROR] Exception: boom\n' });
       const result = await service.getServerLogs('srv', 50);
+      expect(mockDocker.logs).toHaveBeenCalledWith('abc123', { tail: 50 });
       expect(result).toMatchObject({ hasErrors: true, status: 'running', metadata: { totalLines: 3, errorCount: 1, warningCount: 1 } });
 
       existing = [];
       expect((await service.getServerLogs('srv')).logs).toBe('Server not found');
       existing = ['/app/servers/srv', '/app/servers/srv/docker-compose.yml'];
       route(/docker compose ps -aq mc/, { stdout: '' });
-      route(/docker ps -a --filter/, { stdout: '' });
+      legacyIds([]);
       expect((await service.getServerLogs('srv')).logs).toBe('Container not found');
 
       route(/docker compose ps -aq mc/, { stdout: 'abc123\n' });
-      route(/docker logs --tail/, () => Promise.reject(new Error('docker gone')));
+      mockDocker.logs.mockRejectedValueOnce(new Error('docker gone'));
       expect((await service.getServerLogs('srv')).logs).toContain('docker gone');
     });
 
     it('getServerLogsStream tracks the last timestamp', async () => {
-      spawnQueue.push({ stdout: '2026-01-01T10:00:00.000000000Z [INFO] a\n2026-01-01T10:00:01.500000000Z [INFO] b\n', exitCode: 0 });
+      mockDocker.logs.mockResolvedValueOnce({ stdout: '2026-01-01T10:00:00.000000000Z [INFO] a\n2026-01-01T10:00:01.500000000Z [INFO] b\n', stderr: '' });
       const stream = await service.getServerLogsStream('srv', 10);
       expect(stream.lastTimestamp).toBe('2026-01-01T10:00:01.501Z');
-      expect((spawn as jest.Mock).mock.calls[(spawn as jest.Mock).mock.calls.length - 1][1]).toEqual(['logs', '--tail', '10', '--timestamps', 'abc123']);
+      expect(mockDocker.logs).toHaveBeenLastCalledWith('abc123', { tail: 10 });
 
-      spawnQueue.push({ stdout: 'no timestamp here\n', stderr: 'err\n', exitCode: 0 });
+      mockDocker.logs.mockResolvedValueOnce({ stdout: 'no timestamp here\n', stderr: 'err\n' });
       const since = await service.getServerLogsStream('srv', 10, '5m');
       expect(since.lastTimestamp).toBeUndefined();
       expect(since.logs).toBe('no timestamp here\nerr\n');
-      expect((spawn as jest.Mock).mock.calls[(spawn as jest.Mock).mock.calls.length - 1][1]).toEqual(['logs', '--since', '5m', '--timestamps', 'abc123']);
+      expect(mockDocker.logs).toHaveBeenLastCalledWith('abc123', { since: '5m' });
 
       existing = [];
       expect((await service.getServerLogsStream('srv')).logs).toBe('Server not found');
       existing = ['/app/servers/srv', '/app/servers/srv/docker-compose.yml'];
       route(/docker compose ps -aq mc/, { stdout: '' });
-      route(/docker ps -a --filter/, { stdout: '' });
+      legacyIds([]);
       expect((await service.getServerLogsStream('srv')).logs).toBe('Container not found');
-      route(/docker ps -a --filter/, () => Promise.reject(new Error('gone')));
+      legacyIds(new Error('gone'));
       jest.spyOn(console, 'error').mockImplementation(() => {});
       expect((await service.getServerLogsStream('srv')).hasErrors).toBe(true);
     });
 
     it('getServerLogsSince reports whether anything new arrived', async () => {
-      spawnQueue.push({ stdout: '', exitCode: 0 });
       expect((await service.getServerLogsSince('srv', '2026-01-01T00:00:00Z')).hasNewContent).toBe(false);
-      spawnQueue.push({ stdout: '[ERROR] x\n', exitCode: 0 });
+      expect(mockDocker.logs).toHaveBeenLastCalledWith('abc123', { since: '2026-01-01T00:00:00Z' });
+      mockDocker.logs.mockResolvedValueOnce({ stdout: '[ERROR] x\n', stderr: '' });
       expect(await service.getServerLogsSince('srv', '1m')).toMatchObject({ hasNewContent: true, hasErrors: true });
 
       expect((await service.getServerLogsSince('bad id', '1m')).logs).toBe('Invalid server ID');
@@ -760,9 +822,9 @@ describe('ServerManagementService lifecycle', () => {
       expect((await service.getServerLogsSince('srv', '1m')).logs).toBe('Server not found');
       existing = ['/app/servers/srv', '/app/servers/srv/docker-compose.yml'];
       route(/docker compose ps -aq mc/, { stdout: '' });
-      route(/docker ps -a --filter/, { stdout: '' });
+      legacyIds([]);
       expect((await service.getServerLogsSince('srv', '1m')).logs).toBe('Container not found');
-      route(/docker ps -a --filter/, () => Promise.reject(new Error('gone')));
+      legacyIds(new Error('gone'));
       expect((await service.getServerLogsSince('srv', '1m')).hasErrors).toBe(true);
     });
   });
@@ -824,7 +886,7 @@ describe('ServerManagementService lifecycle', () => {
     it('getOnlinePlayers parses the Java list output', async () => {
       spawnQueue.push({ stdout: 'There are 2 of a max of 20 players online: alice, bob', exitCode: 0 });
       expect(await service.getOnlinePlayers('srv', '25575', 'pw')).toEqual({ online: 2, max: 20, players: ['alice', 'bob'], supportsRcon: true });
-      expect((spawn as jest.Mock).mock.calls[(spawn as jest.Mock).mock.calls.length - 1][1]).toEqual(['exec', 'abc123', 'rcon-cli', '--port', '25575', '--password', 'pw', 'list']);
+      expect(mockDocker.exec.mock.lastCall).toEqual(['abc123', ['rcon-cli', '--port', '25575', '--password', 'pw', 'list']]);
 
       spawnQueue.push({ stdout: 'There are 0 of a max of 20 players online:', exitCode: 0 });
       expect((await service.getOnlinePlayers('srv', '25575')).players).toEqual([]);
@@ -838,17 +900,17 @@ describe('ServerManagementService lifecycle', () => {
 
     it('getOnlinePlayers reads the Bedrock list from the logs', async () => {
       compose = COMPOSE_BEDROCK;
-      route(/docker logs --tail 20/, { stdout: 'There are 1/10 players online: steve\n' });
+      mockDocker.logs.mockResolvedValueOnce({ stdout: 'There are 1/10 players online: steve\n', stderr: '' });
       expect(await service.getOnlinePlayers('srv', '19132')).toEqual({ online: 1, max: 10, players: ['steve'], supportsRcon: false });
 
-      route(/docker logs --tail 20/, { stdout: 'nothing\n' });
+      mockDocker.logs.mockResolvedValueOnce({ stdout: 'nothing\n', stderr: '' });
       expect((await service.getOnlinePlayers('srv', '19132')).online).toBe(0);
 
       route(/docker compose ps -aq mc/, { stdout: '' });
-      route(/docker ps -a --filter/, { stdout: '' });
+      legacyIds([]);
       expect((await service.getOnlinePlayers('srv', '19132')).supportsRcon).toBe(false);
 
-      route(/docker ps -a --filter/, () => Promise.reject(new Error('gone')));
+      legacyIds(new Error('gone'));
       expect((await service.getOnlinePlayers('srv', '19132')).online).toBe(0);
     });
 

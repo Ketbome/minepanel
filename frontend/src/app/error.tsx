@@ -28,7 +28,7 @@ export default function Error({ error, reset }: { readonly error: Error & { dige
           <Button
             onClick={() => window.location.reload()}
             variant="ghost"
-            className="text-gray-300 hover:text-white hover:bg-gray-800"
+            className="text-gray-300 hover:text-gray-100 hover:bg-gray-800"
           >
             {t('reloadPage')}
           </Button>

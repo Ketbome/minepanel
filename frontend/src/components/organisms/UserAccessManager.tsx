@@ -246,7 +246,7 @@ export function UserAccessManager() {
 
   if (isLoading) {
     return (
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardContent className="flex items-center justify-center py-10 text-gray-300">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loadingAccessControls')}
@@ -257,14 +257,14 @@ export function UserAccessManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
               <Shield className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('userInvitationsTitle')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('userInvitationsTitle')}</CardTitle>
               <CardDescription className="text-gray-400">{t('userInvitationsDesc')}</CardDescription>
             </div>
           </div>
@@ -272,17 +272,17 @@ export function UserAccessManager() {
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="invite-email" className="text-gray-200">{t('email')}</Label>
-            <Input id="invite-email" type="email" value={inviteForm.email} onChange={(event) => setInviteForm((current) => ({ ...current, email: event.target.value }))} className="bg-gray-800 border-gray-700 text-white" placeholder="name@example.com" />
+            <Input id="invite-email" type="email" value={inviteForm.email} onChange={(event) => setInviteForm((current) => ({ ...current, email: event.target.value }))} className="bg-gray-800 border-gray-700 text-gray-100" placeholder="name@example.com" />
           </div>
 
           <div className="rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
-            <p className="text-sm text-white">{t('sendInvitationEmail')}</p>
+            <p className="text-sm text-gray-100">{t('sendInvitationEmail')}</p>
             <p className="mt-1 text-xs text-gray-400">{t('sendInvitationEmailDesc')}</p>
           </div>
 
           <div className="flex items-center justify-between rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
             <div>
-              <p className="text-sm text-white">{t('grantAllPermissions')}</p>
+              <p className="text-sm text-gray-100">{t('grantAllPermissions')}</p>
               <p className="mt-1 text-xs text-gray-400">{t('grantAllPermissionsDesc')}</p>
             </div>
             <Switch checked={hasAllPermissions(inviteForm.permissions)} onCheckedChange={(checked) => setInviteForm((current) => ({ ...current, permissions: grantablePermissions(current.permissions, checked), serverAccess: checked ? [] : current.serverAccess }))} />
@@ -331,7 +331,7 @@ export function UserAccessManager() {
               <div key={invitation.id} className="space-y-3 rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3 text-sm text-gray-300">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="font-medium text-white">{invitation.email || t('invitationLinkOnly')}</div>
+                    <div className="font-medium text-gray-100">{invitation.email || t('invitationLinkOnly')}</div>
                     <div>{t('invitationExpires')}: {new Date(invitation.expiresAt).toLocaleString()}</div>
                   </div>
                   <Button type="button" variant="outline" onClick={() => handleCopyInvitation(invitation.id)} disabled={copyingInvitationId === invitation.id} className="border-gray-700 bg-gray-900 text-gray-100 hover:bg-gray-800">
@@ -351,9 +351,9 @@ export function UserAccessManager() {
         </CardContent>
       </Card>
 
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-white font-minecraft">{t('existingUsersTitle')}</CardTitle>
+          <CardTitle className="text-gray-100 font-minecraft">{t('existingUsersTitle')}</CardTitle>
           <CardDescription className="text-gray-400">{t('existingUsersDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -363,7 +363,7 @@ export function UserAccessManager() {
                 <AccordionTrigger className="px-4 py-4 text-left hover:bg-gray-800/60">
                   <div className="flex flex-1 flex-col gap-1 pr-4 md:flex-row md:items-center md:justify-between">
                     <div>
-                      <p className="font-medium text-white">{user.username}</p>
+                      <p className="font-medium text-gray-100">{user.username}</p>
                       <p className="text-sm text-gray-400">{user.email || t('noEmailAssigned')} · {user.role}</p>
                     </div>
                     <span className={`text-sm ${user.isActive ? 'text-emerald-300' : 'text-red-300'}`}>{user.isActive ? t('activeUser') : t('inactiveUser')}</span>
@@ -429,11 +429,11 @@ export function UserAccessManager() {
                       ) : null}
 
                       <div className="flex flex-wrap gap-2">
-                        <Button type="button" onClick={() => handleSaveUser(user)} disabled={user.isSaving} className="rounded-xl border border-emerald-400/40 bg-linear-to-b from-emerald-500 to-emerald-700 font-minecraft text-white shadow-lg shadow-emerald-950/40 transition-all hover:scale-[1.02] hover:from-emerald-400 hover:to-emerald-600 hover:shadow-emerald-900/50 active:scale-[0.98] disabled:scale-100 disabled:opacity-60">
+                        <Button type="button" onClick={() => handleSaveUser(user)} disabled={user.isSaving} className="rounded-xl border border-emerald-400/40 bg-linear-to-b from-emerald-500 to-emerald-700 font-minecraft text-gray-100 shadow-lg shadow-emerald-950/40 transition-all hover:scale-[1.02] hover:from-emerald-400 hover:to-emerald-600 hover:shadow-emerald-900/50 active:scale-[0.98] disabled:scale-100 disabled:opacity-60">
                           {user.isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                           {t('saveAccess')}
                         </Button>
-                        <Button type="button" onClick={() => handleDeleteUser(user)} disabled={user.isDeleting} className="rounded-xl border border-red-500/40 bg-linear-to-b from-red-500 to-red-700 font-minecraft text-white shadow-lg shadow-red-950/40 transition-all hover:scale-[1.02] hover:from-red-400 hover:to-red-600 hover:shadow-red-900/50 active:scale-[0.98] disabled:scale-100 disabled:opacity-60">
+                        <Button type="button" onClick={() => handleDeleteUser(user)} disabled={user.isDeleting} className="rounded-xl border border-red-500/40 bg-linear-to-b from-red-500 to-red-700 font-minecraft text-gray-100 shadow-lg shadow-red-950/40 transition-all hover:scale-[1.02] hover:from-red-400 hover:to-red-600 hover:shadow-red-900/50 active:scale-[0.98] disabled:scale-100 disabled:opacity-60">
                           {user.isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                           {t('deleteUserAction')}
                         </Button>

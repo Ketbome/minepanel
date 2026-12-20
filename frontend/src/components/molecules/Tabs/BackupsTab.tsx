@@ -1,7 +1,9 @@
 import { getCurrentUser } from '@/services/users/users.service';
 import type { useBackupRestore } from '@/lib/hooks/useBackupRestore';
-import { FC, useEffect, useState } from 'react';
-import { getBackupSnapshots, ResticSnapshot } from '@/services/docker/fetchs';
+import { FC, useEffect, useRef, useState } from 'react';
+import { isAxiosError } from 'axios';
+import { BackupRun, getBackupRun, getBackupSnapshots, ResticSnapshot, runBackup } from '@/services/docker/fetchs';
+import { mcToast } from '@/lib/utils/minecraft-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { BookOpen, HelpCircle, RefreshCw } from 'lucide-react';
+import { Archive, BookOpen, HelpCircle, Loader2, RefreshCw } from 'lucide-react';
 import { ServerConfig } from '@/lib/types/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useLanguage } from '@/lib/hooks/useLanguage';
@@ -39,6 +41,57 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
 
   const [isAdmin, setIsAdmin] = useState(false);
   const { restoring, restoreStatus, restore } = backupRestore;
+  const [backupRun, setBackupRun] = useState<BackupRun>({ state: 'idle' });
+  const [starting, setStarting] = useState(false);
+  const lastState = useRef<BackupRun['state'] | null>(null);
+  const backupRunning = backupRun.state === 'running';
+
+  useEffect(() => {
+    let active = true;
+    getBackupRun(config.id).then((run) => { if (active) setBackupRun(run); }).catch(() => {});
+    return () => { active = false; };
+  }, [config.id]);
+
+  // Poll only while a run is active; the toast fires on the running -> done transition.
+  useEffect(() => {
+    const previous = lastState.current;
+    lastState.current = backupRun.state;
+    if (previous === 'running' && backupRun.state === 'succeeded') {
+      mcToast.success(t('backupNowFinishedToast').replace('{name}', config.id));
+      if (config.backupMethod === 'restic' && snapshotsLoaded) void loadSnapshots();
+    }
+    if (previous === 'running' && backupRun.state === 'failed') mcToast.error(t('backupNowFailedToast').replace('{name}', config.id));
+    if (backupRun.state !== 'running') return;
+    const timer = setInterval(() => {
+      getBackupRun(config.id).then(setBackupRun).catch(() => {});
+    }, 3000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backupRun.state, config.id]);
+
+  const startBackup = async () => {
+    setStarting(true);
+    try {
+      setBackupRun(await runBackup(config.id));
+      mcToast.success(t('backupNowStarted').replace('{name}', config.id));
+    } catch (error) {
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      mcToast.error(t(status === 409 ? 'backupNowBusy' : status === 400 ? 'backupNowUnavailable' : 'backupNowFailedToast').replace('{name}', config.id));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const backupTime = (value?: string) => (value ? new Date(value).toLocaleString() : '');
+  const backupStatus = !running
+    ? t('backupNowNeedsRunning')
+    : backupRunning
+      ? t('backupNowRunning')
+      : backupRun.state === 'succeeded'
+        ? t('backupNowDone').replace('{time}', backupTime(backupRun.finishedAt))
+        : backupRun.state === 'failed'
+          ? t(backupRun.error === 'rcon' ? 'backupNowFailedRcon' : 'backupNowFailed').replace('{time}', backupTime(backupRun.finishedAt))
+          : t('backupNowDesc');
 
   useEffect(() => {
     let active = true;
@@ -93,6 +146,18 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {config.enableBackup && (
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-md bg-gray-800/70 border border-gray-700/50">
+            <div className="min-w-0 space-y-1">
+              <p className="font-minecraft text-sm text-gray-100">{t('backupNowTitle')}</p>
+              <p className={`text-xs ${backupRun.state === 'failed' && running ? 'text-red-300' : 'text-gray-400'}`} aria-live="polite">{backupStatus}</p>
+            </div>
+            <Button type="button" onClick={startBackup} disabled={!running || backupRunning || starting} className="gap-2 bg-emerald-400 text-gray-950 hover:bg-emerald-300">
+              {backupRunning || starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+              {t('backupNow')}
+            </Button>
+          </div>
+        )}
         <div className="space-y-4 p-5 rounded-md bg-gray-800/70 border border-gray-700/50">
           <div className="flex items-center justify-between">
             <Label htmlFor="enableBackup" className="text-emerald-400 font-minecraft text-md">

@@ -96,12 +96,12 @@ export const LogsDisplay: FC<LogsDisplayProps> = ({ logsContainerRef, filteredLo
 
   return (
     <CardContent className="pt-0 overflow-hidden">
-      <div className="relative border border-gray-700/50 rounded-md shadow-inner overflow-hidden">
+      <div className="mp-dark relative border border-gray-700/50 rounded-md shadow-inner overflow-hidden">
         <div className={statusBarClassName}>
           <Terminal className="h-3 w-3 mr-1" />
           {error ? t("error") : hasErrors ? t("withErrors") : t("console")}
         </div>
-        <pre ref={logsContainerRef} className={`logs-container p-4 pt-6 rounded-md overflow-x-hidden overflow-y-auto text-xs font-mono border-gray-700/50 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-gray-900 h-[600px] max-w-full break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${error ? "bg-red-950/40 text-red-300" : hasErrors ? "bg-yellow-950/20 text-emerald-400" : "bg-gray-950/80 text-emerald-400"}`}>
+        <pre ref={logsContainerRef} className={`mp-dark logs-container p-4 pt-6 rounded-md overflow-x-hidden overflow-y-auto text-xs font-mono border-gray-700/50 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-gray-900 h-[600px] max-w-full break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${error ? "bg-red-950/40 text-red-300" : hasErrors ? "bg-yellow-950/20 text-emerald-400" : "bg-gray-950/80 text-emerald-400"}`}>
           {filteredLogEntries.length > 0 ? (
             <div className="minecraft-log">
               {rows.map(({ entry, count, trace }) => {

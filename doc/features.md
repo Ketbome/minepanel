@@ -190,7 +190,7 @@ References: [itzg commands](https://docker-minecraft-server.readthedocs.io/en/la
 | Force stop     | Stops now instead of waiting for the shutdown announcement (`STOP_SERVER_ANNOUNCE_DELAY`, 60s by default). Sends `stop` over RCON so the world is still saved, and kills the container after 10s if it does not exit |
 | Console        | Commands tab over RCON (Java). Bedrock has no Commands tab yet; its commands go through `send-command` |
 | Quick actions  | Save world, toggle whitelist, set time/weather, broadcast |
-| Scheduled tasks | Auto restarts and scheduled console commands, per server in the Tasks tab. Schedule by fixed interval or standard 5-field cron expression (e.g. `0 4 * * *` = daily at 04:00, backend timezone). Rotating announcements: see below |
+| Scheduled tasks | Auto restarts and scheduled console commands, per server in the Tasks tab. Schedule by fixed interval or standard 5-field cron expression (e.g. `0 4 * * *` = daily at 04:00 in the server timezone, set in the Lifecycle tab). Rotating announcements: see below |
 
 ![Tasks tab: a restart task on a fixed interval](/img/server-tasks.webp)
 
@@ -461,7 +461,10 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Backups run on the configured interval. Archives land
+Backups run on the configured interval. **Back up now** at the top of the tab runs one extra pass
+with the same settings while the server is running, without waiting for the interval; it is also in
+the Ctrl/Cmd+K palette and the `run_backup` MCP tool. The tab shows when the last one finished or
+failed, and a failure is audited and sent as a backup notification. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
 it is the default `servers/<id>/backups`.
 
@@ -528,7 +531,7 @@ Edit from UI:
 | Tabs | Grouped by the question you are asking, not by where the value is stored: **Type**, **Game**, **Worlds**, **Access**, **Network**, **Resources**, **Lifecycle**, mods/plugins/addons, **Backups** and **Advanced** |
 | Running server | Configuration tabs stay editable while the server runs. What you save is applied the next time the panel starts or restarts it, by hand or from a scheduled task. A crash restart done by Docker's restart policy reuses the old settings. Some settings take effect the moment they are saved, so they wait until the server is stopped: Bedrock **Addons** (writes pack files), **Network** (proxy routes and the port reservation) the RCON settings in **Access** (the console and scheduled tasks use them to reach the live server), and the **Backups** switch and **Compose snippets** (turning one off would leave its container running after the server stops). Restoring a backup snapshot also needs the server stopped. Commands need the server up |
 | Simple / Advanced | The toggle above the tabs decides how much is shown. Simple hides Network, Lifecycle and Advanced plus the JVM options, unless the server already has something set in one of them — a tab you have configured is never hidden. The choice is per browser and applies to every server |
-| Ctrl/Cmd+K | Palette that jumps straight to any tab or setting by name (accents optional) and scrolls to the field; picking a setting simple mode hides switches to Advanced. Tabs locked by the server state show greyed out there too |
+| Ctrl/Cmd+K | Works on every panel page (or the search field in the header and the server sidebar). Jumps to any page, settings page or server you can open, and on a server's page to any of its tabs or settings by name (accents optional), scrolling to the field; picking a setting simple mode hides switches to Advanced, and tabs locked by the server state show greyed out. Type a server's name to start, stop or restart it: stop and restart ask first (Enter confirms, Esc goes back). It also creates a server, switches the language and turns the season theme on or off |
 
 ## Server Resources (Java)
 
@@ -665,6 +668,7 @@ This integration sends notifications; it does not receive chat commands.
 | Feature          | Description                               |
 | ---------------- | ----------------------------------------- |
 | Multi-language   | EN, ES, NL, DE, FR, PL, RU, PT, TR        |
+| Light and dark   | Dark by default. The sun/moon button in the header, Settings > Preferences > Theme or the Ctrl/Cmd+K palette switch to Light, and Preferences also offers System, which follows your device. The choice is kept per browser. Logs, the command console and code output stay dark; season themes keep their art in Light |
 | Multi-arch       | x86_64, ARM64 (Pi, Apple Silicon)         |
 | Notifications | Discord webhooks, SMTP email, Telegram, ntfy and Slack for server events and alerts with address, version and modpack. "Started"/"restarted" is sent once the server answers a status ping (not when the container starts); after 20 minutes without an answer a warning is sent instead |
 | MC Proxy Router  | Single port for Java servers via hostname; started and configured by the panel |
@@ -673,8 +677,10 @@ This integration sends notifications; it does not receive chat commands.
 | Update notices   | Release notes for every version between yours and the newest, flagged when a change is breaking |
 | One-click update | Admins can pull and recreate the stack from the panel, with automatic rollback if it does not come back |
 | End Portal expedition | Hidden first-person Minecraft-like run in Settings > Danger Zone, see below |
-| Halloween theme | From October 24 to November 1 the panel and these docs dress up in hand-built voxel art, with a few surprises for the curious. The pumpkin in the header turns it off in your browser; `NEXT_PUBLIC_SEASONAL_THEME=false` turns it off in your panel for every user |
-| Christmas theme | From December 1 to January 6 it snows on the panel and these docs: string lights on the header, a tree in the sidebar, a snowman by the login form and a few gifts for the curious. The gift in the header turns it off in your browser; the same `NEXT_PUBLIC_SEASONAL_THEME=false` turns it off for every user |
+| Halloween theme | From October 1 to November 1 the panel and these docs dress up in hand-built voxel art, with a few surprises for the curious. The pumpkin in the header turns it off in your browser; `NEXT_PUBLIC_SEASONAL_THEME=false` turns it off in your panel for every user |
+| Christmas theme | From December 1 to January 6 it snows on the panel and these docs: string lights on the header, a tree in the sidebar, a snowman by the login form and a few gifts for the curious. Until Christmas Eve the tree counts down the days of Advent, and from December 28 to January 5 the surprise is fireworks for the New Year. The gift in the header turns it off in your browser; the same `NEXT_PUBLIC_SEASONAL_THEME=false` turns it off for every user |
+| Easter theme | From Palm Sunday to the Sunday after Easter (in 2027, March 21 to April 4) a bunny sits in the sidebar and painted eggs hang from the header. Poke the bunny and six eggs hide across the panel, one per page; find them all to fill the basket. Your progress stays in your browser until next Easter. The egg in the header turns the theme off in your browser |
+| May party | May 13 to 19 is Minecraft's birthday: a cake sits in the sidebar, and blowing out its five candles throws confetti. May 20 to 26 is Minepanel's anniversary: the logo wears a party hat and shows its age, and a poke throws confetti. Pennants hang from the header both weeks. The party hat in the header turns it off in your browser |
 
 ### End Portal expedition
 

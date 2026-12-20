@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Terminal, AlertTriangle, Shield, MapPin, Heart, Diamond, MessageSquare, Save, ShieldCheck, ShieldOff, Sun, Moon, CloudRain, Globe, Skull, Package, Sparkles, Zap, Target, Swords, Bug, Flame, Eye, EyeOff, Sunrise, Mountain, Wind, Bomb, Gift, Eraser, Navigation } from "lucide-react";
+import { Terminal, AlertTriangle, Shield, MapPin, Heart, Diamond, MessageSquare, Save, ShieldCheck, ShieldOff, Sun, Moon, CloudRain, Globe, Skull, Package, Sparkles, ListChecks, Zap, Target, Swords, Bug, Flame, Eye, EyeOff, Sunrise, Mountain, Wind, Bomb, Gift, Eraser, Navigation } from "lucide-react";
 import { CommandWorkbench } from "../commands/command-workbench";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { executeServerCommand, updateSpawnPoint } from "@/services/docker/fetchs";
@@ -177,11 +177,11 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
         )}
 
         <div className="flex gap-2 border-b border-gray-700/50 pb-2">
-          <Button type="button" variant={activeSection === "commands" ? "default" : "ghost"} size="sm" aria-pressed={activeSection === "commands"} onClick={() => setActiveSection("commands")} className={activeSection === "commands" ? "bg-[var(--mc-emerald)]/15 text-[var(--mc-emerald)] hover:bg-[var(--mc-emerald)]/20" : "text-gray-400 hover:text-white hover:bg-gray-700/50"}>
+          <Button type="button" variant={activeSection === "commands" ? "default" : "ghost"} size="sm" aria-pressed={activeSection === "commands"} onClick={() => setActiveSection("commands")} className={activeSection === "commands" ? "bg-[var(--mc-emerald)]/15 text-[var(--mc-emerald)] hover:bg-[var(--mc-emerald)]/20" : "text-gray-400 hover:text-gray-100 hover:bg-gray-700/50"}>
             <Terminal className="h-4 w-4 mr-1" />
             {t("commands")}
           </Button>
-          <Button type="button" variant={activeSection === "world" ? "default" : "ghost"} size="sm" aria-pressed={activeSection === "world"} onClick={() => setActiveSection("world")} disabled={!isServerRunning} className={activeSection === "world" ? "bg-[var(--mc-emerald)]/15 text-[var(--mc-emerald)] hover:bg-[var(--mc-emerald)]/20" : "text-gray-400 hover:text-white hover:bg-gray-700/50"}>
+          <Button type="button" variant={activeSection === "world" ? "default" : "ghost"} size="sm" aria-pressed={activeSection === "world"} onClick={() => setActiveSection("world")} disabled={!isServerRunning} className={activeSection === "world" ? "bg-[var(--mc-emerald)]/15 text-[var(--mc-emerald)] hover:bg-[var(--mc-emerald)]/20" : "text-gray-400 hover:text-gray-100 hover:bg-gray-700/50"}>
             <Globe className="h-4 w-4 mr-1" />
             {t("world")}
           </Button>
@@ -200,18 +200,18 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
                 <span className="font-minecraft text-sm text-gray-200">{t("quickActions")}</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-                <Button type="button" variant="outline" size="sm" onClick={handleSaveWorld} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={handleSaveWorld} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   <Save className="h-3 w-3" /> {t("saveWorld")}
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => handleWhitelistToggle(true)} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleWhitelistToggle(true)} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   <ShieldCheck className="h-3 w-3" /> {t("whitelistOn")}
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => handleWhitelistToggle(false)} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleWhitelistToggle(false)} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   <ShieldOff className="h-3 w-3" /> {t("whitelistOff")}
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="outline" size="sm" className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                    <Button type="button" variant="outline" size="sm" className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                       <Sun className="h-3 w-3" /> {t("timeWeather")}
                     </Button>
                   </DropdownMenuTrigger>
@@ -234,7 +234,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
               </div>
               {/* Broadcast */}
               <div className="flex gap-2">
-                <Input value={broadcastMsg} onChange={(e) => setBroadcastMsg(e.target.value)} placeholder={t("broadcastPlaceholder")} className="flex-1 h-8 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200 placeholder:text-gray-500" onKeyDown={(e) => e.key === "Enter" && handleBroadcast()} />
+                <Input aria-label={t("broadcastPlaceholder")} value={broadcastMsg} onChange={(e) => setBroadcastMsg(e.target.value)} placeholder={t("broadcastPlaceholder")} className="flex-1 h-8 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200 placeholder:text-gray-500" onKeyDown={(e) => e.key === "Enter" && handleBroadcast()} />
                 <Button type="button" size="sm" onClick={handleBroadcast} disabled={!broadcastMsg.trim()} className="gap-1">
                   <MessageSquare className="h-3 w-3" /> {t("broadcast")}
                 </Button>
@@ -256,7 +256,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="outline" size="sm" className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                    <Button type="button" variant="outline" size="sm" className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                       <Swords className="h-3 w-3" /> {t("difficulty")}
                     </Button>
                   </DropdownMenuTrigger>
@@ -277,7 +277,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
                 </DropdownMenu>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="outline" size="sm" className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                    <Button type="button" variant="outline" size="sm" className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                       <Sun className="h-3 w-3" /> {t("time")}
                     </Button>
                   </DropdownMenuTrigger>
@@ -298,7 +298,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
                 </DropdownMenu>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="outline" size="sm" className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                    <Button type="button" variant="outline" size="sm" className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                       <CloudRain className="h-3 w-3" /> {t("weather")}
                     </Button>
                   </DropdownMenuTrigger>
@@ -314,13 +314,13 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button type="button" variant="outline" size="sm" onClick={handleSetWorldSpawn} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={handleSetWorldSpawn} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   <MapPin className="h-3 w-3" /> {t("setSpawn")}
                 </Button>
               </div>
               {/* World Border */}
               <div className="flex gap-2">
-                <Input value={borderSize} onChange={(e) => setBorderSize(e.target.value)} placeholder="1000" className="w-24 h-8 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200" />
+                <Input aria-label={t("setWorldBorder")} value={borderSize} onChange={(e) => setBorderSize(e.target.value)} placeholder="1000" className="w-24 h-8 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200" />
                 <Button type="button" size="sm" onClick={() => handleWorldBorder(borderSize)} className="gap-1 text-xs">
                   <Target className="h-3 w-3" /> {t("setWorldBorder")}
                 </Button>
@@ -330,7 +330,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
             {/* Gamerules */}
             <div className="p-3 bg-gray-800/50 rounded-lg border border-gray-700/50">
               <div className="flex items-center gap-2 mb-3">
-                <Sparkles className="h-4 w-4 text-purple-400" />
+                <ListChecks className="h-4 w-4 text-gray-400" />
                 <span className="font-minecraft text-sm text-gray-200">{t("gamerules")}</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -376,29 +376,29 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
                 <Button type="button" variant="outline" size="sm" onClick={handleKillAllMobs} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-red-600/20 hover:border-red-500 hover:text-red-400">
                   <Skull className="h-3 w-3" /> {t("killAllMobs")}
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => handleKillEntities("minecraft:zombie")} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleKillEntities("minecraft:zombie")} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   <Bug className="h-3 w-3" /> {t("killZombies")}
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={handleClearDroppedItems} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={handleClearDroppedItems} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   <Eraser className="h-3 w-3" /> {t("clearItems")}
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => handleKillEntities("minecraft:experience_orb")} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleKillEntities("minecraft:experience_orb")} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   <Sparkles className="h-3 w-3" /> {t("clearXPOrbs")}
                 </Button>
               </div>
               {/* Summon Entities */}
               <p className="text-xs text-gray-400 mb-2">{t("summonEntities")}:</p>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("zombie")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("zombie")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   Zombie
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("skeleton")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("skeleton")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   Skeleton
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("creeper")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("creeper")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   Creeper
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("enderman")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("enderman")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   Enderman
                 </Button>
                 <Button type="button" variant="outline" size="sm" onClick={() => handleSummon("wither")} className="text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-red-600/20 hover:border-red-500 hover:text-red-400">
@@ -422,7 +422,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
                 <Button type="button" variant="outline" size="sm" onClick={() => runCommand("give @a minecraft:diamond 64", t("itemsGiven"))} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-cyan-600/20 hover:border-cyan-500 hover:text-cyan-400">
                   <Diamond className="h-3 w-3" /> 64 💎
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => runCommand("give @a minecraft:netherite_ingot 16", t("itemsGiven"))} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => runCommand("give @a minecraft:netherite_ingot 16", t("itemsGiven"))} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   16 Netherite
                 </Button>
                 <Button type="button" variant="outline" size="sm" onClick={() => runCommand("give @a minecraft:golden_apple 16", t("itemsGiven"))} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-yellow-600/20 hover:border-yellow-500 hover:text-yellow-400">
@@ -444,7 +444,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
                 <Button type="button" variant="outline" size="sm" onClick={() => runCommand("effect give @a minecraft:strength 300 2", t("effectGiven"))} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-red-600/20 hover:border-red-500 hover:text-red-400">
                   <Swords className="h-3 w-3" /> Strength III
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => runCommand("effect clear @a", t("effectsCleared"))} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white">
+                <Button type="button" variant="outline" size="sm" onClick={() => runCommand("effect clear @a", t("effectsCleared"))} className="text-xs gap-1 bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100">
                   <Eraser className="h-3 w-3" /> {t("clearAll")}
                 </Button>
               </div>
@@ -457,7 +457,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
                 <Button type="button" size="sm" onClick={() => runCommand(`tp @a ${tpCoords.x} ${tpCoords.y} ${tpCoords.z}`, `${t("playerTeleported")} (${tpCoords.x}, ${tpCoords.y}, ${tpCoords.z})`)} className="gap-1 text-xs">
                   <Navigation className="h-3 w-3" /> TP All
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={handleSaveDefaultSpawnPoint} disabled={savingSpawnPoint} className="gap-1 text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-white" title={t("defaultSpawnPointDesc")}>
+                <Button type="button" variant="outline" size="sm" onClick={handleSaveDefaultSpawnPoint} disabled={savingSpawnPoint} className="gap-1 text-xs bg-gray-800/60 border-gray-600 text-gray-200 hover:bg-gray-700 hover:text-gray-100" title={t("defaultSpawnPointDesc")}>
                   <MapPin className="h-3 w-3" /> {t("saveAsDefaultSpawn")}
                 </Button>
               </div>

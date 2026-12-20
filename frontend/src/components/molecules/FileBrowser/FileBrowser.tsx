@@ -739,7 +739,7 @@ export const FileBrowser: FC<FileBrowserProps> = ({ serverId, minecraftVersion, 
           <DialogHeader>
             <DialogTitle className="text-gray-200">{t("rename")}</DialogTitle>
           </DialogHeader>
-          <Input
+          <Input aria-label={t("rename")}
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
             placeholder={t("newName")}

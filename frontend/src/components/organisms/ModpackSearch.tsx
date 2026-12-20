@@ -32,7 +32,7 @@ export function ModpackSearch({ onSearch, isLoading }: ModpackSearchProps) {
       <div className="flex gap-2">
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10" />
-          <input
+          <input aria-label={t("searchModpacks")}
             type="text"
             placeholder={t("searchModpacks")}
             value={searchQuery}
@@ -55,7 +55,7 @@ export function ModpackSearch({ onSearch, isLoading }: ModpackSearchProps) {
           <div className="space-y-2">
             <label className="text-sm text-gray-300 font-medium">{t("sortBy")}</label>
             <Select value={sortField.toString()} onValueChange={(value) => setSortField(parseInt(value))}>
-              <SelectTrigger className="bg-gray-900 border-gray-700 text-white">
+              <SelectTrigger className="bg-gray-900 border-gray-700 text-gray-100">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-gray-700">
@@ -71,7 +71,7 @@ export function ModpackSearch({ onSearch, isLoading }: ModpackSearchProps) {
           <div className="space-y-2">
             <label className="text-sm text-gray-300 font-medium">{t("sortOrder")}</label>
             <Select value={sortOrder} onValueChange={(value: "asc" | "desc") => setSortOrder(value)}>
-              <SelectTrigger className="bg-gray-900 border-gray-700 text-white">
+              <SelectTrigger className="bg-gray-900 border-gray-700 text-gray-100">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-gray-700">

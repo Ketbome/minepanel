@@ -1,0 +1,9 @@
+# Trivy exceptions for the published images. Every entry needs a statement (why it does not
+# apply or why it cannot be fixed yet) and an expired_at date, after which it fails again.
+#
+# vulnerabilities:
+#   - id: CVE-2026-00000
+#     paths: ["usr/local/bin/docker"]
+#     statement: Not reachable: the panel never calls the affected API. Revisit with the next docker-cli release.
+#     expired_at: 2027-03-01
+vulnerabilities: []

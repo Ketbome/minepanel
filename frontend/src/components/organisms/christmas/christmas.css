@@ -1,7 +1,7 @@
 /* Christmas season: only applies while <html data-season="christmas">, which the lazy season
    layer sets. Acid green stays the one UI accent; red, gold and ice live only in the art. */
 
-:root[data-season='christmas'] {
+:root[data-season='christmas']:not(.light) {
   --background: #0a1220;
   --foreground: #eef3fb;
   --card: #0f1a2c;
@@ -36,7 +36,7 @@
   --color-gray-950: #070d18;
 }
 
-:root[data-season='christmas'] .mp-blueprint {
+:root[data-season='christmas']:not(.light) .mp-blueprint {
   background-color: var(--mc-frame);
   background-image:
     radial-gradient(ellipse 70% 45% at 50% 110%, rgba(255, 196, 61, 0.06), transparent 70%),
@@ -46,7 +46,7 @@
   background-size: auto, auto, 48px 48px, 48px 48px;
 }
 
-:root[data-season='christmas'] .mc-panel {
+:root[data-season='christmas']:not(.light) .mc-panel {
   box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.08), inset -3px -3px 0 rgba(0, 0, 0, 0.5), 6px 6px 0 rgba(120, 170, 255, 0.12);
 }
 
@@ -170,6 +170,21 @@
 
 .xm-tree.is-poked .xm-voxel {
   transform: scale(1.06, 0.94) translateY(3%);
+}
+
+.xm-door {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  translate: -50% 0;
+  padding: 1px 4px;
+  font-size: 9px;
+  line-height: 1.2;
+  color: #fff1b8;
+  background: rgb(10 20 40 / 0.85);
+  border: 1px solid rgb(255 211 77 / 0.55);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .xm-tree.is-full .xm-glow {
@@ -400,6 +415,23 @@
   to { transform: translate(var(--sx), var(--sy)); opacity: 0; }
 }
 
+.xm-fireworks {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: linear-gradient(rgb(3 7 18 / 0.9), rgb(10 22 48 / 0.75));
+  animation: xm-fade-in 0.6s steps(6);
+}
+
+.xm-fireworks canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
 .xm-storm__hud {
   position: absolute;
   left: 50%;
@@ -431,6 +463,7 @@
   .xm-snowman,
   .xm-aurora i,
   .xm-storm,
+  .xm-fireworks,
   .xm-gift:not(:disabled):hover .xm-voxel {
     animation: none !important;
   }

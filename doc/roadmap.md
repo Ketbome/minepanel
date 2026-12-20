@@ -1,18 +1,18 @@
 ---
 title: Roadmap - Minepanel
-description: Minepanel development roadmap. What's shipped (Velocity networks, multi-channel alerts, player insights, mod tracking, roles and SSO) and what's planned (API tokens and MCP server, on-demand backups, multi-node, public API).
+description: Minepanel development roadmap. What's shipped (API tokens and an MCP server, Velocity networks, multi-channel alerts, player insights, roles and SSO), what v1.14 added (a lighter backend, a light theme, Ctrl/Cmd+K, on-demand backups) and what's planned (multi-node, public API docs).
 head:
   - - meta
     - property: og:title
       content: Minepanel Roadmap
   - - meta
     - property: og:description
-      content: What's shipped and what's next for Minepanel. API tokens and an MCP server, on-demand backups, multi-node servers, and a public API.
+      content: What's shipped and what's next for Minepanel. A lighter backend, a light theme and on-demand backups in v1.14, then multi-node servers and public API docs.
 ---
 
 # Roadmap
 
-What's shipped and what's planned for Minepanel. Current stable line: `v1.13.x`.
+What's shipped and what's planned for Minepanel. Current stable line: `v1.14.x`.
 
 ```mermaid
 flowchart LR
@@ -138,17 +138,57 @@ Already available in the current stable line.
 - Panel data on bind mounts or named volumes, host paths auto-detected (see [Storage & Scaling](/storage-scaling))
 - Multi-arch images (x86_64, ARM64)
 
+### ✅ API tokens and MCP server
+
+- Personal API tokens for scripts and automations: scoped to the user's permissions and servers,
+  read-only option, expiry, revocable
+- An MCP endpoint, so AI agents (Claude, Cursor, VS Code…) can operate the panel with exactly
+  the permissions of the token they use (see [MCP](/mcp))
+
 ---
 
-## In progress / next (v1.14+)
+## ✅ Shipped in v1.14
+
+Released as v1.14.0 in December 2026.
+
+### Lighter, faster backend
+
+- SQLite through better-sqlite3 instead of sql.js: the database is no longer rewritten whole
+  every few seconds, and the backend used about 100 MiB of memory instead of about 270 MiB in our measurements
+- Server status, stats, logs and commands through the Docker Engine API instead of spawning the
+  `docker` CLI for each call
+- Status changes pushed to the browser over SSE instead of polled
+- CPU % measured over wall time, so it is also right on Podman
+
+### Panel
+
+- A panel-wide Ctrl/Cmd+K palette: pages, servers, start/stop/restart, settings and backups
+- A light theme, with dark as the default (Dark, Light or System, per browser)
+- A quieter login, fewer looping animations, the system's reduced-motion setting respected, and
+  labeled inputs for screen readers
+
+### Backups
+
+- On-demand backups: **Back up now** in the Backups tab, Ctrl/Cmd+K and the MCP `run_backup`
+  tool, for running Java servers
+
+### Seasons
+
+- One tested calendar: Halloween all of October; Advent (December 1–27) and New Year
+  (December 28 – January 5) inside Christmas
+- Easter, with an egg hunt across the panel
+- A May party for Minecraft's birthday (May 13–19) and Minepanel's anniversary (May 20–26)
+
+### Release checks
+
+- A smoke test of the backend image against real Docker in CI
+- Security checks in CI: workflow and Dockerfile linting, image scanning and build attestations
+
+---
+
+## Planned (v1.15+)
 
 Smaller, high-value items that fit the current single-node architecture.
-
-### API tokens and MCP server (in development)
-
-- Personal, scoped and revocable API tokens, so scripts and automations can call the panel
-- An MCP endpoint so AI agents can operate the panel with exactly a token's permissions
-- Details in [Public API](#public-api)
 
 ### Bedrock console commands
 
@@ -157,7 +197,6 @@ Smaller, high-value items that fit the current single-node architecture.
 
 ### Backups
 
-- On-demand backup creation (see [Cloud backups](#cloud-backups))
 - More flexible backup scheduling (beyond the current `backupInterval`)
 
 ---
@@ -280,10 +319,9 @@ Velocity networks with Paper-family backends are available (see
 
 ### Public API
 
-- 🚧 In development: token / API-key authentication for automation and third parties
-  (personal, scoped to the user's permissions and servers, read-only option, expiry, revocable)
-- 🚧 In development: MCP server, so AI agents (Claude, Cursor, VS Code…) can operate the panel
-  with exactly the permissions of the token they use
+- ~~Token authentication for automation and third parties~~ ✅ Shipped (see
+  [API tokens and MCP server](#api-tokens-and-mcp-server))
+- ~~MCP server for AI agents~~ ✅ Shipped
 - Reference docs and SDKs (JS, Python)
 - Generic outbound webhooks (custom HTTP endpoints) next to the Discord, email, Telegram, ntfy
   and Slack notifications
@@ -300,11 +338,11 @@ Velocity networks with Paper-family backends are available (see
 
 ## Quick wins (anytime)
 
-- Dark/Light mode toggle
-- Keyboard shortcuts: shipped for the file manager, the Commands tab and the server editor
-  palette (Ctrl/Cmd+K); still planned panel-wide
+- ~~Dark/Light mode toggle~~ ✅ Shipped (Dark, Light or System, per browser)
+- ~~Keyboard shortcuts~~ ✅ Shipped (file manager, Commands tab, and a panel-wide Ctrl/Cmd+K
+  palette for pages, servers and start/stop/restart)
 - ~~Favorites (frequent servers at top)~~ ✅ Shipped (star a server; stored in the browser)
-- Global search (across servers, players and files; the Ctrl/Cmd+K palette covers one server's settings)
+- Global search (across players and files; the Ctrl/Cmd+K palette covers pages, servers and one server's settings)
 - ~~Copy server (clone configuration)~~ ✅ Shipped
 - ~~Bulk actions (start/stop multiple)~~ ✅ Shipped (select servers on the Servers page, then start or stop them)
 - Server groups/folders
@@ -332,11 +370,11 @@ gantt
     v1.7-1.10 Dashboard, worlds, i18n      :done, a1, 2026-01-14, 2026-06-13
     v1.11 Roles, audit, tasks, metrics     :done, a2, 2026-06-14, 2026-08-19
     v1.12 server.json, mods, mc-router     :done, a3, 2026-08-20, 2026-09-26
-    v1.13 Insights, Velocity, alerts       :done, a4, 2026-09-27, 2026-10-14
+    v1.13 Insights, Velocity, MCP          :done, a4, 2026-09-27, 2026-12-18
+    v1.14 Performance, UI, backups         :done, a5, 2026-12-18, 2026-12-21
 
     section Next
-    v1.14 API tokens, MCP                  :active, a5, 2026-10-15, 2026-11-30
-    v1.15 Backups, Bedrock commands        :a6, 2026-12-01, 2027-02-28
+    v1.15 Backup schedules, Bedrock        :a6, 2027-01-01, 2027-02-28
 
     section Later
     Public API docs, SDKs, webhooks        :a7, 2027-03-01, 2027-05-31
@@ -350,15 +388,14 @@ gantt
 | Jan–Jun 2026    | v1.7–1.10   | **Shipped** ✅ | Dashboard, World Library, multi-language, Bedrock addons, mods search |
 | Jun–Aug 2026    | v1.11       | **Shipped** ✅ | Roles & audit log, invitations, scheduled tasks, metrics history, command palette |
 | Aug–Sep 2026    | v1.12       | **Shipped** ✅ | `server.json` as source of truth, pinned mods, panel-managed mc-router, in-panel updates |
-| Sep–Oct 2026    | v1.13       | **Shipped** ✅ | Player insights, Mod Watch, Velocity, multi-channel alerts, guided server.properties editor |
-| Oct–Nov 2026    | v1.14       | **Next**       | API tokens, MCP server                                              |
-| Dec 2026–Feb 2027 | v1.15     | **Next**       | On-demand backup, flexible backup scheduling, Bedrock console commands |
+| Sep–Dec 2026    | v1.13       | **Shipped** ✅ | Player insights, Mod Watch, Velocity, multi-channel alerts, guided server.properties editor, API tokens, MCP server |
+| Dec 2026        | v1.14       | **Shipped** ✅ | better-sqlite3, Docker Engine API, SSE status, light theme, Ctrl/Cmd+K, on-demand backup, new seasons |
+| Jan–Feb 2027    | v1.15       | **Planned**    | Flexible backup scheduling, Bedrock console commands                |
 | Mar–May 2027    | v1.16+      | **Later**      | Public API reference docs and SDKs, generic outbound webhooks       |
 | Jun 2027        | —           | **Spike**      | Multi-node design spike: decides whether v2.x is built at all       |
 
-Bedrock's NetherNet transport ([#324](https://github.com/Ketbome/minepanel/issues/324)) has no
-date on purpose: it is done as soon as Mojang drops RakNet from a preview or fixes the iOS
-handshake, ahead of anything above, because without it Bedrock players can no longer join.
+Bedrock's NetherNet transport ([#324](https://github.com/Ketbome/minepanel/issues/324)) shipped
+in v1.13, ahead of the plan, because without it Bedrock 26.60+ players could no longer join.
 The marketplace and panel plugins (Phase 4) have no date.
 
 ---

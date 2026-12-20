@@ -13,11 +13,14 @@ import { UsersService } from '../users/services/users.service';
 import { AccessControlService } from '../users/services/access-control.service';
 import { AuditLogService } from '../users/services/audit-log.service';
 import { VanillaTweaksService } from 'src/vanilla-tweaks/vanilla-tweaks.service';
+import { ServerStatusEventsService, StatusChange } from './server-status-events.service';
+import { Subject, firstValueFrom, toArray } from 'rxjs';
 
 
 const vanillaTweaks = { lookup: jest.fn() };
 describe('ServerManagementController', () => {
   let controller: ServerManagementController;
+  const statusChanges = new Subject<StatusChange>();
   const mockReq = { user: { userId: 1 } };
   let serverService: jest.Mocked<ServerManagementService>;
   let dockerComposeService: jest.Mocked<DockerComposeService>;
@@ -40,6 +43,8 @@ describe('ServerManagementController', () => {
       getAllServersStatus: jest.fn(),
       getServerInfo: jest.fn(),
       restoreBackup: jest.fn(),
+      startBackup: jest.fn(),
+      getBackupRun: jest.fn(),
       startServer: jest.fn(),
       stopServer: jest.fn(),
       restartServer: jest.fn(),
@@ -132,6 +137,7 @@ describe('ServerManagementController', () => {
         { provide: AccessControlService, useValue: mockAccessControlService },
         { provide: AuditLogService, useValue: auditLogService },
         { provide: VanillaTweaksService, useValue: vanillaTweaks },
+        { provide: ServerStatusEventsService, useValue: { changes: () => statusChanges.asObservable() } },
       ],
     }).compile();
 
@@ -158,6 +164,37 @@ describe('ServerManagementController', () => {
       const result = await controller.getAllServersStatus(mockReq);
 
       expect(result).toEqual(mockStatus);
+    });
+  });
+
+  describe('statusEventsStream', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('sends a snapshot, then the changes of visible servers, holding early ones until the snapshot', async () => {
+      jest.useFakeTimers();
+      accessControlService.getVisibleServerIds.mockImplementation((_, ids) => ids.filter((id) => id !== 'secret'));
+      let answer: (value: Record<string, string>) => void = () => {};
+      serverService.getAllServersStatus.mockReturnValue(new Promise((resolve) => (answer = resolve)) as any);
+
+      const stream = await controller.statusEventsStream(mockReq);
+      const received = firstValueFrom(stream.pipe(toArray()));
+      statusChanges.next({ serverId: 'a', status: 'starting' });
+      statusChanges.next({ serverId: 'secret', status: 'running' });
+      answer({ a: 'stopped', secret: 'stopped' });
+      await jest.advanceTimersByTimeAsync(0);
+      statusChanges.next({ serverId: 'a', status: 'running' });
+      await jest.advanceTimersByTimeAsync(25_000);
+      await jest.advanceTimersByTimeAsync(10 * 60_000);
+
+      const events = await received;
+      expect(events.slice(0, 4)).toEqual([
+        { type: 'snapshot', data: { a: 'stopped' } },
+        { type: 'status', data: { serverId: 'a', status: 'starting' } },
+        { type: 'status', data: { serverId: 'a', status: 'running' } },
+        { data: '', comment: 'ping' },
+      ]);
+      // Closed at ten minutes and no longer listening.
+      expect(statusChanges.observed).toBe(false);
     });
   });
 
@@ -1304,6 +1341,39 @@ describe('ServerManagementController', () => {
       expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({
         action: 'restore_backup', actorUserId: 1, serverId: 'srv', outcome: 'success', summary: expect.stringContaining('snapshot-id'), metadata: result,
       }));
+    });
+
+    it('starts an on-demand backup only for Java servers with backups enabled', async () => {
+      await expect(controller.runBackup(req, 'srv')).rejects.toThrow(NotFoundException);
+      for (const overrides of [{ edition: 'BEDROCK' }, { enableBackup: false }]) {
+        dockerComposeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, edition: 'JAVA', enableBackup: true, ...overrides } as any);
+        await expect(controller.runBackup(req, 'srv')).rejects.toThrow(BadRequestException);
+      }
+      expect(serverService.startBackup).not.toHaveBeenCalled();
+    });
+
+    it('audits the start of a backup and its failure', async () => {
+      dockerComposeService.getServerConfig.mockResolvedValue({ serverExists: true, edition: 'JAVA', enableBackup: true } as any);
+      const run = { state: 'running', startedAt: '2026-12-20T00:00:00.000Z' };
+      serverService.startBackup.mockResolvedValue(run as any);
+      expect(await controller.runBackup(req, 'srv')).toBe(run);
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'run_backup', serverId: 'srv', outcome: 'success' }));
+      const onFailure = serverService.startBackup.mock.calls[0][1] as () => Promise<void>;
+      await onFailure();
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'run_backup', serverId: 'srv', outcome: 'error' }));
+    });
+
+    it('checks server access before backup endpoints', async () => {
+      accessControlService.assertServerAccess.mockImplementation(() => { throw new ForbiddenException(); });
+      await expect(controller.runBackup(req, 'srv')).rejects.toThrow(ForbiddenException);
+      await expect(controller.getBackupRun(req, 'srv')).rejects.toThrow(ForbiddenException);
+      expect(serverService.startBackup).not.toHaveBeenCalled();
+      expect(serverService.getBackupRun).not.toHaveBeenCalled();
+    });
+
+    it('returns the backup run state', async () => {
+      serverService.getBackupRun.mockReturnValue({ state: 'idle' });
+      expect(await controller.getBackupRun(req, 'srv')).toEqual({ state: 'idle' });
     });
 
     it('serves info, snapshots, status and player lists', async () => {

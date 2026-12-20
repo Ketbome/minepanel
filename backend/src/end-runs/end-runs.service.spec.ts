@@ -9,7 +9,7 @@ describe('EndRunsService', () => {
   let service: EndRunsService;
 
   beforeEach(async () => {
-    db = await new DataSource({ type: 'sqljs', entities: [EndRun, Users], synchronize: true }).initialize();
+    db = await new DataSource({ type: 'better-sqlite3', database: ':memory:', entities: [EndRun, Users], synchronize: true }).initialize();
     await db.getRepository(Users).save([{ username: 'ana' }, { username: 'bob' }, { username: 'cid' }]);
     service = new EndRunsService(db.getRepository(EndRun));
   });

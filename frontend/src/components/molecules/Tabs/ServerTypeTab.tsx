@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import { HelpCircle, RefreshCw, Sparkles, Coffee, Smartphone } from 'lucide-react';
+import { HelpCircle, RefreshCw, Coffee, Smartphone } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ServerConfig, ServerEdition, ServerType } from '@/lib/types/types';
 import Image from 'next/image';
@@ -68,7 +68,7 @@ const ServerTypeOption: FC<ServerTypeOptionProps> = ({
       <div className="relative flex items-center justify-center w-10 h-10 rounded-md bg-gray-800/70 border border-gray-700/50 shrink-0">
         <Image src={icon} alt={title} width={24} height={24} />
         {badge && (
-          <div className="absolute -top-1 -right-1 bg-amber-500 text-black text-xs px-1 rounded text-[8px] font-bold">
+          <div className="absolute -top-1 -right-1 bg-amber-500 text-black px-1 rounded text-[10px] font-bold">
             {badge}
           </div>
         )}
@@ -303,7 +303,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                 onChange={(e) => updateConfig('minecraftVersion', e.target.value)}
                 placeholder="1.20.4"
                 disabled={!canChangeVersion}
-                className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 text-white disabled:opacity-70"
+                className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 text-gray-100 disabled:opacity-70"
               />
             ) : (
               <Select
@@ -311,16 +311,15 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                 onValueChange={(value) => updateConfig('minecraftVersion', value)}
                 disabled={loading || !canChangeVersion}
               >
-                <SelectTrigger className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 text-white">
+                <SelectTrigger className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 text-gray-100">
                   <SelectValue placeholder={loading ? t('loadingVersions') : t('selectVersion')} />
                 </SelectTrigger>
                 <SelectContent className="bg-gray-800 border-gray-700 max-h-[300px]">
                   <SelectItem
                     value="latest"
-                    className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                    className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                   >
                     <div className="flex items-center gap-2">
-                      <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
                       <span>latest{latestRelease ? ` (${latestRelease})` : ''}</span>
                       <Badge className="bg-yellow-500/20 text-yellow-400 text-xs border-yellow-500/30">
                         {t('latest')}
@@ -332,10 +331,9 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                     <>
                       <SelectItem
                         value={latestRelease}
-                        className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                        className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                       >
                         <div className="flex items-center gap-2">
-                          <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
                           <span>{latestRelease}</span>
                           <Badge className="bg-yellow-500/20 text-yellow-400 text-xs border-yellow-500/30">
                             {t('latest')}
@@ -355,7 +353,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                         <SelectItem
                           key={`recommended-${version.id}`}
                           value={version.id}
-                          className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                          className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                         >
                           <div className="flex items-center gap-2">
                             <span>{version.id}</span>
@@ -376,7 +374,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                     <SelectItem
                       key={version.id}
                       value={version.id}
-                      className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                      className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                     >
                       {version.id}
                     </SelectItem>
@@ -387,8 +385,8 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
             <p className="text-xs text-gray-400">{t('minecraftVersionDesc')}</p>
             {!canChangeVersion && <p className="text-xs text-amber-300">{t('changeServerVersionDenied')}</p>}
             {!loading && versions.length > 0 && (
-              <div className="flex items-center gap-2 text-xs text-emerald-400/70">
-                <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="flex items-center gap-2 text-xs text-emerald-400">
+                <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 <span>
                   {versions.length} {t('versionsAvailable')}
                 </span>
@@ -434,16 +432,15 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
               onValueChange={(value) => updateConfig('minecraftVersion', value)}
               disabled={!canChangeVersion}
             >
-              <SelectTrigger className="bg-gray-800/70 border-gray-700/50 focus:border-green-500/50 focus:ring-green-500/30 text-white">
+              <SelectTrigger className="bg-gray-800/70 border-gray-700/50 focus:border-green-500/50 focus:ring-green-500/30 text-gray-100">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-800 border-gray-700">
                 <SelectItem
                   value="LATEST"
-                  className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                  className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                 >
                   <div className="flex items-center gap-2">
-                    <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
                     <span>LATEST</span>
                     <Badge className="bg-yellow-500/20 text-yellow-400 text-xs border-yellow-500/30">
                       {t('autoUpdate')}
@@ -452,7 +449,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                 </SelectItem>
                 <SelectItem
                   value="PREVIEW"
-                  className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                  className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                 >
                   <div className="flex items-center gap-2">
                     <span>PREVIEW</span>
@@ -463,7 +460,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                 </SelectItem>
                 <SelectItem
                   value="PREVIOUS"
-                  className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                  className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                 >
                   PREVIOUS
                 </SelectItem>
@@ -544,7 +541,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
               </SelectContent>
             </Select>
             {showCustomDockerImage && (
-              <Input
+              <Input aria-label={t('dockerImageCustom')}
                 value={config.dockerImage}
                 onChange={(e) => updateConfig('dockerImage', e.target.value)}
                 placeholder="java25"

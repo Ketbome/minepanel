@@ -125,14 +125,14 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
               <User className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('accountSettings')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('accountSettings')}</CardTitle>
               <CardDescription className="text-gray-400">{t('yourUsername')}</CardDescription>
             </div>
           </div>
@@ -151,7 +151,7 @@ export default function AccountSettingsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-gray-200">{t('email')}</Label>
-                <Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="bg-gray-800 border-gray-700 text-white" placeholder="name@example.com" />
+                <Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="bg-gray-800 border-gray-700 text-gray-100" placeholder="name@example.com" />
                 <p className="text-xs text-gray-500">{t('yourEmail')}</p>
               </div>
               <Button type="button" onClick={handleUpdateProfile} disabled={isUpdatingProfile} className="bg-emerald-400 hover:bg-emerald-300 text-gray-950 font-minecraft">
@@ -164,7 +164,7 @@ export default function AccountSettingsPage() {
                   <p className="text-xs text-amber-100/80">{t('emailChangeCodeSentDesc')}</p>
                   <div className="space-y-2">
                     <Label htmlFor="email-confirmation-code" className="text-gray-200">{t('emailConfirmationCode')}</Label>
-                    <Input id="email-confirmation-code" value={confirmationCode} onChange={(event) => setConfirmationCode(event.target.value)} className="bg-gray-800 border-gray-700 text-white" placeholder="123456" />
+                    <Input id="email-confirmation-code" value={confirmationCode} onChange={(event) => setConfirmationCode(event.target.value)} className="bg-gray-800 border-gray-700 text-gray-100" placeholder="123456" />
                   </div>
                   <Button type="button" onClick={handleConfirmEmail} disabled={isConfirmingEmail} className="bg-emerald-400 hover:bg-emerald-300 text-gray-950 font-minecraft">
                     {isConfirmingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -177,14 +177,14 @@ export default function AccountSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
               <Lock className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('securitySettings')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('securitySettings')}</CardTitle>
               <CardDescription className="text-gray-400">{t('securitySettingsDesc')}</CardDescription>
             </div>
           </div>
@@ -219,8 +219,8 @@ export default function AccountSettingsPage() {
             <div key={field.id} className="space-y-2">
               <Label htmlFor={field.id} className="text-gray-200">{field.label}</Label>
               <div className="relative">
-                <Input id={field.id} type={field.shown ? 'text' : 'password'} value={field.value} onChange={(event) => field.setter(event.target.value)} className="bg-gray-800 border-gray-700 pr-10 text-white" placeholder="••••••••" />
-                <button type="button" onClick={field.toggle} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white">
+                <Input id={field.id} type={field.shown ? 'text' : 'password'} value={field.value} onChange={(event) => field.setter(event.target.value)} className="bg-gray-800 border-gray-700 pr-10 text-gray-100" placeholder="••••••••" />
+                <button type="button" onClick={field.toggle} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-100">
                   {field.shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
