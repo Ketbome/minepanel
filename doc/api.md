@@ -220,6 +220,11 @@ timestamp, a Unix timestamp, or a duration such as `10m` or `1h30m`; anything el
   rules in `help gamerule`)
 - `GET /servers/:id/backups/snapshots` — restic snapshots of the server's backups; `400` unless
   the backup method is `restic`. Returns snapshots for the server hostname. Failures come back as `{ success: false, error }`
+- `POST /servers/:id/backups/run` — starts one backup now (`backup now` in the sidecar) and returns
+  `202 { state: 'running', startedAt }`. Java with backups enabled and the server running, else `400`;
+  `409` while a backup, restore, start or stop is in progress. Needs access to the server, like start/stop
+- `GET /servers/:id/backups/run` — the last on-demand run since the backend started:
+  `{ state: 'idle' | 'running' | 'succeeded' | 'failed', startedAt?, finishedAt?, error?: 'rcon' | 'failed' | 'timeout' }`
 - `POST /servers/:id/backups/snapshots/:snapshotId/restore` — admin only, Java with restic enabled. Stop the server from the panel first. Pass the full snapshot ID. Returns `{ previousData }` naming the retained directory alongside `mc-data`, or `null` if there was no previous data directory. A conflicting lifecycle operation or an existing game container returns `409`. A successful restore replaces the previous rollback copy. The game must use the server’s `mc-data` mount as its data directory. Additional mounts under `/data` are supported only for the panel-managed read-only world libraries.
 - `GET /servers/:id/players/whitelist`, `GET /servers/:id/players/ops`,
   `GET /servers/:id/players/banned` — the lists from the server's JSON files

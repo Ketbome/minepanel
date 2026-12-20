@@ -58,7 +58,7 @@ client that can send a header (all of the above).
 | Troubleshooting | `diagnose_server`, `get_logs`, `get_resource_history` |
 | Mods | `list_installed_mods`, `add_mods`, `remove_mods` |
 | Console and players | `send_command`, `list_online_players`, `get_player_lists`, `list_players`, `get_player` |
-| Worlds and backups | `list_worlds`, `select_world`, `list_backups` |
+| Worlds and backups | `list_worlds`, `select_world`, `list_backups`, `run_backup` |
 | Files | `list_files`, `read_file`, `write_file`, `make_directory`, `rename_file`, `delete_file` |
 | Scheduled tasks | `list_tasks`, `create_task`, `update_task`, `delete_task`, `run_task` |
 | Panel | `get_system_stats` |

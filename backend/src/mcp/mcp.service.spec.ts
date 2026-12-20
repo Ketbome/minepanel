@@ -72,6 +72,14 @@ describe('McpService', () => {
     expect(request).toHaveBeenCalledWith({ method: 'POST', path: '/servers/lobby/start' });
   });
 
+  it('starts an on-demand backup through POST /servers/:id/backups/run', async () => {
+    const api = { request: jest.fn().mockResolvedValue({ state: 'running' }) };
+    const tool = MCP_TOOLS.find((entry) => entry.name === 'run_backup')!;
+    expect(tool.getOnly).toBe(false);
+    await tool.run({ serverId: 'lobby' }, api as any);
+    expect(api.request).toHaveBeenCalledWith({ method: 'POST', path: '/servers/lobby/backups/run' });
+  });
+
   it('reports API errors as tool errors', async () => {
     request.mockRejectedValue(new PanelApiError(403, '403: You do not have access to this server'));
     const result = await (await connect()).callTool({ name: 'get_server', arguments: { serverId: 'b' } });

@@ -40,6 +40,8 @@ describe('ServerManagementController', () => {
       getAllServersStatus: jest.fn(),
       getServerInfo: jest.fn(),
       restoreBackup: jest.fn(),
+      startBackup: jest.fn(),
+      getBackupRun: jest.fn(),
       startServer: jest.fn(),
       stopServer: jest.fn(),
       restartServer: jest.fn(),
@@ -1304,6 +1306,39 @@ describe('ServerManagementController', () => {
       expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({
         action: 'restore_backup', actorUserId: 1, serverId: 'srv', outcome: 'success', summary: expect.stringContaining('snapshot-id'), metadata: result,
       }));
+    });
+
+    it('starts an on-demand backup only for Java servers with backups enabled', async () => {
+      await expect(controller.runBackup(req, 'srv')).rejects.toThrow(NotFoundException);
+      for (const overrides of [{ edition: 'BEDROCK' }, { enableBackup: false }]) {
+        dockerComposeService.getServerConfig.mockResolvedValueOnce({ serverExists: true, edition: 'JAVA', enableBackup: true, ...overrides } as any);
+        await expect(controller.runBackup(req, 'srv')).rejects.toThrow(BadRequestException);
+      }
+      expect(serverService.startBackup).not.toHaveBeenCalled();
+    });
+
+    it('audits the start of a backup and its failure', async () => {
+      dockerComposeService.getServerConfig.mockResolvedValue({ serverExists: true, edition: 'JAVA', enableBackup: true } as any);
+      const run = { state: 'running', startedAt: '2026-12-20T00:00:00.000Z' };
+      serverService.startBackup.mockResolvedValue(run as any);
+      expect(await controller.runBackup(req, 'srv')).toBe(run);
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'run_backup', serverId: 'srv', outcome: 'success' }));
+      const onFailure = serverService.startBackup.mock.calls[0][1] as () => Promise<void>;
+      await onFailure();
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'run_backup', serverId: 'srv', outcome: 'error' }));
+    });
+
+    it('checks server access before backup endpoints', async () => {
+      accessControlService.assertServerAccess.mockImplementation(() => { throw new ForbiddenException(); });
+      await expect(controller.runBackup(req, 'srv')).rejects.toThrow(ForbiddenException);
+      await expect(controller.getBackupRun(req, 'srv')).rejects.toThrow(ForbiddenException);
+      expect(serverService.startBackup).not.toHaveBeenCalled();
+      expect(serverService.getBackupRun).not.toHaveBeenCalled();
+    });
+
+    it('returns the backup run state', async () => {
+      serverService.getBackupRun.mockReturnValue({ state: 'idle' });
+      expect(await controller.getBackupRun(req, 'srv')).toEqual({ state: 'idle' });
     });
 
     it('serves info, snapshots, status and player lists', async () => {

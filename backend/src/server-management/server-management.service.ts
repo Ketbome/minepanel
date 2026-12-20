@@ -157,6 +157,12 @@ const REGISTRY_GAMERULES = [
   'tnt_explosion_drop_decay', 'universal_anger', 'water_source_conversion',
 ];
 
+export type BackupRun =
+  | { state: 'idle' }
+  | { state: 'running'; startedAt: string }
+  | { state: 'succeeded'; startedAt: string; finishedAt: string }
+  | { state: 'failed'; startedAt: string; finishedAt: string; error: 'rcon' | 'failed' | 'timeout' };
+
 @Injectable()
 export class ServerManagementService {
   private readonly deletionGuards = new Set<ServerDeletionGuard>();
@@ -164,6 +170,8 @@ export class ServerManagementService {
 
   private readonly restoring = new Set<string>();
   private readonly lifecycleOperations = new Map<string, number>();
+  private readonly backupRuns = new Map<string, BackupRun>();
+  private readonly BACKUP_RUN_TIMEOUT_MS = 6 * 60 * 60_000;
 
   private async duringLifecycle(serverId: string, operation: () => Promise<boolean>): Promise<boolean> {
     if (this.restoring.has(serverId)) return false;
@@ -2015,6 +2023,60 @@ export class ServerManagementService {
     } finally {
       this.restoring.delete(serverId);
     }
+  }
+
+  getBackupRun(serverId: string): BackupRun {
+    return this.backupRuns.get(serverId) ?? { state: 'idle' };
+  }
+
+  // Runs one pass of the mc-backup sidecar (`backup now`) in the background, so it only works
+  // while the server and its sidecar run. The run is tracked in memory; the sidecar finishes it
+  // even if the panel restarts.
+  async startBackup(serverId: string, onFailure?: () => Promise<void>): Promise<BackupRun> {
+    if (!this.validateServerId(serverId) || !this.hostDirIsKnown(serverId)) throw new BadRequestException('Invalid server directory');
+    const previous = this.backupRuns.get(serverId);
+    if (previous?.state === 'running' || this.restoring.has(serverId) || this.lifecycleOperations.has(serverId)) {
+      throw new ConflictException('A server operation is in progress');
+    }
+    const run: BackupRun = { state: 'running', startedAt: new Date().toISOString() };
+    this.backupRuns.set(serverId, run);
+    const backup = (await this.runningServiceId(serverId, 'mc')) ? await this.runningServiceId(serverId, 'backup') : '';
+    if (!backup) {
+      if (previous) this.backupRuns.set(serverId, previous);
+      else this.backupRuns.delete(serverId);
+      throw new BadRequestException('The server and its backup container must be running');
+    }
+    void this.finishBackup(serverId, backup, run.startedAt, onFailure);
+    return run;
+  }
+
+  private async runningServiceId(serverId: string, service: string): Promise<string> {
+    const options = this.getComposeExecOptions(serverId);
+    try {
+      const { stdout, exitCode } = await this.executeProcess('docker', ['compose', 'ps', '-q', service], { cwd: options.cwd as string, env: options.env });
+      return exitCode === 0 ? stdout.trim().split('\n')[0] : '';
+    } catch {
+      return '';
+    }
+  }
+
+  private async finishBackup(serverId: string, containerId: string, startedAt: string, onFailure?: () => Promise<void>): Promise<void> {
+    let error: 'rcon' | 'failed' | 'timeout' | undefined;
+    try {
+      const { stdout, stderr, exitCode } = await this.executeProcess('docker', ['exec', containerId, 'backup', 'now'], { timeout: this.BACKUP_RUN_TIMEOUT_MS });
+      const output = `${stdout}\n${stderr}`;
+      if (output.includes('Unable to turn saving off')) error = 'rcon';
+      else if (exitCode === null) error = 'timeout';
+      else if (exitCode !== 0 || output.includes('Backup failed with exit code')) error = 'failed';
+    } catch {
+      error = 'failed';
+    }
+    const finishedAt = new Date().toISOString();
+    this.backupRuns.set(serverId, error ? { state: 'failed', startedAt, finishedAt, error } : { state: 'succeeded', startedAt, finishedAt });
+    if (!error) return;
+    this.logger.warn(`On-demand backup of ${serverId} failed (${error})`);
+    await this.notificationsService.sendOperationalAlert('backup', serverId, 'An on-demand backup failed. Check the backup container logs.').catch(() => undefined);
+    await onFailure?.().catch(() => undefined);
   }
 
   async readPlayerLogWindow(serverId: string, since: Date, until: Date): Promise<{ runId: string; running: boolean; logs: string; truncated: boolean } | null> {
