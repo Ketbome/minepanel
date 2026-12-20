@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Shield, User, KeyRound, KeySquare, Palette, Network, SlidersHorizontal, AlertTriangle, ScrollText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/lib/hooks/useLanguage';
+import { settingsLinks } from '@/lib/settings-links';
 import { getCurrentUser, type User as CurrentUser } from '@/services/users/users.service';
 
 const iconClassName = 'h-4 w-4 shrink-0';
@@ -21,31 +21,7 @@ export function SettingsNav() {
       .catch(() => setCurrentUser(null));
   }, []);
 
-  const canManageUsers = currentUser?.role === 'ADMIN' || currentUser?.access.permissions.manageUsers;
-
-  const items = [
-    { href: '/dashboard/settings/account', label: t('settingsNavAccount'), icon: User },
-    ...(canManageUsers
-      ? [
-          { href: '/dashboard/settings/access', label: t('settingsNavAccess'), icon: Shield },
-          { href: '/dashboard/settings/audit', label: t('settingsNavAudit'), icon: ScrollText },
-        ]
-      : []),
-    ...((currentUser?.role === 'ADMIN' || currentUser?.access.permissions.accessAllServers)
-      ? [{ href: '/dashboard/settings/integrations', label: t('settingsNavIntegrations'), icon: KeyRound }]
-      : []),
-    ...((currentUser?.role === 'ADMIN' || currentUser?.access.permissions.useApiTokens)
-      ? [{ href: '/dashboard/settings/api-tokens', label: t('settingsNavApiTokens'), icon: KeySquare }]
-      : []),
-    { href: '/dashboard/settings/preferences', label: t('settingsNavPreferences'), icon: Palette },
-    ...((currentUser?.role === 'ADMIN' || currentUser?.access.permissions.accessAllServers)
-      ? [
-          { href: '/dashboard/settings/network', label: t('settingsNavNetwork'), icon: Network },
-          { href: '/dashboard/settings/defaults', label: t('settingsNavDefaults'), icon: SlidersHorizontal },
-        ]
-      : []),
-    { href: '/dashboard/settings/danger', label: t('settingsNavDanger'), icon: AlertTriangle },
-  ];
+  const items = settingsLinks(currentUser).map((link) => ({ ...link, label: t(link.label) }));
 
   return (
     <aside className="mc-panel h-fit p-3">

@@ -14,6 +14,7 @@ import { getSessionUser, type SessionUser } from '@/services/auth/auth.service';
 import { GitHubStarButton } from '@/components/molecules/GitHubStarButton';
 import { AchievementsTrophy } from './settings/end/AchievementsTrophy';
 import { SeasonHeader, SeasonLantern, SeasonToggle } from './season';
+import { PaletteButton } from './CommandPalette';
 
 type Crumb = { label: string; href?: string };
 
@@ -112,6 +113,12 @@ export function DashboardHeader() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          {!serverMatch && (
+            <>
+              <PaletteButton collapsed className="h-11 w-11 md:hidden" />
+              <PaletteButton className="hidden w-56 md:flex" />
+            </>
+          )}
           <SeasonLantern />
           <SeasonToggle />
           <AchievementsTrophy label={t('achievements')} lockedLabel={t('achievementsLocked')} />
