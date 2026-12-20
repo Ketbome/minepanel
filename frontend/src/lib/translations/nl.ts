@@ -2482,4 +2482,10 @@ export const nl: Record<TranslationKey, string> = {
   christmasOpened: "{n} van {total} geopend",
   christmasAllOpened: "Je hebt ze allemaal geopend. Fijne feestdagen!",
   christmasClearSky: "Lucht opklaren",
+  christmasAdventDoor: "Dag {n} van 24",
+  newYearFireworks: "Vuurwerk boven het paneel. Klik om er nog een af te steken. Esc beëindigt de show.",
+  newYearGreeting: "Gelukkig nieuwjaar {year}!",
+  newYearEnd: "Show beëindigen",
+  newYearFireworksStill: "Vuurwerk boven het paneel. Esc beëindigt de show.",
+  newYearLaunch: "Vuurpijl afsteken",
 };

@@ -44,6 +44,8 @@ jobs:
               - 'package.json'
             frontend:
               - 'frontend/**'
+              - 'scripts/season-art/**'
+              - 'doc/.vitepress/theme/season/**'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'package.json'
@@ -115,6 +117,7 @@ jobs:
       - run: pnpm --filter ./frontend lint
       - run: pnpm --filter ./frontend exec tsc --noEmit
       - run: pnpm --filter ./frontend build
+      - run: node --test scripts/season-art/calendar.test.mjs
 
   # The production backend image against real Docker and a real Minecraft server: create,
   # start, RCON, graceful stop, persistence across a backend restart, delete.

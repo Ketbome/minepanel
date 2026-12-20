@@ -2447,6 +2447,12 @@ export const en = {
   christmasOpened: "Opened {n} of {total}",
   christmasAllOpened: "You opened them all. Happy holidays!",
   christmasClearSky: "Clear the sky",
+  christmasAdventDoor: "Day {n} of 24",
+  newYearFireworks: "Fireworks over the panel. Click to launch one more. Esc ends the show.",
+  newYearGreeting: "Happy New Year {year}!",
+  newYearEnd: "End the show",
+  newYearFireworksStill: "Fireworks over the panel. Esc ends the show.",
+  newYearLaunch: "Launch a rocket",
 };
 
 export type TranslationKey = keyof typeof en;

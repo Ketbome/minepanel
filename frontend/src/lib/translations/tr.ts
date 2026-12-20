@@ -2522,4 +2522,10 @@ export const tr: Record<TranslationKey, string> = {
   christmasOpened: "{total} taneden {n} açıldı",
   christmasAllOpened: "Hepsini açtın. Mutlu yıllar!",
   christmasClearSky: "Gökyüzünü aç",
+  christmasAdventDoor: "24 günün {n}. günü",
+  newYearFireworks: "Panelin üzerinde havai fişekler. Bir tane daha atmak için tıkla. Esc gösteriyi bitirir.",
+  newYearGreeting: "Mutlu yıllar, {year}!",
+  newYearEnd: "Gösteriyi bitir",
+  newYearFireworksStill: "Panelin üzerinde havai fişekler. Esc gösteriyi bitirir.",
+  newYearLaunch: "Bir fişek at",
 };
