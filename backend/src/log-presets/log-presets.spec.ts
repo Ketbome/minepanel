@@ -17,7 +17,7 @@ describe('log presets', () => {
   let store: { readConfig: jest.Mock };
 
   beforeEach(async () => {
-    db = await new DataSource({ type: 'sqljs', entities: [LogPreset, Users], synchronize: true }).initialize();
+    db = await new DataSource({ type: 'better-sqlite3', database: ':memory:', entities: [LogPreset, Users], synchronize: true }).initialize();
     await db.getRepository(Users).save([{ username: 'ana' }, { username: 'bob' }]);
     management = { registerDeletionGuard: jest.fn().mockReturnValue(jest.fn()) };
     store = { readConfig: jest.fn().mockResolvedValue({ id: 'srv' }) };

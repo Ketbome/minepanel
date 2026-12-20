@@ -1,0 +1,219 @@
+/* May party: only applies while <html data-season="party">, which the lazy season layer sets.
+   It is Minepanel's own week, so the usual palette stays; only the backdrop gets a warm tint. */
+
+:root[data-season='party']:not(.light) .mp-blueprint {
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% 110%, rgba(247, 168, 200, 0.07), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 80% -10%, rgba(255, 211, 77, 0.07), transparent 70%),
+    linear-gradient(rgba(157, 255, 63, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(157, 255, 63, 0.03) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+}
+
+/* ---------------------------------------------------------------- voxel art */
+
+.pa-voxel {
+  display: block;
+  overflow: visible;
+}
+
+.pa-voxel path {
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.pa-voxel [data-part='shadow'] {
+  opacity: 0.5;
+}
+
+/* ---------------------------------------------------------------- pieces */
+
+.pa-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: filter 0.2s, opacity 0.2s;
+}
+
+.pa-toggle[aria-pressed='false'] {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.55;
+}
+
+.pa-toggle:hover {
+  opacity: 1;
+}
+
+.pa-cake,
+.pa-logo {
+  position: relative;
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pa-toggle:focus-visible,
+.pa-cake:focus-visible,
+.pa-logo:focus-visible {
+  outline: 2px solid var(--mc-emerald);
+  outline-offset: 4px;
+}
+
+.pa-cake .pa-voxel {
+  transition: transform 0.12s steps(2);
+}
+
+.pa-cake.is-poked .pa-voxel {
+  transform: scale(1.06, 0.94) translateY(3%);
+}
+
+/* a blown-out candle loses its flame */
+.pa-cake [data-part='f0'] { opacity: var(--f0, 1); }
+.pa-cake [data-part='f1'] { opacity: var(--f1, 1); }
+.pa-cake [data-part='f2'] { opacity: var(--f2, 1); }
+.pa-cake [data-part='f3'] { opacity: var(--f3, 1); }
+.pa-cake [data-part='f4'] { opacity: var(--f4, 1); }
+
+.pa-cake [data-part^='f'] {
+  animation: pa-flicker 1.8s infinite;
+}
+
+@keyframes pa-flicker {
+  0%, 100% { filter: none; }
+  50% { filter: brightness(1.25); }
+}
+
+.pa-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pa-hat {
+  position: relative;
+  z-index: 1;
+  width: 46%;
+  margin-bottom: -18%;
+  rotate: 12deg;
+  translate: 12% 0;
+}
+
+.pa-logo.is-bouncing .pa-hat {
+  animation: pa-bounce 0.55s steps(10);
+}
+
+@keyframes pa-bounce {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-40%) rotate(-14deg); }
+  70% { transform: translateY(6%); }
+}
+
+.pa-logo-img {
+  width: 100%;
+  height: auto;
+}
+
+.pa-age {
+  margin-top: 4px;
+  padding: 1px 4px;
+  font-size: 9px;
+  line-height: 1.2;
+  color: #fff3c4;
+  background: rgb(10 14 8 / 0.85);
+  border: 1px solid rgb(157 255 63 / 0.5);
+  white-space: nowrap;
+}
+
+.pa-login {
+  width: 100%;
+  filter: drop-shadow(0 0 18px rgba(255, 211, 77, 0.14));
+}
+
+/* paper pennants hanging from a string along the bottom of the header */
+.pa-pennants {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 18px;
+  overflow: hidden;
+  pointer-events: none;
+  border-top: 1.5px solid #3a4a3a;
+}
+
+.pa-pennants i {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-top: 13px solid var(--c);
+  opacity: 0.85;
+}
+
+.pa-pennants i:nth-child(5n + 1) { --c: #9dff3f; }
+.pa-pennants i:nth-child(5n + 2) { --c: #4aa8ff; }
+.pa-pennants i:nth-child(5n + 3) { --c: #ffd34d; }
+.pa-pennants i:nth-child(5n + 4) { --c: #ff6b6b; }
+.pa-pennants i:nth-child(5n + 5) { --c: #c3a6f2; }
+
+/* ---------------------------------------------------------------- the party */
+
+.pa-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pa-confetti.is-fading {
+  animation: pa-fade 2.5s ease-in forwards;
+}
+
+@keyframes pa-fade {
+  to { opacity: 0; }
+}
+
+.pa-news {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 61;
+  translate: -50% 0;
+  max-width: min(92vw, 480px);
+  padding: 10px 16px;
+  color: var(--color-gray-200);
+  font-size: 13px;
+  background: rgba(10, 14, 8, 0.9);
+  border: 2px solid #2c3a2c;
+  box-shadow: 4px 4px 0 rgba(157, 255, 63, 0.18);
+  cursor: pointer;
+  animation: pa-rise 0.3s steps(5);
+}
+
+@keyframes pa-rise {
+  from { opacity: 0; translate: -50% 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-cake [data-part^='f'],
+  .pa-logo.is-bouncing .pa-hat,
+  .pa-news {
+    animation: none !important;
+  }
+
+  .pa-cake .pa-voxel {
+    transition: none;
+  }
+}

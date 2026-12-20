@@ -129,13 +129,14 @@ Design system (Minecraft GUI, converged with the docs brand):
   Check both themes; `ThemeToggle.tsx` (header) and Preferences > Theme switch it.
 - No perpetual decorative motion in operating screens (no floating item rows or bobbing
   header icons); motion is for state changes.
-  The one exception is the season themes (`components/organisms/halloween/` and
-  `components/organisms/christmas/`, gated by `useSeasonStore` in `lib/store/season-store.ts`):
-  app code imports only the wrappers in `components/organisms/season/index.tsx`, which render
+  The one exception is the season themes (`components/organisms/halloween/`,
+  `components/organisms/christmas/`, `components/organisms/easter/` and `components/organisms/party/`, gated by `useSeasonStore` in `lib/store/season-store.ts`,
+  dates in the generated `lib/season-calendar.js`): app code imports only the wrappers in
+  `components/organisms/season/index.tsx` (a `PARTS` map per season), which render
   nothing out of season and lazy-load the art, CSS and sounds. Each season's colors are token
   overrides under `:root[data-season='<season>']`; art colors (pumpkin orange, Christmas red and
   gold) stay in the art and its light, never on buttons. Easter eggs start only from a user action
-  (pumpkin or tree clicks, the Konami code) and every animation stops under
+  (pumpkin, tree, bunny, cake or logo clicks, the Konami code) and every animation stops under
   `prefers-reduced-motion`.
 
 Auth/session patterns:
@@ -430,6 +431,11 @@ Routing and data flow:
 
 - `dashboard/servers/[server]` route param is the source of truth for selected server ID.
 - Keep service hooks (`useServerConfig`, `useServerStatus`) aligned with API endpoints.
+- Server status is pushed over SSE: `useStatusStream` (`lib/hooks/useStatusStream.ts`) shares one
+  `EventSource` per tab (`lib/store/status-stream-store.ts`), held only while the tab is visible.
+  Each (re)connect first calls `/all-status` through axios, which refreshes an expired session; the
+  browser's own EventSource retry cannot. Consumers poll only while `connected` is false. Do not
+  open another EventSource per component: browsers allow six HTTP/1.1 connections per origin.
 - Do not move API logic into presentation components.
 
 i18n:
