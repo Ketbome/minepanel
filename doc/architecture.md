@@ -25,7 +25,7 @@ flowchart LR
 | --- | --- | --- |
 | Frontend | `frontend` container (Next.js) | Talks only to the backend API |
 | Backend | `backend` container (NestJS) | Owns `servers/` and `data/`, drives Docker through the socket |
-| Database | `data/minepanel.db` (SQLite via better-sqlite3) | Users, settings, audit, metrics, player sessions. Every change is written to the file as it happens, so a crash loses nothing that was saved. Stop the backend before copying or editing the file. After a crash, start this version once before downgrading to 1.13 or older |
+| Database | `data/minepanel.db` (SQLite via better-sqlite3) | Users, settings, audit, metrics, player sessions. Every change is written to the file as it happens, so a crash loses nothing that was saved. Stop the backend before copying or editing the file. After a crash, start the backend once and stop it cleanly before copying, editing or downgrading to 1.13 or older: the file alone can still hold unfinished changes until SQLite rolls them back on the next start |
 | Minecraft servers | One compose project per server | `itzg/minecraft-server` or `itzg/minecraft-bedrock-server` |
 | Edge proxy | Its own compose project | mc-router in `data/proxy/` or Velocity in `data/velocity/`, never both |
 
