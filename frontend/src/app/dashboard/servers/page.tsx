@@ -75,6 +75,9 @@ import { getCurrentUser } from '@/services/users/users.service';
 import { getProxyMappings, getProxyStatus } from '@/services/network.service';
 import { PageTitle } from '@/components/molecules/PageTitle';
 
+// Square like the inventory slots; pulse only without reduced motion; visible in forced colors.
+const placeholder = 'rounded-none motion-reduce:animate-none forced-colors:bg-[GrayText] forced-color-adjust-none';
+
 type ServerInfo = {
   id: string;
   name: string;
@@ -283,6 +286,18 @@ function Dashboard() {
       console.error('Error loading server information:', error);
     }
   }, []);
+
+  // A live region only announces changes, so the status text arrives after the empty region.
+  const showSkeleton = servers.length === 0 && isLoading;
+  const [announceLoading, setAnnounceLoading] = useState(false);
+  useEffect(() => {
+    if (!showSkeleton) return;
+    const timer = setTimeout(() => setAnnounceLoading(true), 100);
+    return () => {
+      clearTimeout(timer);
+      setAnnounceLoading(false);
+    };
+  }, [showSkeleton]);
 
   const { statuses: streamed, connected } = useStatusStream();
   const serverCount = servers.length;
@@ -590,17 +605,20 @@ function Dashboard() {
       </div>
 
       <div>
-        {servers.length === 0 && isLoading ? (
-          <div className="flex flex-col gap-2.5" aria-busy="true" aria-label={t('loading')}>
+        <p role="status" className="sr-only">
+          {showSkeleton && announceLoading ? t('loading') : ''}
+        </p>
+        {showSkeleton ? (
+          <div className="flex flex-col gap-2.5" aria-busy="true" aria-hidden="true" inert>
             {Array.from({ length: 4 }, (_, index) => (
               <div key={index} className="mc-panel flex items-center gap-4 px-3 py-2.5 sm:px-4">
-                <Skeleton className="h-10 w-10 shrink-0 rounded-none" />
+                <Skeleton className={`h-10 w-10 shrink-0 ${placeholder}`} />
                 <div className="flex-1 space-y-2">
-                  <Skeleton className="h-3.5 w-32 rounded-none" />
-                  <Skeleton className="h-3 w-52 max-w-full rounded-none" />
+                  <Skeleton className={`h-3.5 w-32 ${placeholder}`} />
+                  <Skeleton className={`h-3 w-52 max-w-full ${placeholder}`} />
                 </div>
-                <Skeleton className="hidden h-3 w-28 rounded-none md:block" />
-                <Skeleton className="h-6 w-24 shrink-0 rounded-none" />
+                <Skeleton className={`hidden h-3 w-28 md:block ${placeholder}`} />
+                <Skeleton className={`h-6 w-24 shrink-0 ${placeholder}`} />
               </div>
             ))}
           </div>
