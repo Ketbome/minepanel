@@ -22,7 +22,13 @@ RUN pnpm --filter ./backend --prod --legacy deploy /out/backend
 
 FROM base AS runner
 
-RUN apk add --no-cache docker-cli docker-cli-compose supervisor
+# Only node runs here: npm, npx, corepack (with its pnpm shims) and yarn from the base image are dead weight that
+# image scanners flag (npm bundles its own tar). apk upgrade picks up Alpine fixes that land
+# between Node image releases.
+RUN apk upgrade --no-cache && apk add --no-cache docker-cli docker-cli-compose supervisor && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+      /usr/local/bin/pnpm /usr/local/bin/pnpx
 
 # Set by CI so the panel can tell which release it is running.
 ARG APP_VERSION=dev

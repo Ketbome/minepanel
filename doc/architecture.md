@@ -25,7 +25,7 @@ flowchart LR
 | --- | --- | --- |
 | Frontend | `frontend` container (Next.js) | Talks only to the backend API |
 | Backend | `backend` container (NestJS) | Owns `servers/` and `data/`, drives Docker through the socket |
-| Database | `data/minepanel.db` (SQLite via sql.js) | Users, settings, audit, metrics, player sessions. Held in memory and written to disk every few seconds and on shutdown, so stop the backend before copying or editing the file. Each save goes to `minepanel.db.tmp` and is renamed over the database, so a crash never leaves a half-written file |
+| Database | `data/minepanel.db` (SQLite via better-sqlite3) | Users, settings, audit, metrics, player sessions. Every change is written to the file as it happens, so a crash loses nothing that was saved. Stop the backend before copying or editing the file. After a crash, start the backend once and stop it cleanly before copying, editing or downgrading to 1.13 or older: the file alone can still hold unfinished changes until SQLite rolls them back on the next start |
 | Minecraft servers | One compose project per server | `itzg/minecraft-server` or `itzg/minecraft-bedrock-server` |
 | Edge proxy | Its own compose project | mc-router in `data/proxy/` or Velocity in `data/velocity/`, never both |
 
@@ -53,20 +53,22 @@ recovery; unavailable samples do not clear incidents. Crash log tails remain Dis
 
 ### Backend (NestJS)
 
-- **Tech:** NestJS, TypeScript, TypeORM + sql.js (SQLite), Passport.js, bcrypt
+- **Tech:** NestJS, TypeScript, TypeORM + better-sqlite3 (SQLite), Passport.js, bcrypt
 - **Role:** REST API, Docker management, authentication
 
 ### Docker Integration
 
-The backend runs the `docker` / `docker compose` CLI against the mounted
-`/var/run/docker.sock` to:
+The backend talks to the Docker daemon through the mounted `/var/run/docker.sock` (or
+`DOCKER_HOST`, a unix socket or plain `tcp://` such as a socket proxy). Status, stats, logs and
+commands use the Docker Engine API directly; only `docker compose` runs as a CLI:
 
 | Task | How |
 | --- | --- |
 | Start / stop / restart | `docker compose up -d` / `down` in the server's folder |
-| Logs | Bounded `docker logs` windows |
-| Console commands | `rcon-cli` inside the container (RCON) |
-| Resources and uptime | `docker stats`, `.State.StartedAt` |
+| Logs | Bounded container log reads (Engine API) |
+| Console commands | `rcon-cli` inside the container (RCON), through an Engine API exec |
+| Resources and uptime | One-shot container stats, `.State.StartedAt` |
+| Live status | Docker events, pushed to open pages over SSE (`/servers/status-events`) |
 | Players and version | The bundled `mc-monitor` probe (Java and Bedrock) |
 
 ## Data Flow
@@ -172,7 +174,8 @@ Access to the Docker socket is root access to the host. Only give Minepanel acco
 you trust with that.
 :::
 
-Optional: Use [Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy) for additional security.
+Optional: Use [Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy) for additional security,
+and point the backend at it with `DOCKER_HOST=tcp://<proxy>:2375`.
 
 ## BASE_DIR Explained
 
@@ -201,7 +204,7 @@ This is the same pattern used by Portainer, Yacht, and other Docker management p
 | ---------- | --------------------- | ----------------------------- |
 | Frontend   | Next.js               | SSR, great DX                 |
 | Backend    | NestJS                | TypeScript native, modular    |
-| Database   | SQLite (sql.js)       | Simple, no setup              |
+| Database   | SQLite (better-sqlite3) | Simple, no setup            |
 | Containers | Docker                | Isolation, portability        |
 | MC Images  | itzg/minecraft-server | Most popular, well maintained |
 

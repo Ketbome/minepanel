@@ -6,6 +6,7 @@ import { AutoScaleController } from './auto-scale.controller';
 import { ServerDiagnosticsController } from './server-diagnostics.controller';
 import { ServerDiagnosticsService } from './server-diagnostics.service';
 import { ServerManagementService } from './server-management.service';
+import { ServerStatusEventsService } from './server-status-events.service';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { UsersModule } from 'src/users/users.module';
 import { ProxyModule } from 'src/proxy/proxy.module';
@@ -18,7 +19,7 @@ import { VanillaTweaksModule } from 'src/vanilla-tweaks/vanilla-tweaks.module';
 @Module({
   imports: [DockerComposeModule, TypeOrmModule.forFeature([Settings]), NotificationsModule, UsersModule, ProxyModule, BedrockAddonsModule, AlertsModule, SettingsModule, VanillaTweaksModule],
   controllers: [ServerManagementController, AutoScaleController, ServerDiagnosticsController],
-  providers: [ServerManagementService, ServerDiagnosticsService],
+  providers: [ServerManagementService, ServerDiagnosticsService, ServerStatusEventsService],
   exports: [ServerManagementService],
 })
 export class ServerManagementModule {}

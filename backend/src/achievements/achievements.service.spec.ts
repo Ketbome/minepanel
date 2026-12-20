@@ -8,7 +8,7 @@ describe('AchievementsService', () => {
   let service: AchievementsService;
 
   beforeEach(async () => {
-    db = await new DataSource({ type: 'sqljs', entities: [UserAchievement, Users], synchronize: true }).initialize();
+    db = await new DataSource({ type: 'better-sqlite3', database: ':memory:', entities: [UserAchievement, Users], synchronize: true }).initialize();
     await db.getRepository(Users).save([{ username: 'ana' }, { username: 'bob' }, { username: 'cid' }]);
     service = new AchievementsService(db.getRepository(UserAchievement));
   });
