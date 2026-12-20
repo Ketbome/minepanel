@@ -2473,4 +2473,8 @@ export const es: Record<TranslationKey, string> = {
   christmasOpened: "Abriste {n} de {total}",
   christmasAllOpened: "Los abriste todos. ¡Felices fiestas!",
   christmasClearSky: "Despejar el cielo",
+  christmasAdventDoor: "Día {n} de 24",
+  newYearFireworks: "Fuegos artificiales sobre el panel. Haz clic para lanzar otro. Esc termina el show.",
+  newYearGreeting: "¡Feliz Año Nuevo {year}!",
+  newYearEnd: "Terminar el show",
 };

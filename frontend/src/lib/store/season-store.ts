@@ -1,22 +1,26 @@
 import { create } from 'zustand';
 import { getPublicEnv } from '@/lib/public-env';
+import { SEASONS as CALENDAR_SEASONS, seasonOn } from '@/lib/season-calendar';
 
 export type Season = 'halloween' | 'christmas';
+export type SeasonPhase = 'advent' | 'newYear' | null;
 
-// by the viewer's own clock: the server's timezone is not theirs
-const DATES: Record<Season, (month: number, day: number) => boolean> = {
-  // October 24 to November 1
-  halloween: (month, day) => (month === 9 && day >= 24) || (month === 10 && day === 1),
-  // December 1 to January 6
-  christmas: (month, day) => month === 11 || (month === 0 && day <= 6),
-};
+const SEASONS = CALENDAR_SEASONS as Season[];
 
-const SEASONS = Object.keys(DATES) as Season[];
+// by the viewer's own clock: the server's timezone is not theirs. The dates live in
+// scripts/season-art/calendar.mjs, copied into the panel and the docs.
+export const seasonOf = (now: Date) => seasonOn(now) as { season: Season; phase: SeasonPhase } | null;
 
-export const seasonOf = (now: Date) => SEASONS.find((s) => DATES[s](now.getMonth(), now.getDate())) ?? null;
+// ?season-date=YYYY-MM-DD pretends today is that day (phases, next year's checks)
+function today(params: URLSearchParams) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(params.get('season-date') ?? '');
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date();
+}
 
 interface SeasonState {
   season: Season | null;
+  phase: SeasonPhase;
+  date: Date;
   enabled: boolean;
   init: () => void;
   toggle: () => void;
@@ -24,6 +28,8 @@ interface SeasonState {
 
 export const useSeasonStore = create<SeasonState>()((set, get) => ({
   season: null,
+  phase: null,
+  date: new Date(),
   enabled: false,
 
   init: () => {
@@ -31,14 +37,15 @@ export const useSeasonStore = create<SeasonState>()((set, get) => ({
     // ?halloween=1 or ?christmas=1 shows that season any day (previews, next year's checks);
     // =0 hides the current one
     const params = new URLSearchParams(window.location.search);
+    const date = today(params);
     const forced = SEASONS.find((s) => params.get(s) === '1');
-    const today = seasonOf(new Date());
-    const season = forced ?? (today && params.get(today) !== '0' ? today : null);
+    const current = seasonOf(date);
+    const season = forced ?? (current && params.get(current.season) !== '0' ? current.season : null);
     let off = false;
     try {
       off = !!season && localStorage.getItem(`minepanel-${season}`) === 'off';
     } catch {}
-    set({ season, enabled: !!season && (!!forced || !off) });
+    set({ season, phase: current?.season === season ? current.phase : null, date, enabled: !!season && (!!forced || !off) });
   },
 
   toggle: () => {

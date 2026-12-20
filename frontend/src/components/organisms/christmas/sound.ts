@@ -61,6 +61,23 @@ export function jingle() {
   }
 }
 
+// a firework bursting: a low thump under a short crackle
+export function pop() {
+  const a = audio();
+  const at = a.currentTime;
+  const src = a.createBufferSource();
+  src.buffer = noise(a, 0.5);
+  const filter = a.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 900 + Math.random() * 600;
+  const gain = a.createGain();
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(0.09, at + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.45);
+  src.connect(filter).connect(gain).connect(a.destination);
+  src.start(at);
+}
+
 // the storm's wind; returns the way to stop it
 export function blizzard() {
   const a = audio();

@@ -119,8 +119,9 @@ Design system (Minecraft GUI, converged with the docs brand):
 - No perpetual decorative motion in operating screens (no floating item rows or bobbing
   header icons); motion is for state changes.
   The one exception is the season themes (`components/organisms/halloween/` and
-  `components/organisms/christmas/`, gated by `useSeasonStore` in `lib/store/season-store.ts`):
-  app code imports only the wrappers in `components/organisms/season/index.tsx`, which render
+  `components/organisms/christmas/`, gated by `useSeasonStore` in `lib/store/season-store.ts`,
+  dates in the generated `lib/season-calendar.js`): app code imports only the wrappers in
+  `components/organisms/season/index.tsx` (a `PARTS` map per season), which render
   nothing out of season and lazy-load the art, CSS and sounds. Each season's colors are token
   overrides under `:root[data-season='<season>']`; art colors (pumpkin orange, Christmas red and
   gold) stay in the art and its light, never on buttons. Easter eggs start only from a user action

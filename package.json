@@ -7,7 +7,7 @@
     "lint:fix": "pnpm --filter ./backend lint:fix && pnpm --filter ./frontend lint:fix",
     "typecheck": "pnpm --filter ./backend exec tsc --noEmit && pnpm --filter ./frontend exec tsc --noEmit",
     "format": "pnpm --filter ./backend format",
-    "test": "pnpm --filter ./backend test",
+    "test": "pnpm --filter ./backend test && node --test scripts/season-art/calendar.test.mjs",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "dev:backend": "pnpm --filter ./backend start:dev",
     "dev:frontend": "pnpm --filter ./frontend dev",

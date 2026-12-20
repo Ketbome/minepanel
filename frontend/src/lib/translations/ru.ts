@@ -2448,4 +2448,8 @@ export const ru: Record<TranslationKey, string> = {
   christmasOpened: "Открыто {n} из {total}",
   christmasAllOpened: "Ты открыл все. С праздниками!",
   christmasClearSky: "Прояснить небо",
+  christmasAdventDoor: "День {n} из 24",
+  newYearFireworks: "Фейерверк над панелью. Нажмите, чтобы запустить ещё один. Esc завершает шоу.",
+  newYearGreeting: "С Новым {year} годом!",
+  newYearEnd: "Завершить шоу",
 };

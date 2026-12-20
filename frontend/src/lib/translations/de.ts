@@ -2478,4 +2478,8 @@ export const de: Record<TranslationKey, string> = {
   christmasOpened: "{n} von {total} geöffnet",
   christmasAllOpened: "Du hast alle geöffnet. Frohe Feiertage!",
   christmasClearSky: "Himmel aufklaren",
+  christmasAdventDoor: "Tag {n} von 24",
+  newYearFireworks: "Feuerwerk über dem Panel. Klicke, um noch eine Rakete zu starten. Esc beendet die Show.",
+  newYearGreeting: "Frohes neues Jahr {year}!",
+  newYearEnd: "Show beenden",
 };
