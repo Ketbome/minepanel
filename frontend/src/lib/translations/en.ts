@@ -2457,6 +2457,12 @@ export const en = {
   easterHuntStart: "{total} eggs are hidden across the panel. Find them all!",
   easterFound: "Found {n} of {total}",
   easterAllFound: "You found them all. Happy Easter!",
+  partyTheme: "Party theme",
+  partyCake: "Birthday cake",
+  partyMinecraft: "Happy birthday, Minecraft! {years} years of blocks.",
+  partyLogo: "Minepanel",
+  partyYears: "{years} years",
+  partyMinepanel: "Minepanel turns {years}. Thanks for building with us!",
 };
 
 export type TranslationKey = keyof typeof en;

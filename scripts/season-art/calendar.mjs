@@ -26,6 +26,15 @@ const easterWeeks = (year) => {
 
 export const CALENDAR = [
   { season: 'easter', range: easterWeeks },
+  // Minecraft's first public release was May 17, 2009; Minepanel's first commit, May 20, 2025
+  {
+    season: 'party',
+    range: fixed(4, 13, 4, 26),
+    phases: [
+      { phase: 'minecraft', range: fixed(4, 13, 4, 19) },
+      { phase: 'minepanel', range: fixed(4, 20, 4, 26) },
+    ],
+  },
   { season: 'halloween', range: fixed(9, 1, 10, 1) },
   {
     season: 'christmas',

@@ -51,6 +51,15 @@ test('Easter runs from Palm Sunday through the Sunday after Easter', () => {
   }
 });
 
+test('May has Minecraft\'s birthday week, then Minepanel\'s anniversary week', () => {
+  assert.equal(on('2027-05-12'), null);
+  assert.deepEqual(on('2027-05-13'), { season: 'party', phase: 'minecraft' });
+  assert.deepEqual(on('2027-05-19'), { season: 'party', phase: 'minecraft' });
+  assert.deepEqual(on('2027-05-20'), { season: 'party', phase: 'minepanel' });
+  assert.deepEqual(on('2027-05-26'), { season: 'party', phase: 'minepanel' });
+  assert.equal(on('2027-05-27'), null);
+});
+
 test('no two seasons claim the same day', () => {
   for (let year = 2025; year <= 2035; year++) {
     for (let d = new Date(year, 0, 1); d.getFullYear() === year; d.setDate(d.getDate() + 1)) {

@@ -4,6 +4,7 @@ import { SEASONS, seasonOn } from './calendar';
 // by the reader's own clock; the dates live in scripts/season-art/calendar.mjs
 export const season = ref(null);
 export const phase = ref(null);
+export const date = ref(new Date());
 export const enabled = ref(false);
 
 // ?season-date=YYYY-MM-DD pretends today is that day (phases, next year's checks)
@@ -17,7 +18,8 @@ export function initSeason() {
   // =0 hides the current one
   const params = new URLSearchParams(window.location.search);
   const forced = SEASONS.find((s) => params.get(s) === '1');
-  const current = seasonOn(today(params));
+  date.value = today(params);
+  const current = seasonOn(date.value);
   season.value = forced ?? (current && params.get(current.season) !== '0' ? current.season : null);
   phase.value = current?.season === season.value ? current.phase : null;
   let off = false;

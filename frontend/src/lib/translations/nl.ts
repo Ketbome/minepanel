@@ -2492,4 +2492,10 @@ export const nl: Record<TranslationKey, string> = {
   easterHuntStart: "Er zijn {total} eieren verstopt in het paneel. Vind ze allemaal!",
   easterFound: "{n} van {total} gevonden",
   easterAllFound: "Je hebt ze allemaal gevonden. Vrolijk Pasen!",
+  partyTheme: "Feestthema",
+  partyCake: "Verjaardagstaart",
+  partyMinecraft: "Gefeliciteerd, Minecraft! {years} jaar vol blokken.",
+  partyLogo: "Minepanel",
+  partyYears: "{years} jaar",
+  partyMinepanel: "Minepanel wordt {years}. Bedankt dat je met ons bouwt!",
 };
