@@ -241,7 +241,7 @@ export function ModsBrowserDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="w-[min(96vw,80rem)] sm:max-w-none max-h-[88vh] overflow-hidden bg-gray-900 border border-gray-700 text-white p-0 flex flex-col">
+      <DialogContent className="w-[min(96vw,80rem)] sm:max-w-none max-h-[88vh] overflow-hidden bg-gray-900 border border-gray-700 text-gray-100 p-0 flex flex-col">
         <div className="shrink-0 border-b border-gray-700 bg-gray-900 px-6 py-5 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <DialogTitle className="text-xl font-minecraft text-emerald-400 flex items-center gap-2">
@@ -260,7 +260,7 @@ export function ModsBrowserDialog({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('searchMods')}
-                className="h-11 pl-10 bg-gray-800 border-gray-600/80 text-white font-minecraft tracking-wide focus:border-emerald-500/60"
+                className="h-11 pl-10 bg-gray-800 border-gray-600/80 text-gray-100 font-minecraft tracking-wide focus:border-emerald-500/60"
               />
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -367,7 +367,7 @@ export function ModsBrowserDialog({
                       <div className="h-12 w-12 bg-gray-700/60 shrink-0 border-2 border-[var(--mc-frame)]" />
                     )}
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-minecraft text-sm text-white leading-snug line-clamp-2">
+                      <h4 className="font-minecraft text-sm text-gray-100 leading-snug line-clamp-2">
                         {mod.name}
                       </h4>
                       <p className="mt-1 text-[11px] text-gray-500 truncate">

@@ -43,7 +43,7 @@ export function AchievementsTrophy({ label, lockedLabel }: AchievementsTrophyPro
         className="w-72 rounded-none border-2 border-[var(--mc-frame)] bg-[var(--mc-stone)] p-0 shadow-[inset_2px_2px_0_rgba(255,255,255,0.1),inset_-2px_-2px_0_rgba(0,0,0,0.5),0_8px_24px_rgba(0,0,0,0.55)]"
       >
         <div className="mc-titlebar flex items-center justify-between px-4 py-3">
-          <p className="font-minecraft text-sm text-white">{label}</p>
+          <p className="font-minecraft text-sm text-gray-100">{label}</p>
           <span className="font-mono text-xs tabular-nums text-[var(--mc-emerald)]">{count}</span>
         </div>
         <AchievementsList earned={earned} lockedLabel={lockedLabel} />

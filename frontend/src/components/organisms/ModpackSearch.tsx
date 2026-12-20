@@ -55,7 +55,7 @@ export function ModpackSearch({ onSearch, isLoading }: ModpackSearchProps) {
           <div className="space-y-2">
             <label className="text-sm text-gray-300 font-medium">{t("sortBy")}</label>
             <Select value={sortField.toString()} onValueChange={(value) => setSortField(parseInt(value))}>
-              <SelectTrigger className="bg-gray-900 border-gray-700 text-white">
+              <SelectTrigger className="bg-gray-900 border-gray-700 text-gray-100">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-gray-700">
@@ -71,7 +71,7 @@ export function ModpackSearch({ onSearch, isLoading }: ModpackSearchProps) {
           <div className="space-y-2">
             <label className="text-sm text-gray-300 font-medium">{t("sortOrder")}</label>
             <Select value={sortOrder} onValueChange={(value: "asc" | "desc") => setSortOrder(value)}>
-              <SelectTrigger className="bg-gray-900 border-gray-700 text-white">
+              <SelectTrigger className="bg-gray-900 border-gray-700 text-gray-100">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-gray-700">

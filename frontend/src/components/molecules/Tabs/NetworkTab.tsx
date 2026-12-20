@@ -178,7 +178,7 @@ export const NetworkTab: FC<NetworkTabProps> = ({ config, updateConfig }) => {
                 value={config.serverPortV6 ?? ''}
                 onChange={(e) => updateConfig('serverPortV6', e.target.value)}
                 placeholder="19133"
-                className="bg-gray-800/70 border-gray-700/50 text-white"
+                className="bg-gray-800/70 border-gray-700/50 text-gray-100"
               />
               <p className="text-xs text-gray-400">{t('serverPortV6Help')}</p>
             </div>

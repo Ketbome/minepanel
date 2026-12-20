@@ -71,7 +71,7 @@ const LANE_STATUS_MESSAGE: Record<Exclude<ChangelogLaneStatus, 'has-updates'>, T
 
 const ChangelogLaneSection: FC<{ title: string; lane: ChangelogLane; t: (key: TranslationKey) => string }> = ({ title, lane, t }) => (
   <div>
-    <p className="mb-2 font-minecraft text-xs uppercase tracking-wide text-emerald-400/80">{title}</p>
+    <p className="mb-2 font-minecraft text-xs uppercase tracking-wide text-emerald-400">{title}</p>
     {lane.status !== 'has-updates' ? (
       <div className="flex items-center gap-2 text-sm text-gray-400">
         <HelpCircle className="h-4 w-4 shrink-0" />
@@ -612,7 +612,7 @@ export const ModWatchTab: FC<ModWatchTabProps> = ({ serverId, config, updateConf
       </Card>
 
       <Dialog open={changelogState?.open ?? false} onOpenChange={(open) => !open && setChangelogState(null)}>
-        <DialogContent className="max-h-[80vh] w-[min(92vw,42rem)] overflow-y-auto bg-gray-900 border border-gray-700 text-white">
+        <DialogContent className="max-h-[80vh] w-[min(92vw,42rem)] overflow-y-auto bg-gray-900 border border-gray-700 text-gray-100">
           <DialogTitle className="flex items-center gap-2 font-minecraft text-emerald-400">
             <FileText className="h-5 w-5" />
             {changelogState?.label}

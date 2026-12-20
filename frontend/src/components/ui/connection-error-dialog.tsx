@@ -51,7 +51,7 @@ export function ConnectionErrorDialog({ isOpen, onRetry }: ConnectionErrorDialog
 
   return (
     <Dialog open={isOpen}>
-      <DialogContent className="sm:max-w-150 bg-gray-900/95 backdrop-blur-md border-2 border-red-600/40 text-white shadow-2xl">
+      <DialogContent className="sm:max-w-150 bg-gray-900/95 backdrop-blur-md border-2 border-red-600/40 text-gray-100 shadow-2xl">
         <DialogHeader>
           <div className="flex items-center gap-4">
             <m.div

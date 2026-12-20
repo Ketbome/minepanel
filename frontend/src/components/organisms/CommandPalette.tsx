@@ -2,8 +2,9 @@
 
 import { FC, type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import type { LucideIcon } from "lucide-react";
-import { Box, CornerDownLeft, FolderOpen, Globe, Home, Layers, Play, Plus, RotateCw, Search, Server, Sparkles, Square } from "lucide-react";
+import { Box, CornerDownLeft, FolderOpen, Globe, Home, Layers, Moon, Play, Plus, RotateCw, Search, Server, Sparkles, Square, Sun } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { settingsLinks } from "@/lib/settings-links";
@@ -103,6 +104,7 @@ export const CommandPalette: FC = () => {
   const season = useSeasonStore((state) => state.season);
   const seasonOn = useSeasonStore((state) => state.enabled);
   const toggleSeason = useSeasonStore((state) => state.toggle);
+  const { resolvedTheme, setTheme } = useTheme();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [pending, setPending] = useState<PaletteItem | null>(null);
@@ -232,13 +234,15 @@ export const CommandPalette: FC = () => {
     const quick = t("paletteActions");
     if (user?.role === "ADMIN" || user?.access.permissions.accessAllServers)
       list.push({ value: "create-server", label: t("createServer"), icon: Plus, group: quick, keywords: "new nuevo crear create", run: go("/dashboard/servers?new=1") });
+    const light = resolvedTheme === "light";
+    list.push({ value: "theme", label: t(light ? "themeSwitchToDark" : "themeSwitchToLight"), icon: light ? Moon : Sun, group: quick, keywords: "theme tema dark light oscuro claro", run: () => setTheme(light ? "dark" : "light") });
     if (season)
       list.push({ value: "season", label: t(seasonOn ? "paletteSeasonOff" : "paletteSeasonOn"), icon: Sparkles, group: quick, keywords: "season temporada theme tema", run: toggleSeason });
     for (const lang of languageOptions)
       list.push({ value: `lang-${lang.code}`, label: `${lang.flag} ${lang.name}`, icon: Globe, group: t("language"), keywords: "language idioma", searchOnly: true, run: () => setLanguage(lang.code) });
 
     return list;
-  }, [t, router, pathname, serverId, serverName, serverItems, setField, user, servers, statuses, power, season, seasonOn, toggleSeason, setLanguage]);
+  }, [t, router, pathname, serverId, serverName, serverItems, setField, user, servers, statuses, power, season, seasonOn, toggleSeason, setLanguage, resolvedTheme, setTheme]);
 
   const filtered = useMemo(() => {
     const terms = normalize(query).split(/\s+/).filter(Boolean);

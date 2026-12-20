@@ -334,7 +334,7 @@ function Dashboard() {
                 </button>
               </DialogTrigger>
             ) : null}
-            <DialogContent className="sm:max-w-150 bg-gray-900 border-gray-700 text-white max-h-[85vh] overflow-hidden flex flex-col">
+            <DialogContent className="sm:max-w-150 bg-gray-900 border-gray-700 text-gray-100 max-h-[85vh] overflow-hidden flex flex-col">
               <DialogHeader>
                 <DialogTitle className="font-minecraft">{t('createNewServer')}</DialogTitle>
                 <DialogDescription className="text-gray-400">
@@ -355,7 +355,7 @@ function Dashboard() {
                   className={
                     createMode === 'quick'
                       ? 'bg-[var(--mc-emerald)]/15 text-[var(--mc-emerald)] hover:bg-[var(--mc-emerald)]/20'
-                      : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
+                      : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700/50'
                   }
                 >
                   <Zap className="h-4 w-4 mr-1" /> {t('quickCreate')}
@@ -368,7 +368,7 @@ function Dashboard() {
                   className={
                     createMode === 'template'
                       ? 'bg-[var(--mc-emerald)]/15 text-[var(--mc-emerald)] hover:bg-[var(--mc-emerald)]/20'
-                      : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
+                      : 'text-gray-400 hover:text-gray-100 hover:bg-gray-700/50'
                   }
                 >
                   <LayoutTemplate className="h-4 w-4 mr-1" /> {t('fromTemplate')}
@@ -401,7 +401,7 @@ function Dashboard() {
                               />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-minecraft text-sm text-white">
+                                  <span className="font-minecraft text-sm text-gray-100">
                                     {t(template.name as TranslationKey)}
                                   </span>
                                   {selectedTemplate?.id === template.id && (
@@ -455,7 +455,7 @@ function Dashboard() {
                       >
                         <Coffee className="h-5 w-5 text-orange-400" />
                         <div className="text-left">
-                          <span className="text-sm font-minecraft text-white">Java Edition</span>
+                          <span className="text-sm font-minecraft text-gray-100">Java Edition</span>
                           <p className="text-xs text-gray-400">{t('javaEditionDesc')}</p>
                         </div>
                         {selectedEdition === 'JAVA' && (
@@ -476,7 +476,7 @@ function Dashboard() {
                       >
                         <Smartphone className="h-5 w-5 text-green-400" />
                         <div className="text-left">
-                          <span className="text-sm font-minecraft text-white">Bedrock</span>
+                          <span className="text-sm font-minecraft text-gray-100">Bedrock</span>
                           <p className="text-xs text-gray-400">{t('bedrockEditionDesc')}</p>
                         </div>
                         {selectedEdition === 'BEDROCK' && (
@@ -496,7 +496,7 @@ function Dashboard() {
                           <Input
                             placeholder={t('serverIdPlaceholder')}
                             {...field}
-                            className="bg-gray-800 border-gray-700 text-white"
+                            className="bg-gray-800 border-gray-700 text-gray-100"
                           />
                         </FormControl>
                         <FormDescription className="text-gray-400">
@@ -600,7 +600,7 @@ function Dashboard() {
                         {t('bulkStop')}
                       </button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent className="bg-gray-900 border-gray-700 text-white">
+                    <AlertDialogContent className="bg-gray-900 border-gray-700 text-gray-100">
                       <AlertDialogHeader>
                         <AlertDialogTitle className="font-minecraft">
                           {t('bulkStop')} ({selected.length})
@@ -613,7 +613,7 @@ function Dashboard() {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-                  <button className="text-xs text-gray-400 underline hover:text-white" disabled={bulkBusy} onClick={() => setSelected([])}>
+                  <button className="text-xs text-gray-400 underline hover:text-gray-100" disabled={bulkBusy} onClick={() => setSelected([])}>
                     {t('bulkClear')}
                   </button>
                 </>
@@ -649,7 +649,7 @@ function Dashboard() {
                         </div>
                         <div className="min-w-0">
                           <p
-                            className="text-white font-minecraft text-sm leading-tight group-hover:text-emerald-400 transition-colors truncate"
+                            className="text-gray-100 font-minecraft text-sm leading-tight group-hover:text-emerald-400 transition-colors truncate"
                             title={server.id}
                           >
                             {server.id}
@@ -734,7 +734,7 @@ function Dashboard() {
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent className="bg-gray-900 border-gray-700 text-white">
+                          <AlertDialogContent className="bg-gray-900 border-gray-700 text-gray-100">
                             <AlertDialogHeader>
                               <AlertDialogTitle className="font-minecraft">
                                 {t('deleteServerTitle')}
@@ -793,7 +793,7 @@ function Dashboard() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-105 bg-gray-900 border-gray-700 text-white">
+        <DialogContent className="sm:max-w-105 bg-gray-900 border-gray-700 text-gray-100">
           <DialogHeader>
             <DialogTitle className="font-minecraft">{t('cloneServer')}</DialogTitle>
             <DialogDescription className="text-gray-400">
@@ -806,7 +806,7 @@ function Dashboard() {
               value={cloneNewId}
               onChange={(e) => setCloneNewId(e.target.value)}
               placeholder={t('serverIdPlaceholder')}
-              className="bg-gray-800 border-gray-700 text-white"
+              className="bg-gray-800 border-gray-700 text-gray-100"
             />
             {cloneNewId.trim() !== '' && !/^[a-zA-Z0-9_-]+$/.test(cloneNewId.trim()) && (
               <p className="text-xs text-amber-400">{t('serverIdDescription')}</p>

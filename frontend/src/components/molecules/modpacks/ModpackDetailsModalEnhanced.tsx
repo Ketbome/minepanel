@@ -127,12 +127,12 @@ export function ModpackDetailsModalEnhanced({ modpack, open, onClose }: ModpackD
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] w-[min(94vw,76rem)] overflow-y-auto border-2 border-gray-700 bg-gray-900 p-0 text-white sm:max-w-none scrollbar-hide">
+      <DialogContent className="max-h-[90vh] w-[min(94vw,76rem)] overflow-y-auto border-2 border-gray-700 bg-gray-900 p-0 text-gray-100 sm:max-w-none scrollbar-hide">
         <div className="sticky top-0 z-10 border-b-2 border-gray-700 bg-gray-900/95 px-6 py-4 backdrop-blur-sm">
           <div className="flex items-start gap-4">
             <ModpackLogo modpack={modpack} />
             <div className="min-w-0 flex-1">
-              <DialogTitle className="font-minecraft text-xl leading-tight font-bold text-white">{modpack.name}</DialogTitle>
+              <DialogTitle className="font-minecraft text-xl leading-tight font-bold text-gray-100">{modpack.name}</DialogTitle>
               <DialogDescription className="mt-1 max-w-4xl text-sm text-gray-400">{modpack.summary}</DialogDescription>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {modpack.isFeatured ? <span className="mc-tag bg-yellow-500 px-1.5 py-0.5 text-xs font-bold text-black">{t("featured")}</span> : null}
@@ -148,11 +148,11 @@ export function ModpackDetailsModalEnhanced({ modpack, open, onClose }: ModpackD
 
         <Tabs defaultValue="info" className="w-full">
           <TabsList className="mx-6 mt-4 grid w-full max-w-lg grid-cols-2 bg-gray-800">
-            <TabsTrigger value="info" className="text-white">
+            <TabsTrigger value="info" className="text-gray-100">
               <Package className="mr-2 h-4 w-4" />
               {t("modpackDetails")}
             </TabsTrigger>
-            <TabsTrigger value="create" className="text-white">
+            <TabsTrigger value="create" className="text-gray-100">
               <Rocket className="mr-2 h-4 w-4" />
               {t("createServer")}
             </TabsTrigger>
@@ -209,7 +209,7 @@ export function ModpackDetailsModalEnhanced({ modpack, open, onClose }: ModpackD
                 <ExternalLink className="mr-2 h-4 w-4" />
                 {t("viewOnCurseForge")}
               </Button>
-              <Button onClick={onClose} variant="outline" className="border-gray-700 bg-gray-800 text-gray-300 hover:border-gray-600 hover:bg-gray-700 hover:text-white">
+              <Button onClick={onClose} variant="outline" className="border-gray-700 bg-gray-800 text-gray-300 hover:border-gray-600 hover:bg-gray-700 hover:text-gray-100">
                 {t("close")}
               </Button>
             </div>
@@ -238,24 +238,24 @@ export function ModpackDetailsModalEnhanced({ modpack, open, onClose }: ModpackD
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 <div className="space-y-3">
                   <div>
-                    <Label className="text-sm font-semibold text-white">
+                    <Label className="text-sm font-semibold text-gray-100">
                       {t("serverId")} <span className="text-red-400">*</span>
                     </Label>
-                    <Input value={serverId} onChange={(e) => setServerId(e.target.value.toLowerCase().replaceAll(/[^a-z0-9-_]/g, ""))} placeholder="my-modpack-server" className="mt-1 border-gray-700 bg-gray-800 text-white" />
+                    <Input value={serverId} onChange={(e) => setServerId(e.target.value.toLowerCase().replaceAll(/[^a-z0-9-_]/g, ""))} placeholder="my-modpack-server" className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
                     <p className="mt-1 text-xs text-gray-500">{t("serverIdDescription")}</p>
                   </div>
 
                   <div>
-                    <Label className="text-sm font-semibold text-white">{t("serverName")}</Label>
-                    <Input value={serverName} onChange={(e) => setServerName(e.target.value)} placeholder={modpack.name} className="mt-1 border-gray-700 bg-gray-800 text-white" />
+                    <Label className="text-sm font-semibold text-gray-100">{t("serverName")}</Label>
+                    <Input value={serverName} onChange={(e) => setServerName(e.target.value)} placeholder={modpack.name} className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
                   </div>
                 </div>
 
                 <div className="space-y-3">
                   <div>
-                    <Label className="text-sm font-semibold text-white">{t("modpackVersionToInstall")}</Label>
+                    <Label className="text-sm font-semibold text-gray-100">{t("modpackVersionToInstall")}</Label>
                     {files.length > 0 ? (
-                      <select value={fileId} onChange={(e) => setFileId(e.target.value)} className="mt-1 w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                      <select value={fileId} onChange={(e) => setFileId(e.target.value)} className="mt-1 w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         <option value="">{`${t("latestVersion")} (${latestFile?.displayName ?? ""})`}</option>
                         {files.map((file) => (
                           <option key={file.id} value={file.id}>
@@ -264,12 +264,12 @@ export function ModpackDetailsModalEnhanced({ modpack, open, onClose }: ModpackD
                         ))}
                       </select>
                     ) : (
-                      <Input value={fileId} onChange={(e) => setFileId(e.target.value)} placeholder={t("fileId")} className="mt-1 border-gray-700 bg-gray-800 text-white" />
+                      <Input value={fileId} onChange={(e) => setFileId(e.target.value)} placeholder={t("fileId")} className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
                     )}
                   </div>
 
                   <div>
-                    <Label className="text-sm font-semibold text-white">{t("installationMethod")}</Label>
+                    <Label className="text-sm font-semibold text-gray-100">{t("installationMethod")}</Label>
                     {distributionBlocked ? (
                       // URL and Slug both end in the same failed download, so they are
                       // not offered rather than left there to be picked.
@@ -344,12 +344,12 @@ const StatTile: FC<{ readonly icon: React.ReactNode; readonly label: string; rea
       {icon}
       <span className="text-xs font-semibold">{label}</span>
     </div>
-    <p className="mt-1 truncate text-sm font-bold text-white">{value}</p>
+    <p className="mt-1 truncate text-sm font-bold text-gray-100">{value}</p>
   </div>
 );
 
 const SectionTitle: FC<{ readonly icon: React.ReactNode; readonly label: string }> = ({ icon, label }) => (
-  <h3 className="mb-2 flex items-center gap-2 font-minecraft text-sm font-bold text-white">
+  <h3 className="mb-2 flex items-center gap-2 font-minecraft text-sm font-bold text-gray-100">
     {icon}
     {label}
   </h3>

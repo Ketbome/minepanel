@@ -65,7 +65,7 @@ export function ServerPageHeader({ serverId, serverName, serverStatus, serverPor
         <div className="mc-slot size-9 shrink-0 flex items-center justify-center">
           <Image src={getStatusIcon(serverStatus)} alt="" width={26} height={26} className="pixelated object-contain" />
         </div>
-        <h1 className="text-xl md:text-2xl font-bold tracking-tight text-white font-minecraft truncate">{serverId}</h1>
+        <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-100 font-minecraft truncate">{serverId}</h1>
         <Badge variant="outline" className={`px-2.5 py-0.5 ${getStatusBadgeClass(serverStatus)}`}>
           {serverStatus === "starting" ? (
             <span className="flex items-center gap-1">

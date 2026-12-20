@@ -26,7 +26,7 @@ export default function NotFound() {
           <p className="font-minecraft text-6xl leading-none text-[var(--mc-emerald)] drop-shadow-glow">
             404
           </p>
-          <h1 className="mt-4 font-minecraft text-xl text-white">{t('pageNotFoundTitle')}</h1>
+          <h1 className="mt-4 font-minecraft text-xl text-gray-100">{t('pageNotFoundTitle')}</h1>
           <p className="mt-2 text-sm text-gray-400">{t('pageNotFoundDesc')}</p>
 
           <div className="mt-8 flex flex-col justify-center gap-2 sm:flex-row">

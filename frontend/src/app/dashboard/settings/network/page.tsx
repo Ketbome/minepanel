@@ -131,7 +131,7 @@ export default function NetworkSettingsPage() {
     return (
       <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
         <CardHeader>
-          <CardTitle className="text-white font-minecraft">{t('networkSettings')}</CardTitle>
+          <CardTitle className="text-gray-100 font-minecraft">{t('networkSettings')}</CardTitle>
           <CardDescription className="text-gray-400">{t('settingsRestrictedDesc')}</CardDescription>
         </CardHeader>
       </Card>
@@ -147,7 +147,7 @@ export default function NetworkSettingsPage() {
               <Network className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('proxySettings')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('proxySettings')}</CardTitle>
               <CardDescription className="text-gray-400">{t('proxySettingsDesc')}</CardDescription>
             </div>
           </div>
@@ -176,7 +176,7 @@ export default function NetworkSettingsPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="proxyBaseDomain" className="text-gray-200">{t('proxyBaseDomain')}</Label>
-            <Input id="proxyBaseDomain" value={proxyBaseDomain} onChange={(event) => setProxyBaseDomain(event.target.value)} placeholder="mc.example.com" className="bg-gray-800 border-gray-700 text-white" />
+            <Input id="proxyBaseDomain" value={proxyBaseDomain} onChange={(event) => setProxyBaseDomain(event.target.value)} placeholder="mc.example.com" className="bg-gray-800 border-gray-700 text-gray-100" />
             <p className="text-xs text-gray-500">{isVelocity ? t('velocityBaseDomainDesc') : t('proxyBaseDomainDesc')}</p>
           </div>
           <div className="flex items-center justify-between gap-4 rounded-lg border border-gray-700/60 bg-gray-800/40 p-3">
@@ -241,7 +241,7 @@ export default function NetworkSettingsPage() {
                 value={router.proxyPort ?? ''}
                 onChange={(event) => setRouter((current) => ({ ...current, proxyPort: event.target.value }))}
                 placeholder="25565"
-                className="bg-gray-800 border-gray-700 text-white"
+                className="bg-gray-800 border-gray-700 text-gray-100"
               />
               <p className="text-xs text-gray-500">{t('proxyPortDesc')}</p>
             </div>
@@ -255,7 +255,7 @@ export default function NetworkSettingsPage() {
                     value={router.velocityMotd ?? ''}
                     onChange={(event) => setRouter((current) => ({ ...current, velocityMotd: event.target.value }))}
                     placeholder="<#09add3>Minepanel network"
-                    className="bg-gray-800 border-gray-700 text-white"
+                    className="bg-gray-800 border-gray-700 text-gray-100"
                   />
                   <p className="text-xs text-gray-500">{t('velocityMotdDesc')}</p>
                 </div>
@@ -289,7 +289,7 @@ export default function NetworkSettingsPage() {
                         value={router.autoScaleDownAfter ?? ''}
                         onChange={(event) => setRouter((current) => ({ ...current, autoScaleDownAfter: event.target.value }))}
                         placeholder="10m"
-                        className="bg-gray-800 border-gray-700 text-white"
+                        className="bg-gray-800 border-gray-700 text-gray-100"
                       />
                       <p className="text-xs text-gray-500">{t('autoScaleDownAfterDesc')}</p>
                     </div>
@@ -299,7 +299,7 @@ export default function NetworkSettingsPage() {
                         id="autoScaleAsleepMotd"
                         value={router.autoScaleAsleepMotd ?? ''}
                         onChange={(event) => setRouter((current) => ({ ...current, autoScaleAsleepMotd: event.target.value }))}
-                        className="bg-gray-800 border-gray-700 text-white"
+                        className="bg-gray-800 border-gray-700 text-gray-100"
                       />
                       <p className="text-xs text-gray-500">{t('autoScaleAsleepMotdDesc')}</p>
                     </div>
@@ -317,7 +317,7 @@ export default function NetworkSettingsPage() {
                     value={router.extraNetworks ?? ''}
                     onChange={(event) => setRouter((current) => ({ ...current, extraNetworks: event.target.value }))}
                     placeholder="shared_proxy_net"
-                    className="bg-gray-800 border-gray-700 text-white"
+                    className="bg-gray-800 border-gray-700 text-gray-100"
                   />
                   <p className="text-xs text-gray-500">{t('proxyExtraNetworksDesc')}</p>
                 </div>
@@ -336,7 +336,7 @@ export default function NetworkSettingsPage() {
                 <FolderOpen className="h-5 w-5 text-emerald-400" />
               </div>
               <div>
-                <CardTitle className="text-white font-minecraft">{t('velocityFiles')}</CardTitle>
+                <CardTitle className="text-gray-100 font-minecraft">{t('velocityFiles')}</CardTitle>
                 <CardDescription className="text-gray-400">{t('velocityFilesDesc')}</CardDescription>
               </div>
             </div>
@@ -354,7 +354,7 @@ export default function NetworkSettingsPage() {
               <Globe className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('networkSettings')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('networkSettings')}</CardTitle>
               <CardDescription className="text-gray-400">{t('networkSettingsDesc')}</CardDescription>
             </div>
           </div>
@@ -362,12 +362,12 @@ export default function NetworkSettingsPage() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="publicIp" className="text-gray-200">{t('publicIp')}</Label>
-            <Input id="publicIp" value={publicIp} onChange={(event) => setPublicIp(event.target.value)} placeholder="123.45.67.89 or play.example.com" className="bg-gray-800 border-gray-700 text-white" />
+            <Input id="publicIp" value={publicIp} onChange={(event) => setPublicIp(event.target.value)} placeholder="123.45.67.89 or play.example.com" className="bg-gray-800 border-gray-700 text-gray-100" />
             <p className="text-xs text-gray-500">{t('publicIpDesc')}</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="lanIp" className="text-gray-200">{t('lanIp')}</Label>
-            <Input id="lanIp" value={lanIp} onChange={(event) => setLanIp(event.target.value)} placeholder="192.168.1.100" className="bg-gray-800 border-gray-700 text-white" />
+            <Input id="lanIp" value={lanIp} onChange={(event) => setLanIp(event.target.value)} placeholder="192.168.1.100" className="bg-gray-800 border-gray-700 text-gray-100" />
             <p className="text-xs text-gray-500">{t('lanIpDesc')}</p>
           </div>
         </CardContent>

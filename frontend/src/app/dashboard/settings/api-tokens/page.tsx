@@ -68,7 +68,7 @@ export default function ApiTokensSettingsPage() {
         <KeySquare className="h-5 w-5 text-emerald-400" />
       </div>
       <div>
-        <CardTitle className="text-white font-minecraft">{t('apiTokensTitle')}</CardTitle>
+        <CardTitle className="text-gray-100 font-minecraft">{t('apiTokensTitle')}</CardTitle>
         <CardDescription className="text-gray-400">{t('apiTokensDesc')}</CardDescription>
       </div>
     </div>
@@ -117,7 +117,7 @@ export default function ApiTokensSettingsPage() {
       {isAdmin ? (
         <Card className={cardClassName}>
           <CardHeader>
-            <CardTitle className="text-white font-minecraft">{t('apiTokensAllTitle')}</CardTitle>
+            <CardTitle className="text-gray-100 font-minecraft">{t('apiTokensAllTitle')}</CardTitle>
             <CardDescription className="text-gray-400">{t('apiTokensAllDesc')}</CardDescription>
           </CardHeader>
           <CardContent>

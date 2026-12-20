@@ -196,7 +196,7 @@ export const WorldsTab: FC<WorldsTabProps> = ({ serverId, config, updateConfig }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchWorlds")}
-            className="h-11 pl-10 bg-gray-800 border-gray-600/80 text-white font-minecraft tracking-wide focus:border-emerald-500/60"
+            className="h-11 pl-10 bg-gray-800 border-gray-600/80 text-gray-100 font-minecraft tracking-wide focus:border-emerald-500/60"
           />
         </div>
 

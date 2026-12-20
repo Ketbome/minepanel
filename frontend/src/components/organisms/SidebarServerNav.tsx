@@ -42,7 +42,7 @@ export const SidebarServerNav: FC<SidebarServerNavProps> = ({ collapsed }) => {
           'relative flex h-10 w-full items-center gap-3 px-3 text-left transition-colors',
           isActive
             ? 'bg-[var(--mc-emerald)]/12 text-[var(--mc-emerald)] shadow-[inset_2px_2px_0_rgba(0,0,0,0.45),inset_-2px_-2px_0_rgba(255,255,255,0.05)]'
-            : 'text-gray-300 hover:bg-black/35 hover:text-white',
+            : 'text-gray-300 hover:bg-black/35 hover:text-gray-100',
           item.disabled && 'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-gray-300',
           collapsed && 'justify-center px-0',
         )}

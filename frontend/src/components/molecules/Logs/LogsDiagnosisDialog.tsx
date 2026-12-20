@@ -74,7 +74,7 @@ export const LogsDiagnosisDialog: FC<{ serverId: string }> = ({ serverId }) => {
                         ))}
                       </div>
                     )}
-                    <pre className="mt-2 whitespace-pre-wrap break-words rounded bg-gray-950/80 p-2 text-xs text-gray-400 [overflow-wrap:anywhere]">{problem.evidence}</pre>
+                    <pre className="mp-dark mt-2 whitespace-pre-wrap break-words rounded bg-gray-950/80 p-2 text-xs text-gray-400 [overflow-wrap:anywhere]">{problem.evidence}</pre>
                   </div>
                 ))
               )}

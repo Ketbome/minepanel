@@ -104,7 +104,7 @@ export function CommandWorkbench({ serverId, rconPort, rconPassword, isServerRun
             <Trash aria-hidden="true" />{t("consoleClearHistory")}
           </Button>
         </div>
-        <div ref={outputRef} tabIndex={0} role="region" aria-label={t("serverResponse")} className="h-80 overflow-auto border border-gray-700 bg-gray-950 p-4 focus-visible:outline-2 focus-visible:outline-emerald-400 sm:h-96">
+        <div ref={outputRef} tabIndex={0} role="region" aria-label={t("serverResponse")} className="mp-dark h-80 overflow-auto border border-gray-700 bg-gray-950 p-4 focus-visible:outline-2 focus-visible:outline-emerald-400 sm:h-96">
           {history.length === 0 && !executing && (
             <div className="flex h-full flex-col items-start justify-center gap-3 text-gray-400">
               <Terminal className="size-6 text-emerald-400" aria-hidden="true" />

@@ -23,7 +23,7 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({ path, onNavigate, onNavigate
       <Button
         variant="ghost"
         size="icon"
-        className="h-7 w-7 text-gray-400 hover:text-white hover:bg-gray-700/50"
+        className="h-7 w-7 text-gray-400 hover:text-gray-100 hover:bg-gray-700/50"
         onClick={onNavigateUp}
         disabled={!path}
       >
@@ -33,7 +33,7 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({ path, onNavigate, onNavigate
       <div className="flex items-center gap-1 overflow-x-auto">
         <button
           onClick={() => onNavigate("")}
-          className="flex items-center gap-1 px-2 py-1 rounded hover:bg-gray-700/50 text-gray-300 hover:text-white transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded hover:bg-gray-700/50 text-gray-300 hover:text-gray-100 transition-colors"
         >
           <Home className="h-4 w-4" />
           <span>root</span>
@@ -44,7 +44,7 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({ path, onNavigate, onNavigate
             <ChevronRight className="h-4 w-4 text-gray-600" />
             <button
               onClick={() => handleCrumbClick(index)}
-              className="px-2 py-1 rounded hover:bg-gray-700/50 text-gray-300 hover:text-white transition-colors truncate max-w-[150px]"
+              className="px-2 py-1 rounded hover:bg-gray-700/50 text-gray-300 hover:text-gray-100 transition-colors truncate max-w-[150px]"
               title={part}
             >
               {part}

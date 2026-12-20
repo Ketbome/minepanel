@@ -300,7 +300,7 @@ Velocity networks with Paper-family backends are available (see
 
 ## Quick wins (anytime)
 
-- Dark/Light mode toggle
+- ~~Dark/Light mode toggle~~ ✅ Shipped (Dark, Light or System, per browser)
 - ~~Keyboard shortcuts~~ ✅ Shipped (file manager, Commands tab, and a panel-wide Ctrl/Cmd+K
   palette for pages, servers and start/stop/restart)
 - ~~Favorites (frequent servers at top)~~ ✅ Shipped (star a server; stored in the browser)

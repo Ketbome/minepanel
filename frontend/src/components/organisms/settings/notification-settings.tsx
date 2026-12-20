@@ -107,7 +107,7 @@ export function NotificationSettingsCard({ initial, smtpConfigured, hasDiscordWe
             <Bell className="h-5 w-5 text-emerald-400" />
           </div>
           <div>
-            <CardTitle className="text-white font-minecraft">{t('notificationTitle')}</CardTitle>
+            <CardTitle className="text-gray-100 font-minecraft">{t('notificationTitle')}</CardTitle>
             <CardDescription className="text-gray-400">{t('notificationDescription')}</CardDescription>
           </div>
         </div>

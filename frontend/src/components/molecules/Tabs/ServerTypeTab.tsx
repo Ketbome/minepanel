@@ -303,7 +303,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                 onChange={(e) => updateConfig('minecraftVersion', e.target.value)}
                 placeholder="1.20.4"
                 disabled={!canChangeVersion}
-                className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 text-white disabled:opacity-70"
+                className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 text-gray-100 disabled:opacity-70"
               />
             ) : (
               <Select
@@ -311,13 +311,13 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                 onValueChange={(value) => updateConfig('minecraftVersion', value)}
                 disabled={loading || !canChangeVersion}
               >
-                <SelectTrigger className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 text-white">
+                <SelectTrigger className="bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 text-gray-100">
                   <SelectValue placeholder={loading ? t('loadingVersions') : t('selectVersion')} />
                 </SelectTrigger>
                 <SelectContent className="bg-gray-800 border-gray-700 max-h-[300px]">
                   <SelectItem
                     value="latest"
-                    className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                    className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                   >
                     <div className="flex items-center gap-2">
                       <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
@@ -332,7 +332,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                     <>
                       <SelectItem
                         value={latestRelease}
-                        className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                        className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                       >
                         <div className="flex items-center gap-2">
                           <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
@@ -355,7 +355,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                         <SelectItem
                           key={`recommended-${version.id}`}
                           value={version.id}
-                          className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                          className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                         >
                           <div className="flex items-center gap-2">
                             <span>{version.id}</span>
@@ -376,7 +376,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                     <SelectItem
                       key={version.id}
                       value={version.id}
-                      className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                      className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                     >
                       {version.id}
                     </SelectItem>
@@ -387,7 +387,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
             <p className="text-xs text-gray-400">{t('minecraftVersionDesc')}</p>
             {!canChangeVersion && <p className="text-xs text-amber-300">{t('changeServerVersionDenied')}</p>}
             {!loading && versions.length > 0 && (
-              <div className="flex items-center gap-2 text-xs text-emerald-400/70">
+              <div className="flex items-center gap-2 text-xs text-emerald-400">
                 <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span>
                   {versions.length} {t('versionsAvailable')}
@@ -434,13 +434,13 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
               onValueChange={(value) => updateConfig('minecraftVersion', value)}
               disabled={!canChangeVersion}
             >
-              <SelectTrigger className="bg-gray-800/70 border-gray-700/50 focus:border-green-500/50 focus:ring-green-500/30 text-white">
+              <SelectTrigger className="bg-gray-800/70 border-gray-700/50 focus:border-green-500/50 focus:ring-green-500/30 text-gray-100">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-800 border-gray-700">
                 <SelectItem
                   value="LATEST"
-                  className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                  className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                 >
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
@@ -452,7 +452,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                 </SelectItem>
                 <SelectItem
                   value="PREVIEW"
-                  className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                  className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                 >
                   <div className="flex items-center gap-2">
                     <span>PREVIEW</span>
@@ -463,7 +463,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                 </SelectItem>
                 <SelectItem
                   value="PREVIOUS"
-                  className="text-white hover:bg-gray-700 focus:bg-gray-700"
+                  className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                 >
                   PREVIOUS
                 </SelectItem>

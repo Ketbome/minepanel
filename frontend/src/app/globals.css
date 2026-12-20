@@ -179,9 +179,9 @@
 }
 
 :root {
-  /* The panel is dark-only: shadcn tokens point at the same green-black
-     world, so primitives that fall back to them (outline buttons, dialogs,
-     secondary badges, skeletons) never render as light-theme white. */
+  /* Dark is the default: shadcn tokens point at the same green-black world,
+     so primitives that fall back to them (outline buttons, dialogs, secondary
+     badges, skeletons) match the panel. `.light` (below) overrides them. */
   --radius: 0.625rem;
   --background: #0a0e08;
   --foreground: #eef3e4;
@@ -216,38 +216,203 @@
   --sidebar-ring: #9dff3f;
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* Light theme (next-themes puts `.light` on <html>). Same trick as the dark
+   remap above: the gray scale flips (100-500 are text, 600-900 surfaces and
+   borders), the green and hue text steps (200-400) darken to read on paper,
+   and gray-950 stays dark for labels on the acid fill and terminal islands.
+   Fills (500-950) keep their dark-theme values so white-on-color buttons hold.
+   `:root.light` outranks the later `:root` block that defines the --mc-* vars. */
+:root.light {
+  --background: #e2e8d7;
+  --foreground: #18210f;
+  --card: #f3f6ee;
+  --card-foreground: #18210f;
+  --popover: #f3f6ee;
+  --popover-foreground: #18210f;
+  --primary: #d3dbc6;
+  --primary-foreground: #10170a;
+  --secondary: #e6ebdd;
+  --secondary-foreground: #18210f;
+  --muted: #e6ebdd;
+  --muted-foreground: #4f5c44;
+  --accent: #dcebc9;
+  --accent-foreground: #10170a;
+  --border: #cfd8c2;
+  --input: #cfd8c2;
+  --ring: #2c640a;
+  --sidebar: #f3f6ee;
+  --sidebar-foreground: #18210f;
+  --sidebar-primary: #2c640a;
+  --sidebar-primary-foreground: #f3f6ee;
+  --sidebar-accent: #dcebc9;
+  --sidebar-accent-foreground: #10170a;
+  --sidebar-border: #cfd8c2;
+  --sidebar-ring: #2c640a;
+
+  --mc-frame: #56654a;
+  --mc-stone: #f3f6ee;
+  --mc-stone-deep: #e6ebdd;
+  --mc-emerald: #255707;
+  --mc-diamond: #0f7593;
+  --mc-gold: #8a6100;
+  --mc-lapis: #2f55c4;
+  --mc-redstone: #b8352a;
+  --mc-amethyst: #6d3fc0;
+
+  --color-gray-100: #10170a;
+  --color-gray-200: #18210f;
+  --color-gray-300: #2a3521;
+  --color-gray-400: #46523b;
+  --color-gray-500: #5b684f;
+  --color-gray-600: #8c977f;
+  --color-gray-700: #cfd8c2;
+  --color-gray-800: #e8ede0;
+  --color-gray-900: #f3f6ee;
+
+  --color-emerald-200: #214f06;
+  --color-emerald-300: #265a08;
+  --color-emerald-400: #2c640a;
+  --color-emerald-500: #4c9a17;
+  --color-green-200: #214f06;
+  --color-green-300: #265a08;
+  --color-green-400: #2c640a;
+  --color-green-500: #4c9a17;
+
+  --color-blue-200: oklch(0.36 0.11 262);
+  --color-blue-300: oklch(0.41 0.13 262);
+  --color-blue-400: oklch(0.46 0.15 262);
+  --color-cyan-200: oklch(0.38 0.08 215);
+  --color-cyan-300: oklch(0.44 0.09 215);
+  --color-cyan-400: oklch(0.5 0.1 215);
+  --color-amber-200: oklch(0.38 0.08 70);
+  --color-amber-300: oklch(0.43 0.09 72);
+  --color-amber-400: oklch(0.48 0.1 75);
+  --color-yellow-200: oklch(0.38 0.07 85);
+  --color-yellow-300: oklch(0.43 0.08 87);
+  --color-yellow-400: oklch(0.47 0.09 88);
+  --color-orange-300: oklch(0.47 0.12 45);
+  --color-orange-400: oklch(0.53 0.14 47);
+  --color-red-200: oklch(0.4 0.13 27);
+  --color-red-300: oklch(0.45 0.15 27);
+  --color-red-400: oklch(0.52 0.17 27);
+  --color-purple-200: oklch(0.38 0.13 298);
+  --color-purple-300: oklch(0.43 0.15 298);
+  --color-purple-400: oklch(0.5 0.16 298);
+  /* -100 steps and the stray families the panel uses for text */
+  --color-emerald-100: #1d4605;
+  --color-amber-100: oklch(0.36 0.07 70);
+  --color-yellow-100: oklch(0.36 0.07 85);
+  --color-blue-100: oklch(0.36 0.11 262);
+  --color-cyan-100: oklch(0.36 0.07 215);
+  --color-red-100: oklch(0.37 0.12 27);
+  --color-purple-100: oklch(0.36 0.12 298);
+  --color-rose-300: oklch(0.45 0.15 10);
+  --color-rose-400: oklch(0.5 0.17 10);
+  --color-rose-900: oklch(0.8 0.08 10);
+  --color-pink-400: oklch(0.5 0.17 350);
+  --color-slate-300: #2a3521;
+  /* 900/950 (and green 700/800) only ever appear as alpha tints (alert boxes,
+     badges): light tints here */
+  --color-emerald-700: #b5dc8a;
+  --color-emerald-800: #c4e3a0;
+  --color-emerald-900: #d0e9b2;
+  --color-emerald-950: #dcefc4;
+  --color-green-700: #b5dc8a;
+  --color-green-800: #c4e3a0;
+  --color-green-900: #d0e9b2;
+  --color-green-950: #dcefc4;
+  --color-blue-900: oklch(0.8 0.08 262);
+  --color-blue-950: oklch(0.85 0.06 262);
+  --color-cyan-900: oklch(0.8 0.08 215);
+  --color-cyan-950: oklch(0.85 0.06 215);
+  --color-amber-900: oklch(0.8 0.08 75);
+  --color-amber-950: oklch(0.85 0.06 75);
+  --color-yellow-900: oklch(0.8 0.08 88);
+  --color-yellow-950: oklch(0.85 0.06 88);
+  --color-orange-900: oklch(0.8 0.08 47);
+  --color-orange-950: oklch(0.85 0.06 47);
+  --color-red-900: oklch(0.8 0.08 27);
+  --color-red-950: oklch(0.85 0.06 27);
+  --color-purple-900: oklch(0.8 0.08 298);
+  --color-purple-950: oklch(0.85 0.06 298);
+}
+
+/* The acid fill stays acid in Light: the primary button (and a few status dots)
+   paint bg-emerald-400/300, which the remap above darkened for text. */
+.light .bg-emerald-400 {
+  background-color: #9dff3f;
+}
+.light .bg-emerald-300,
+.light .hover\:bg-emerald-300:hover {
+  background-color: #c4ff7a;
+}
+
+/* Islands that stay dark in Light (logs, console, code output): restore the
+   dark gray and green steps for everything inside. */
+.light .mp-dark {
+  --color-gray-100: #f5f8ee;
+  --color-gray-200: #eef3e4;
+  --color-gray-300: #cdd8bd;
+  --color-gray-400: #a9b699;
+  --color-gray-500: #768868;
+  --color-gray-600: #4d5f40;
+  --color-gray-700: #1c2716;
+  --color-gray-800: #101609;
+  --color-gray-900: #0d1207;
+  --color-emerald-200: oklch(0.905 0.093 164.15);
+  --color-emerald-300: #c4ff7a;
+  --color-emerald-400: #9dff3f;
+  --color-emerald-500: #7fd82f;
+  --mc-frame: #0a0e08;
+  --mc-stone: #101609;
+  --mc-stone-deep: #0d1207;
+  --mc-emerald: #9dff3f;
+  --color-green-300: #c4ff7a;
+  --color-green-400: #9dff3f;
+  --color-green-500: #7fd82f;
+  --color-blue-200: oklch(0.89 0.05 262);
+  --color-blue-300: oklch(0.82 0.08 262);
+  --color-blue-400: oklch(0.74 0.12 262);
+  --color-cyan-200: oklch(0.92 0.06 215);
+  --color-cyan-300: oklch(0.86 0.1 215);
+  --color-cyan-400: oklch(0.8 0.12 215);
+  --color-amber-200: oklch(0.93 0.07 85);
+  --color-amber-300: oklch(0.88 0.12 85);
+  --color-amber-400: oklch(0.84 0.14 82);
+  --color-yellow-200: oklch(0.94 0.08 95);
+  --color-yellow-300: oklch(0.9 0.12 92);
+  --color-yellow-400: oklch(0.86 0.14 90);
+  --color-orange-300: oklch(0.84 0.1 55);
+  --color-orange-400: oklch(0.77 0.14 52);
+  --color-red-200: oklch(0.89 0.05 27);
+  --color-red-300: oklch(0.81 0.09 27);
+  --color-red-400: oklch(0.72 0.15 27);
+  --color-purple-200: oklch(0.89 0.05 300);
+  --color-purple-300: oklch(0.82 0.09 300);
+  --color-purple-400: oklch(0.74 0.13 300);
+  --color-emerald-700: #3a5423;
+  --color-emerald-800: #24350f;
+  --color-emerald-900: #16200a;
+  --color-emerald-950: #0d1207;
+  --color-green-700: #3a5423;
+  --color-green-800: #24350f;
+  --color-green-900: #16200a;
+  --color-green-950: #0d1207;
+  --color-blue-900: oklch(0.26 0.06 262);
+  --color-blue-950: oklch(0.2 0.04 262);
+  --color-cyan-900: oklch(0.27 0.05 215);
+  --color-cyan-950: oklch(0.2 0.035 215);
+  --color-amber-900: oklch(0.29 0.06 70);
+  --color-amber-950: oklch(0.21 0.04 72);
+  --color-yellow-900: oklch(0.3 0.05 85);
+  --color-yellow-950: oklch(0.22 0.035 88);
+  --color-orange-900: oklch(0.28 0.06 42);
+  --color-orange-950: oklch(0.21 0.04 45);
+  --color-red-900: oklch(0.27 0.07 27);
+  --color-red-950: oklch(0.2 0.045 27);
+  --color-purple-900: oklch(0.27 0.06 295);
+  --color-purple-950: oklch(0.2 0.04 295);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -920,4 +1085,144 @@
 /* The in-game tooltip has no pointer arrow (Radix sets display inline, hence !important) */
 .mc-tooltip svg {
   display: none !important;
+}
+
+/* ------------------------------------------------------------
+   Light theme skins for the GUI classes: same bevel shapes, lit from
+   the top-left like the in-game inventory (white highlight, soft shade).
+   ------------------------------------------------------------ */
+.light ::selection {
+  background: rgba(58, 125, 16, 0.22);
+  color: #10170a;
+}
+.light .mp-blueprint {
+  background-color: #e2e8d7;
+  background-image: linear-gradient(rgba(58, 90, 20, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(58, 90, 20, 0.07) 1px, transparent 1px);
+}
+.light .mc-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0.02)), var(--mc-stone);
+  box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.9), inset -3px -3px 0 rgba(60, 80, 40, 0.16), 6px 6px 0 rgba(58, 125, 16, 0.14);
+}
+.light .mc-panel::before {
+  background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.018) 0 2px, transparent 2px 4px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 4px);
+}
+.light .mc-titlebar {
+  background: linear-gradient(180deg, rgba(60, 80, 40, 0.06), rgba(60, 80, 40, 0.11));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+.light .mc-slot,
+.light .mc-bar,
+.light .mc-input,
+.light .mc-field,
+.light [data-slot="slider-track"] {
+  box-shadow: inset 3px 3px 0 rgba(60, 80, 40, 0.2), inset -3px -3px 0 rgba(255, 255, 255, 0.8);
+}
+.light .mc-slot--active {
+  box-shadow: inset 3px 3px 0 rgba(60, 80, 40, 0.2), inset -3px -3px 0 rgba(255, 255, 255, 0.8), 0 0 14px rgba(58, 125, 16, 0.35);
+}
+.light .mc-btn {
+  color: #18210f;
+  text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.6);
+  background: linear-gradient(180deg, #f7f9f3, #dbe3cf);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.95), inset -2px -2px 0 rgba(60, 80, 40, 0.22), 0 4px 0 rgba(60, 80, 40, 0.3);
+}
+.light .mc-btn:active {
+  box-shadow: inset 2px 2px 0 rgba(60, 80, 40, 0.25), inset -2px -2px 0 rgba(255, 255, 255, 0.7);
+}
+.light .mc-btn-emerald,
+.light .mc-btn-gold {
+  color: #0a0e08;
+  text-shadow: none;
+}
+.light .mc-btn-emerald {
+  background: linear-gradient(180deg, #9dff3f, #7fd82f);
+}
+.light .mc-btn-gold {
+  background: linear-gradient(180deg, #ffd25f, #d9a52f);
+}
+.light .mc-btn-lapis,
+.light .mc-btn-amethyst {
+  color: #f3fff8;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
+}
+.light .mc-btn-lapis {
+  background: linear-gradient(180deg, #4f7bdd, #2f55ad);
+}
+.light .mc-btn-amethyst {
+  background: linear-gradient(180deg, #8a63d6, #5f3fa3);
+}
+.light .mc-iconbtn {
+  color: rgba(24, 33, 15, 0.55);
+}
+.light .mc-iconbtn:hover {
+  box-shadow: inset 2px 2px 0 rgba(60, 80, 40, 0.2), inset -2px -2px 0 rgba(255, 255, 255, 0.8);
+}
+.light .mc-input {
+  color: #18210f;
+}
+.light .mc-input::placeholder {
+  color: rgba(24, 33, 15, 0.45);
+}
+.light .mc-input:focus,
+.light .mc-field:focus,
+.light .mc-field:focus-visible {
+  box-shadow: inset 3px 3px 0 rgba(60, 80, 40, 0.2), 0 0 0 2px rgba(58, 125, 16, 0.55);
+}
+.light .mc-field:-webkit-autofill,
+.light .mc-input:-webkit-autofill,
+.light .mc-field:-webkit-autofill:focus,
+.light .mc-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #18210f;
+  caret-color: #18210f;
+  -webkit-box-shadow: inset 0 0 0 1000px var(--mc-stone-deep), inset 2px 2px 0 rgba(60, 80, 40, 0.2);
+}
+.light .mc-bevel {
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.55), inset -2px -2px 0 rgba(60, 80, 40, 0.25), 0 3px 0 rgba(60, 80, 40, 0.3);
+  text-shadow: none;
+}
+.light .mc-bevel:active {
+  box-shadow: inset 2px 2px 0 rgba(60, 80, 40, 0.25), inset -2px -2px 0 rgba(255, 255, 255, 0.5);
+}
+.light .mc-tag,
+.light .mc-chip {
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.6), inset -1px -1px 0 rgba(60, 80, 40, 0.2);
+  text-shadow: none;
+}
+.light [class*="rounded-"][class*="bg-gray-9"][class*="border-gray-7"]:not(input):not(textarea):not(button),
+.light [class*="rounded-"][class*="bg-gray-9"][class*="border-emerald"]:not(input):not(textarea):not(button),
+.light [class*="rounded-"][class*="border-"][class*="from-gray"]:not(input):not(textarea):not(button),
+.light [class*="rounded-"][class*="border-"][class*="via-gray"]:not(input):not(textarea):not(button) {
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.85), inset -2px -2px 0 rgba(60, 80, 40, 0.14);
+}
+.light [class*="rounded-"][class*="bg-gray-8"][class*="border-gray-7"]:not(input):not(textarea):not(button),
+.light [class*="rounded-"][class*="bg-gray-8"][class*="border-emerald"]:not(input):not(textarea):not(button) {
+  box-shadow: inset 2px 2px 0 rgba(60, 80, 40, 0.14), inset -2px -2px 0 rgba(255, 255, 255, 0.8);
+}
+.light [data-slot="slider-thumb"] {
+  background: linear-gradient(180deg, #f7f9f3, #d3dbc6);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.95), inset -2px -2px 0 rgba(60, 80, 40, 0.25), 0 2px 0 rgba(60, 80, 40, 0.3);
+}
+/* Black shades used as hover and strip backgrounds read as grey smears on paper */
+.light .bg-black\/25,
+.light .bg-black\/30 {
+  background-color: rgba(60, 80, 40, 0.06);
+}
+.light .hover\:bg-black\/25:hover,
+.light .hover\:bg-black\/30:hover,
+.light .hover\:bg-black\/35:hover,
+.light .hover\:bg-black\/40:hover {
+  background-color: rgba(60, 80, 40, 0.08);
+}
+.light .mp-dark.logs-container {
+  background-color: #0d1207;
+}
+.light .custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(60, 80, 40, 0.08);
+}
+.light .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(58, 125, 16, 0.45);
+}
+.light .custom-scrollbar {
+  scrollbar-color: rgba(58, 125, 16, 0.45) rgba(60, 80, 40, 0.08);
 }

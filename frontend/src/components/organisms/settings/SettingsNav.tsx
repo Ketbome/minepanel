@@ -42,7 +42,7 @@ export function SettingsNav() {
                 'flex items-center gap-3 px-3 py-3 text-sm font-minecraft transition-colors',
                 isActive
                   ? 'bg-emerald-600/25 text-emerald-300 border-2 border-[var(--mc-frame)] shadow-[inset_2px_2px_0_rgba(255,255,255,0.12),inset_-2px_-2px_0_rgba(0,0,0,0.4)]'
-                  : 'border-2 border-transparent text-gray-300 hover:bg-black/40 hover:text-white',
+                  : 'border-2 border-transparent text-gray-300 hover:bg-black/40 hover:text-gray-100',
               )}
             >
               <Icon className={iconClassName} />

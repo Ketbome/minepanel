@@ -15,6 +15,7 @@ import { GitHubStarButton } from '@/components/molecules/GitHubStarButton';
 import { AchievementsTrophy } from './settings/end/AchievementsTrophy';
 import { SeasonHeader, SeasonLantern, SeasonToggle } from './season';
 import { PaletteButton } from './CommandPalette';
+import { ThemeToggle } from './ThemeToggle';
 
 type Crumb = { label: string; href?: string };
 
@@ -116,6 +117,7 @@ export function DashboardHeader() {
           {!serverMatch && <PaletteButton className="hidden w-56 md:flex" />}
           <SeasonLantern />
           <SeasonToggle />
+          <ThemeToggle />
           <AchievementsTrophy label={t('achievements')} lockedLabel={t('achievementsLocked')} />
           <GitHubStarButton label={t('github')} />
 
@@ -150,7 +152,7 @@ export function DashboardHeader() {
                   className="pixelated object-cover"
                 />
               </div>
-              <span className="hidden max-w-32 truncate text-sm text-white md:block">
+              <span className="hidden max-w-32 truncate text-sm text-gray-100 md:block">
                 {sessionUser?.username || '...'}
               </span>
               <ChevronDown
@@ -183,7 +185,7 @@ export function DashboardHeader() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate font-medium font-minecraft text-white">
+                  <p className="truncate font-medium font-minecraft text-gray-100">
                     {sessionUser?.username || '...'}
                   </p>
                   <p className="text-[11px] text-gray-400">
@@ -191,7 +193,7 @@ export function DashboardHeader() {
                   </p>
                 </div>
               </div>
-              <div className="flex flex-row items-center py-1 text-white px-2">
+              <div className="flex flex-row items-center py-1 text-gray-100 px-2">
                 <LanguageSwitcher /> <p className="px-2">{t('changeLanguage')}</p>
               </div>
               <div className="py-2">

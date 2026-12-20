@@ -154,7 +154,7 @@ export const TickCommandCard: FC<TickCommandCardProps> = ({ serverId, config, up
         {result && (
           <div role="status" className="flex flex-col gap-2">
             <p className={result.parsed ? "text-emerald-400" : "text-amber-300"}>{outcome}</p>
-            {result.output.trim() && <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-black/40 p-3 font-mono text-xs text-gray-300">{result.output}</pre>}
+            {result.output.trim() && <pre className="mp-dark max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-black/40 p-3 font-mono text-xs text-gray-300">{result.output}</pre>}
           </div>
         )}
       </CardContent>

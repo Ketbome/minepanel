@@ -164,7 +164,7 @@ export function EndJourney({ onClose, still }: EndJourneyProps) {
       role="dialog"
       aria-modal="true"
       aria-label={lore('endTitle')}
-      className="fixed inset-0 z-[100] select-none overflow-hidden bg-black"
+      className="mp-dark fixed inset-0 z-[100] select-none overflow-hidden bg-black"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.8 } }}
