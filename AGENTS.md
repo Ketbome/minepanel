@@ -76,6 +76,10 @@ pnpm docs:build
 docker compose up -d
 docker compose -f docker-compose.development.yml up --build
 docker compose -f docker-compose.test.yml up -d
+
+# smoke test: a backend image against real Docker and a real Minecraft server (~2-6 min)
+docker build -f backend/Dockerfile -t minepanel-backend:smoke .
+scripts/smoke-test.sh minepanel-backend:smoke
 ```
 
 ## Verification Gate
@@ -99,6 +103,21 @@ timeout. Cross-compiling the whole builder is not a substitute either -- `sharp`
 `@img/sharp-linuxmusl-<arch>` at install time and the Next standalone trace carries that
 binary into the image, so the install must run on the target architecture.
 
+Security checks live outside `pnpm verify`, in CI and the publish workflow:
+
+- `ci.yml` job `security`: actionlint, zizmor (fails on high) and hadolint (fails on error) on
+  every push and PR; `dependency-review` fails a PR whose new or changed dependencies carry a
+  high/critical advisory or a license outside the allow-list. Both are part of `ci-status`.
+- `docker-publish.yml` `build`: Trivy fails on a fixable CRITICAL before `merge`, so a vulnerable
+  image is never tagged; it also attests a CycloneDX SBOM per arch digest, and `merge` attests
+  build provenance on the multi-arch digest (`actions/attest`, Sigstore).
+- `security-scan.yml`: weekly Trivy over the three `latest` images, report only.
+
+Every report also lands in the Security tab. Exceptions go in the repo with a reason:
+`.trivyignore.yaml` (with `expired_at`), `.hadolint.yaml`, and inline `# zizmor: ignore[rule]`
+comments. Runtime images ship only `node`: npm, npx, corepack and yarn are removed there, so
+never call them from runtime code or entrypoints.
+
 The `git push` half only works once husky has claimed the hooks. Any `pnpm install` (root or
 inside `backend/`/`frontend/`) runs the root `prepare` script that does it; the repo `.npmrc`
 sets `ignore-scripts=false` so a user-level `ignore-scripts=true` cannot silently skip it.
@@ -113,6 +132,13 @@ functions). Adding code without tests fails the gate; keep the threshold, add te
 meant to catch is not a gate.
 
 Never use `--no-verify` on `git commit` / `git push`. Fix what `pnpm verify` reports instead.
+
+Unit tests mock Docker, Compose and RCON. The CI job `smoke` (`scripts/smoke-test.sh`) covers the
+real path on every backend change: it builds the backend image and drives one Vanilla server
+through create, start, RCON `list`, graceful stop (status `stopped`, `world/level.dat` present), a backend restart and delete.
+It is part of `ci-status`. Changes to lifecycle, compose generation, RCON or Docker access must
+keep it green; run it locally before pushing them. A failed download (itzg image, Mojang jar)
+is the only expected flake: rerun the job.
 
 Docker images build from the repo root (`docker build -f backend/Dockerfile .`): the pnpm
 lockfile lives there. `backend/Dockerfile` uses `pnpm deploy --legacy` to produce a flat

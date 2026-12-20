@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/lib/hooks/useLanguage';
 import { jingle, pop } from './sound';
 
@@ -30,13 +30,15 @@ const pick = (min: number, max: number) => min + Math.random() * (max - min);
 const color = () => COLORS[Math.floor(Math.random() * COLORS.length)];
 
 // New Year's take on the storm: rockets rise from the bottom and burst in square pixels for a
-// few seconds; a click sends one more to that spot. Esc or the button ends it. With reduced
+// few seconds; a click sends one more to that spot, the launch button one at random. Esc or the
+// end button ends it. With reduced
 // motion the bursts are drawn once, without rockets.
 export function Fireworks({ year, onDone }: { readonly year: number; readonly onDone: () => void }) {
   const { t } = useLanguage();
   const canvas = useRef<HTMLCanvasElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const launch = useRef<(x: number, y: number) => void>(() => {});
+  const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
     const el = canvas.current;
@@ -49,7 +51,6 @@ export function Fireworks({ year, onDone }: { readonly year: number; readonly on
     el.height = height * ratio;
     ctx.scale(ratio, ratio);
 
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const rockets: Rocket[] = [];
     const sparks: Spark[] = [];
 
@@ -80,7 +81,11 @@ export function Fireworks({ year, onDone }: { readonly year: number; readonly on
       return;
     }
 
-    launch.current = (x, top) => rockets.push({ x, y: height, vy: -Math.sqrt(2 * 0.06 * (height - top)), top, color: color() });
+    // kept inside the first frame's size: a click below it (the window grew) would give NaN
+    launch.current = (x, y) => {
+      const top = Math.min(Math.max(y, 0), height * 0.9);
+      rockets.push({ x: Math.min(Math.max(x, 0), width), y: height, vy: -Math.sqrt(2 * 0.06 * (height - top)), top, color: color() });
+    };
 
     const started = performance.now();
     let last = started;
@@ -133,7 +138,7 @@ export function Fireworks({ year, onDone }: { readonly year: number; readonly on
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [onDone]);
+  }, [onDone, still]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -144,11 +149,16 @@ export function Fireworks({ year, onDone }: { readonly year: number; readonly on
   }, [onDone]);
 
   return (
-    <div className="xm-fireworks" role="dialog" aria-modal="true" aria-label={t('newYearFireworks')}>
+    <div className="xm-fireworks" role="dialog" aria-modal="true" aria-label={t(still ? 'newYearFireworksStill' : 'newYearFireworks')}>
       <canvas ref={canvas} onPointerDown={(e) => launch.current(e.clientX, e.clientY)} />
       <div className="xm-storm__hud font-minecraft">
         <p className="text-base text-[#ffd34d]">{t('newYearGreeting').replace('{year}', String(year))}</p>
-        <p className="text-xs">{t('newYearFireworks')}</p>
+        <p className="text-xs">{t(still ? 'newYearFireworksStill' : 'newYearFireworks')}</p>
+        {!still && (
+          <button type="button" onClick={() => launch.current(window.innerWidth * (0.12 + Math.random() * 0.76), window.innerHeight * (0.12 + Math.random() * 0.33))} className="mc-btn px-3 py-1.5 text-xs">
+            {t('newYearLaunch')}
+          </button>
+        )}
         <button ref={button} type="button" onClick={onDone} className="mc-btn px-3 py-1.5 text-xs">
           {t('newYearEnd')}
         </button>

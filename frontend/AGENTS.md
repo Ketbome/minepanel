@@ -420,6 +420,11 @@ Routing and data flow:
 
 - `dashboard/servers/[server]` route param is the source of truth for selected server ID.
 - Keep service hooks (`useServerConfig`, `useServerStatus`) aligned with API endpoints.
+- Server status is pushed over SSE: `useStatusStream` (`lib/hooks/useStatusStream.ts`) shares one
+  `EventSource` per tab (`lib/store/status-stream-store.ts`), held only while the tab is visible.
+  Each (re)connect first calls `/all-status` through axios, which refreshes an expired session; the
+  browser's own EventSource retry cannot. Consumers poll only while `connected` is false. Do not
+  open another EventSource per component: browsers allow six HTTP/1.1 connections per origin.
 - Do not move API logic into presentation components.
 
 i18n:

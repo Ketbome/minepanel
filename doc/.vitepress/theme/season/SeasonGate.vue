@@ -1,5 +1,5 @@
 <script setup>
-import { defineAsyncComponent, onMounted } from 'vue';
+import { defineAsyncComponent, onMounted, onUnmounted } from 'vue';
 import { enabled, initSeason, season } from './season';
 
 // The seasons cost nothing the rest of the year: art, styles and sounds sit in async chunks.
@@ -28,9 +28,22 @@ const parts = {
   },
 };
 
+// again after each local midnight, so the season and its phase follow the day
+let timer;
+const schedule = () => {
+  const now = new Date();
+  timer = setTimeout(() => {
+    initSeason();
+    schedule();
+  }, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime() + 1000);
+};
+
 onMounted(() => {
-  if (props.part === 'layer') initSeason();
+  if (props.part !== 'layer') return;
+  initSeason();
+  schedule();
 });
+onUnmounted(() => clearTimeout(timer));
 </script>
 
 <template>

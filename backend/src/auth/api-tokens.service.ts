@@ -11,7 +11,7 @@ import { DEFAULT_USER_PERMISSIONS, normalizeServerAccess } from 'src/users/acces
 
 export const API_TOKEN_PREFIX = 'mp_';
 const DEFAULT_EXPIRY_DAYS = 90;
-// Every sql.js save rewrites the whole DB file, so usage is recorded at most once a minute.
+// A database write per request buys nothing, so usage is recorded at most once a minute.
 const LAST_USED_WRITE_INTERVAL_MS = 60_000;
 
 export const API_TOKEN_PERMISSION_KEYS = Object.keys(DEFAULT_USER_PERMISSIONS).filter((key) => key !== 'useApiTokens') as Array<keyof ApiTokenPermissions>;
