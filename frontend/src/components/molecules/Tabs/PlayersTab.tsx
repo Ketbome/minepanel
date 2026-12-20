@@ -171,7 +171,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <div className="flex gap-2 max-w-md">
-            <Input value={itemQuery} onChange={(e) => setItemQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && findItem()} placeholder={t("findItem")} className="h-8 text-sm" />
+            <Input aria-label={t("findItem")} value={itemQuery} onChange={(e) => setItemQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && findItem()} placeholder={t("findItem")} className="h-8 text-sm" />
             <Button type="button" size="sm" variant="outline" onClick={findItem} disabled={searchingItems || itemQuery.trim().length < 2} title={t("findItemDesc")}>
               <Search className="h-4 w-4" />
             </Button>
@@ -204,7 +204,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
         <div className="grid lg:grid-cols-[320px_1fr] gap-4">
           <div className="space-y-2 min-w-0">
             <div className="flex gap-2">
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="h-8 text-sm" />
+              <Input aria-label={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="h-8 text-sm" />
               <Button type="button" variant="ghost" size="sm" onClick={load} disabled={loading} title={t("refresh")}>
                 <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               </Button>
@@ -223,7 +223,7 @@ export const PlayersTab: FC<PlayersTabProps> = ({ serverId, serverStatus, rconPo
             </div>
             {isRunning && (
               <div className="flex gap-2">
-                <Input value={newPlayer} onChange={(e) => setNewPlayer(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addToWhitelist()} placeholder={t("playerName")} className="h-8 text-sm" />
+                <Input aria-label={t("playerName")} value={newPlayer} onChange={(e) => setNewPlayer(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addToWhitelist()} placeholder={t("playerName")} className="h-8 text-sm" />
                 <Button type="button" size="sm" onClick={addToWhitelist} disabled={!newPlayer.trim()} title={t("addToWhitelist")}>
                   <UserPlus className="h-4 w-4" />
                 </Button>

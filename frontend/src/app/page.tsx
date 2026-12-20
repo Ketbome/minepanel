@@ -325,42 +325,25 @@ function HomeContent() {
 
         <SeasonBackdrop>
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <m.div
-              animate={{ y: [0, -20, 0], x: [0, 10, 0], rotate: [0, 5, 0] }}
-              transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute left-10 top-20 opacity-20"
-            >
+            <div className="absolute left-10 top-20 opacity-20">
               <Image src="/images/grass.webp" alt="" width={60} height={60} />
-            </m.div>
-            <m.div
-              animate={{ y: [0, 20, 0], x: [0, -15, 0], rotate: [0, -5, 0] }}
-              transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-              className="absolute right-20 top-40 opacity-20"
-            >
+            </div>
+            <div className="absolute right-20 top-40 opacity-20">
               <Image src="/images/diamond.webp" alt="" width={50} height={50} />
-            </m.div>
-            <m.div
-              animate={{ y: [0, -25, 0], x: [0, 12, 0] }}
-              transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-              className="absolute bottom-32 left-1/4 opacity-15"
-            >
+            </div>
+            <div className="absolute bottom-32 left-1/4 opacity-15">
               <Image src="/images/grass.webp" alt="" width={45} height={45} />
-            </m.div>
-            <m.div
-              animate={{ y: [0, 18, 0], rotate: [0, 10, 0] }}
-              transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-              className="absolute bottom-20 right-1/4 opacity-15"
-            >
+            </div>
+            <div className="absolute bottom-20 right-1/4 opacity-15">
               <Image src="/images/diamond.webp" alt="" width={55} height={55} />
-            </m.div>
+            </div>
           </div>
         </SeasonBackdrop>
 
         <header className="relative z-10 mc-titlebar bg-[var(--mc-stone)]/95 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-8">
             <Link href="/" className="group flex items-center gap-3 font-bold">
-              <m.div whileHover={{ rotate: 360 }} transition={{ duration: 0.6 }}>
-                <Image
+              <Image
                   src="/images/minepanel-logo.svg"
                   alt="Minepanel Logo"
                   width={40}
@@ -368,8 +351,7 @@ function HomeContent() {
                   className="rounded"
                   priority
                 />
-              </m.div>
-              <span className="hidden font-minecraft text-xl text-transparent bg-linear-to-r from-emerald-300 to-emerald-500 bg-clip-text transition-all group-hover:from-emerald-400 group-hover:to-emerald-500 sm:inline">
+              <span className="hidden font-minecraft text-xl text-emerald-400 sm:inline">
                 Minepanel
               </span>
             </Link>
@@ -394,9 +376,6 @@ function HomeContent() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2 }}
                 className="font-minecraft text-5xl font-bold text-gray-100"
-                style={{
-                  textShadow: '0 0 20px rgba(157, 255, 63, 0.5), 0 0 40px rgba(157, 255, 63, 0.3)',
-                }}
               >
                 {t('welcome')}
               </m.h1>
@@ -416,7 +395,6 @@ function HomeContent() {
               transition={{ delay: 0.3, duration: 0.4 }}
               className="relative"
             >
-              <div className="absolute -inset-1 animate-pulse bg-linear-to-r from-emerald-600 via-green-500 to-emerald-600 opacity-30 blur-lg" />
               <div className="absolute bottom-0 right-full mr-8 hidden w-28 lg:block">
                 <SeasonLogin />
               </div>
@@ -426,11 +404,7 @@ function HomeContent() {
                   <CardHeader className="space-y-1 pb-4 pt-6">
                     <CardTitle className="flex items-center gap-2 font-minecraft text-2xl text-gray-100">
                       {getCardTitle()}
-                      <m.div
-                        animate={{ scale: [1, 1.2, 1] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                        className="h-2 w-2 rounded-full bg-emerald-500"
-                      />
+                      <span aria-hidden="true" className="h-2 w-2 bg-emerald-400" />
                     </CardTitle>
                     <CardDescription className="text-gray-300">{getCardDescription()}</CardDescription>
                   </CardHeader>
@@ -725,30 +699,9 @@ function HomeContent() {
             </m.div>
 
             <div className="mt-10 flex items-center justify-center space-x-6">
-              <m.div
-                whileHover={{ scale: 1.2, rotate: 10 }}
-                whileTap={{ scale: 0.9 }}
-                animate={{ y: [0, -10, 0] }}
-                transition={{ y: { duration: 2, repeat: Infinity, ease: 'easeInOut', delay: 0.1 } }}
-              >
-                <Image src="/images/grass.webp" alt="Grass Block" width={48} height={48} className="drop-shadow-lg" />
-              </m.div>
-              <m.div
-                whileHover={{ scale: 1.2, rotate: -10 }}
-                whileTap={{ scale: 0.9 }}
-                animate={{ y: [0, -12, 0] }}
-                transition={{ y: { duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay: 0.3 } }}
-              >
-                <Image src="/images/diamond.webp" alt="Diamond" width={48} height={48} className="drop-shadow-lg" />
-              </m.div>
-              <m.div
-                whileHover={{ scale: 1.2, rotate: 5 }}
-                whileTap={{ scale: 0.9 }}
-                animate={{ y: [0, -8, 0] }}
-                transition={{ y: { duration: 2.2, repeat: Infinity, ease: 'easeInOut', delay: 0.5 } }}
-              >
-                <Image src="/images/creeper.webp" alt="Creeper" width={48} height={48} className="drop-shadow-lg" />
-              </m.div>
+              <Image src="/images/grass.webp" alt="Grass Block" width={48} height={48} className="drop-shadow-lg" />
+              <Image src="/images/diamond.webp" alt="Diamond" width={48} height={48} className="drop-shadow-lg" />
+              <Image src="/images/creeper.webp" alt="Creeper" width={48} height={48} className="drop-shadow-lg" />
             </div>
           </m.div>
         </main>
@@ -759,13 +712,13 @@ function HomeContent() {
               &copy; {new Date().getFullYear()} Minepanel. {t('allRightsReserved')}
             </p>
             <div className="flex space-x-4 text-gray-300">
-              <Link href={LINK} className="transition-all hover:scale-105 hover:text-emerald-400">
+              <Link href={LINK} className="transition-colors hover:text-emerald-400">
                 {t('help')}
               </Link>
-              <Link href={LINK_DOCUMENTATION} className="transition-all hover:scale-105 hover:text-emerald-400">
+              <Link href={LINK_DOCUMENTATION} className="transition-colors hover:text-emerald-400">
                 {t('documentation')}
               </Link>
-              <Link href={LINK_GITHUB} className="transition-all hover:scale-105 hover:text-emerald-400">
+              <Link href={LINK_GITHUB} className="transition-colors hover:text-emerald-400">
                 {t('github')}
               </Link>
             </div>

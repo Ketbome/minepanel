@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import { HelpCircle, RefreshCw, Sparkles, Coffee, Smartphone } from 'lucide-react';
+import { HelpCircle, RefreshCw, Coffee, Smartphone } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ServerConfig, ServerEdition, ServerType } from '@/lib/types/types';
 import Image from 'next/image';
@@ -68,7 +68,7 @@ const ServerTypeOption: FC<ServerTypeOptionProps> = ({
       <div className="relative flex items-center justify-center w-10 h-10 rounded-md bg-gray-800/70 border border-gray-700/50 shrink-0">
         <Image src={icon} alt={title} width={24} height={24} />
         {badge && (
-          <div className="absolute -top-1 -right-1 bg-amber-500 text-black text-xs px-1 rounded text-[8px] font-bold">
+          <div className="absolute -top-1 -right-1 bg-amber-500 text-black px-1 rounded text-[10px] font-bold">
             {badge}
           </div>
         )}
@@ -320,7 +320,6 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                     className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                   >
                     <div className="flex items-center gap-2">
-                      <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
                       <span>latest{latestRelease ? ` (${latestRelease})` : ''}</span>
                       <Badge className="bg-yellow-500/20 text-yellow-400 text-xs border-yellow-500/30">
                         {t('latest')}
@@ -335,7 +334,6 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                         className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                       >
                         <div className="flex items-center gap-2">
-                          <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
                           <span>{latestRelease}</span>
                           <Badge className="bg-yellow-500/20 text-yellow-400 text-xs border-yellow-500/30">
                             {t('latest')}
@@ -388,7 +386,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
             {!canChangeVersion && <p className="text-xs text-amber-300">{t('changeServerVersionDenied')}</p>}
             {!loading && versions.length > 0 && (
               <div className="flex items-center gap-2 text-xs text-emerald-400">
-                <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 <span>
                   {versions.length} {t('versionsAvailable')}
                 </span>
@@ -443,7 +441,6 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
                   className="text-gray-100 hover:bg-gray-700 focus:bg-gray-700"
                 >
                   <div className="flex items-center gap-2">
-                    <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
                     <span>LATEST</span>
                     <Badge className="bg-yellow-500/20 text-yellow-400 text-xs border-yellow-500/30">
                       {t('autoUpdate')}
@@ -544,7 +541,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
               </SelectContent>
             </Select>
             {showCustomDockerImage && (
-              <Input
+              <Input aria-label={t('dockerImageCustom')}
                 value={config.dockerImage}
                 onChange={(e) => updateConfig('dockerImage', e.target.value)}
                 placeholder="java25"

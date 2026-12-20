@@ -187,7 +187,7 @@ export const FileToolbar: FC<FileToolbarProps> = ({
           <DialogHeader>
             <DialogTitle className="text-gray-200">{t("newFolder")}</DialogTitle>
           </DialogHeader>
-          <Input
+          <Input aria-label={t("newFolder")}
             value={newFolderName}
             onChange={(e) => setNewFolderName(e.target.value)}
             placeholder={t("folderName")}

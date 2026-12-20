@@ -104,7 +104,7 @@ export function ServerQuickView({ servers, resources }: ServerQuickViewProps) {
                         <Image src={server.status === "running" ? "/images/grass.webp" : "/images/barrier.webp"} alt="" width={26} height={26} className="pixelated" />
                       </div>
                       <span className="font-minecraft text-sm text-gray-100 group-hover:text-emerald-400 transition-colors truncate">{server.name}</span>
-                      {hasHighUsage(server) && <AlertTriangle className="w-4 h-4 text-yellow-400 animate-pulse shrink-0" />}
+                      {hasHighUsage(server) && <AlertTriangle className="w-4 h-4 text-yellow-400 shrink-0" />}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {server.status === "running" && (

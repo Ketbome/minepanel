@@ -80,7 +80,7 @@ export const WorldSettingsTab: FC<WorldSettingsTabProps> = ({ config, updateConf
           </Select>
           {isJava && customLevelType && (
             <>
-              <Input value={config.levelType || ""} onChange={(e) => updateConfig("levelType", e.target.value)} placeholder="skyblockbuilder:skyblock" className="bg-gray-800/70 border-gray-700/50 focus-visible:ring-emerald-500/30" />
+              <Input aria-label={t("levelType")} value={config.levelType || ""} onChange={(e) => updateConfig("levelType", e.target.value)} placeholder="skyblockbuilder:skyblock" className="bg-gray-800/70 border-gray-700/50 focus-visible:ring-emerald-500/30" />
               <p className="text-xs text-gray-400">{t("customLevelTypeDescription")}</p>
             </>
           )}

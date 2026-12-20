@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, Sparkles, Zap } from 'lucide-react';
+import { AlertTriangle, PackageOpen, Zap } from 'lucide-react';
 import { ServerConfig } from '@/lib/types/types';
 import { useLanguage } from '@/lib/hooks/useLanguage';
 import type { TranslationKey } from '@/lib/translations';
@@ -85,7 +85,7 @@ export const EventCommandsCard: FC<EventCommandsCardProps> = ({ config, updateCo
             }}
             className="gap-2 border-gray-700/50 bg-gray-800/40 text-gray-200 hover:bg-emerald-600/20 hover:text-emerald-300"
           >
-            <Sparkles className="h-4 w-4" />
+            <PackageOpen className="h-4 w-4" />
             {t('eventCmdsStarterKit')}
           </Button>
         )}

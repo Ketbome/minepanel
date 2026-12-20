@@ -549,9 +549,9 @@ export const pl: Record<TranslationKey, string> = {
   // ===========================
   // STRONA: GŁÓWNA
   // ===========================
-  welcomeDescription: 'Zarządzaj swoimi serwerami Minecraft z łatwością',
+  welcomeDescription: 'Twórz i uruchamiaj serwery Java i Bedrock w Dockerze',
   enterCredentials: 'Wprowadź swoje dane, aby kontynuować',
-  enterServer: 'WEJDŹ NA SERWER',
+  enterServer: 'Zaloguj się',
   forgotPasswordDescription: 'Podaj adres e-mail konta, a wyślemy link do resetu hasła.',
   sendPasswordResetLink: 'Wyślij link resetujący',
   passwordResetLinkSent: 'Jeśli adres istnieje, link resetujący został wysłany',
@@ -1000,7 +1000,7 @@ export const pl: Record<TranslationKey, string> = {
   enableAutoPause: 'Włącz automatyczne zatrzymywanie',
   autoPauseTooltip: 'Automatycznie wstrzymuje serwer gdy przez określony czas nie ma graczy',
   cannotUseWithAutoStop: 'Nie można używać razem z funkcją Auto-Stop',
-  modCompatibilityWarning: '⚠️ Ostrzeżenie o zgodności modów:',
+  modCompatibilityWarning: 'Ostrzeżenie o zgodności modów:',
   modCompatibilityDesc:
     'Jeśli na serwerze są zainstalowane mody, funkcja Auto-Pause może powodować problemy podczas próby wybudzenia serwera. Niektóre mody nie są kompatybilne z tą funkcją i mogą powodować zawieszenie się lub awarię serwera podczas procesu wybudzania. Zaleca się korzystanie z tej funkcji tylko na serwerach Vanilla lub dokładne przetestowanie jej zgodności przed włączeniem w środowisku produkcyjnym.',
   autoPauseTimeoutInitDesc:
@@ -1183,7 +1183,7 @@ export const pl: Record<TranslationKey, string> = {
   pluginsSpigetResourcesDesc: 'Identyfikatory zasobów SpigotMC (np.: LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: 'Ważna uwaga: Zmienna to SPIGET z literą E, a nie SPIGOT.',
   pluginsSpigetWarning:
-    '⚠️ Niektóre wtyczki, takie jak EssentialsX, nie umożliwiają automatycznego pobierania.',
+    'Niektóre wtyczki, takie jak EssentialsX, nie umożliwiają automatycznego pobierania.',
   pluginsManualTitle: 'Dodaj wtyczki ręcznie',
   pluginsManualStep1: 'Uzyskaj dostęp do Przeglądarki plików serwera',
   pluginsManualStep2: 'Przejdź do folderu /plugins',

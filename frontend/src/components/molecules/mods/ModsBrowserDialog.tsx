@@ -256,7 +256,7 @@ export function ModsBrowserDialog({
           <div className="space-y-3">
             <div className="relative min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-              <Input
+              <Input aria-label={t('searchMods')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('searchMods')}

@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Terminal, AlertTriangle, Shield, MapPin, Heart, Diamond, MessageSquare, Save, ShieldCheck, ShieldOff, Sun, Moon, CloudRain, Globe, Skull, Package, Sparkles, Zap, Target, Swords, Bug, Flame, Eye, EyeOff, Sunrise, Mountain, Wind, Bomb, Gift, Eraser, Navigation } from "lucide-react";
+import { Terminal, AlertTriangle, Shield, MapPin, Heart, Diamond, MessageSquare, Save, ShieldCheck, ShieldOff, Sun, Moon, CloudRain, Globe, Skull, Package, Sparkles, ListChecks, Zap, Target, Swords, Bug, Flame, Eye, EyeOff, Sunrise, Mountain, Wind, Bomb, Gift, Eraser, Navigation } from "lucide-react";
 import { CommandWorkbench } from "../commands/command-workbench";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { executeServerCommand, updateSpawnPoint } from "@/services/docker/fetchs";
@@ -234,7 +234,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
               </div>
               {/* Broadcast */}
               <div className="flex gap-2">
-                <Input value={broadcastMsg} onChange={(e) => setBroadcastMsg(e.target.value)} placeholder={t("broadcastPlaceholder")} className="flex-1 h-8 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200 placeholder:text-gray-500" onKeyDown={(e) => e.key === "Enter" && handleBroadcast()} />
+                <Input aria-label={t("broadcastPlaceholder")} value={broadcastMsg} onChange={(e) => setBroadcastMsg(e.target.value)} placeholder={t("broadcastPlaceholder")} className="flex-1 h-8 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200 placeholder:text-gray-500" onKeyDown={(e) => e.key === "Enter" && handleBroadcast()} />
                 <Button type="button" size="sm" onClick={handleBroadcast} disabled={!broadcastMsg.trim()} className="gap-1">
                   <MessageSquare className="h-3 w-3" /> {t("broadcast")}
                 </Button>
@@ -320,7 +320,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
               </div>
               {/* World Border */}
               <div className="flex gap-2">
-                <Input value={borderSize} onChange={(e) => setBorderSize(e.target.value)} placeholder="1000" className="w-24 h-8 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200" />
+                <Input aria-label={t("setWorldBorder")} value={borderSize} onChange={(e) => setBorderSize(e.target.value)} placeholder="1000" className="w-24 h-8 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200" />
                 <Button type="button" size="sm" onClick={() => handleWorldBorder(borderSize)} className="gap-1 text-xs">
                   <Target className="h-3 w-3" /> {t("setWorldBorder")}
                 </Button>
@@ -330,7 +330,7 @@ export const CommandsTab: FC<CommandsTabProps> = ({ serverId, serverStatus, rcon
             {/* Gamerules */}
             <div className="p-3 bg-gray-800/50 rounded-lg border border-gray-700/50">
               <div className="flex items-center gap-2 mb-3">
-                <Sparkles className="h-4 w-4 text-purple-400" />
+                <ListChecks className="h-4 w-4 text-gray-400" />
                 <span className="font-minecraft text-sm text-gray-200">{t("gamerules")}</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">

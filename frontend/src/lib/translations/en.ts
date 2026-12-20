@@ -552,9 +552,9 @@ export const en = {
   // ===========================
   // WELCOME PAGE
   // ===========================
-  welcomeDescription: 'Manage your Minecraft servers with ease',
+  welcomeDescription: 'Create and run Java and Bedrock servers with Docker',
   enterCredentials: 'Enter your credentials to continue',
-  enterServer: 'ENTER SERVER',
+  enterServer: 'Sign in',
   forgotPasswordDescription: 'Enter your account email and we will send you a reset link.',
   sendPasswordResetLink: 'Send reset link',
   passwordResetLinkSent: 'If the email exists, the reset link has been sent',
@@ -1001,7 +1001,7 @@ export const en = {
   autoPauseTooltip:
     'Automatically pauses the server when there are no players for the specified time',
   cannotUseWithAutoStop: 'Cannot be used together with Auto-Stop',
-  modCompatibilityWarning: '⚠️ Warning about mod compatibility:',
+  modCompatibilityWarning: 'Warning about mod compatibility:',
   modCompatibilityDesc:
     'If the server has mods installed, the Auto-Pause feature may cause issues when trying to wake up the server. Some mods are not compatible with this feature and may cause the server to hang or crash during the wake-up process. It is recommended to use this feature only on Vanilla servers or thoroughly test compatibility before enabling it in production.',
   autoPauseTimeoutInitDesc: 'Initial wait time to pause the server if there are no players',
@@ -1185,7 +1185,7 @@ export const en = {
   pluginsSpigetResources: 'Spiget Resources (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'SpigotMC resource IDs (e.g: LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: 'Important note: The variable is SPIGET with E, not SPIGOT.',
-  pluginsSpigetWarning: '⚠️ Some plugins like EssentialsX do not allow automated downloads.',
+  pluginsSpigetWarning: 'Some plugins like EssentialsX do not allow automated downloads.',
   pluginsManualTitle: 'Add plugins manually',
   pluginsManualStep1: "Access the server's File Browser",
   pluginsManualStep2: 'Navigate to the /plugins folder',

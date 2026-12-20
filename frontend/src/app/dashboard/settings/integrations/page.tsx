@@ -109,7 +109,7 @@ export default function IntegrationsSettingsPage() {
 
   if (!isLoading && !canManageSystemSettings) {
     return (
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
@@ -258,7 +258,7 @@ export default function IntegrationsSettingsPage() {
   return (
     <div className="space-y-6">
       {/* CurseForge + Discord */}
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
@@ -281,7 +281,7 @@ export default function IntegrationsSettingsPage() {
               <div className="space-y-2">
                 <Label className="text-gray-200">{t('curseforgeApiKey')}</Label>
                 <div className="flex gap-2">
-                  <Input
+                  <Input aria-label={t('curseforgeApiKey')}
                     value={cfApiKey}
                     onChange={(e) => handleCfApiKeyChange(e.target.value)}
                     type="password"
@@ -303,7 +303,7 @@ export default function IntegrationsSettingsPage() {
               <div className="space-y-2">
                 <Label className="text-gray-200">{t('discordWebhook')}</Label>
                 <div className="flex gap-2">
-                  <Input id="integration-discord-webhook" value={discordWebhook} onChange={(e) => setDiscordWebhook(e.target.value)} type="password" placeholder={secretPlaceholder(hasDiscordWebhook)} className="flex-1 bg-gray-800 border-gray-700 text-gray-100" />
+                  <Input aria-label={t('discordWebhook')} id="integration-discord-webhook" value={discordWebhook} onChange={(e) => setDiscordWebhook(e.target.value)} type="password" placeholder={secretPlaceholder(hasDiscordWebhook)} className="flex-1 bg-gray-800 border-gray-700 text-gray-100" />
                   <Button type="button" variant="outline" onClick={handleTestWebhook} disabled={testingWebhook || !hasDiscordWebhook} className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700">
                     {testingWebhook ? <Loader2 className="h-4 w-4 animate-spin" /> : t('test')}
                   </Button>
@@ -323,7 +323,7 @@ export default function IntegrationsSettingsPage() {
       {/* SMTP + OIDC (admin only) */}
       {!isLoading && isAdmin && integrations && (
         <>
-          <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+          <Card>
             <CardHeader>
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
@@ -375,7 +375,7 @@ export default function IntegrationsSettingsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+          <Card>
             <CardHeader>
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">

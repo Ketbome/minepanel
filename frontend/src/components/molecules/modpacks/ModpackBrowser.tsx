@@ -167,7 +167,7 @@ export function ModpackBrowser({ open, onClose, onSelect, onUseZip }: ModpackBro
           <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_240px]">
             <div className="relative min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-              <Input
+              <Input aria-label={t("searchModpacks")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t("searchModpacks")}

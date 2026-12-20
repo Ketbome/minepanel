@@ -241,13 +241,13 @@ export function ModpackDetailsModalEnhanced({ modpack, open, onClose }: ModpackD
                     <Label className="text-sm font-semibold text-gray-100">
                       {t("serverId")} <span className="text-red-400">*</span>
                     </Label>
-                    <Input value={serverId} onChange={(e) => setServerId(e.target.value.toLowerCase().replaceAll(/[^a-z0-9-_]/g, ""))} placeholder="my-modpack-server" className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
+                    <Input aria-label={t("serverId")} value={serverId} onChange={(e) => setServerId(e.target.value.toLowerCase().replaceAll(/[^a-z0-9-_]/g, ""))} placeholder="my-modpack-server" className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
                     <p className="mt-1 text-xs text-gray-500">{t("serverIdDescription")}</p>
                   </div>
 
                   <div>
                     <Label className="text-sm font-semibold text-gray-100">{t("serverName")}</Label>
-                    <Input value={serverName} onChange={(e) => setServerName(e.target.value)} placeholder={modpack.name} className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
+                    <Input aria-label={t("serverName")} value={serverName} onChange={(e) => setServerName(e.target.value)} placeholder={modpack.name} className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
                   </div>
                 </div>
 
@@ -264,7 +264,7 @@ export function ModpackDetailsModalEnhanced({ modpack, open, onClose }: ModpackD
                         ))}
                       </select>
                     ) : (
-                      <Input value={fileId} onChange={(e) => setFileId(e.target.value)} placeholder={t("fileId")} className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
+                      <Input aria-label={t("fileId")} value={fileId} onChange={(e) => setFileId(e.target.value)} placeholder={t("fileId")} className="mt-1 border-gray-700 bg-gray-800 text-gray-100" />
                     )}
                   </div>
 

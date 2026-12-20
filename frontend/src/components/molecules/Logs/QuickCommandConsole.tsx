@@ -57,7 +57,7 @@ export const QuickCommandConsole: FC<QuickCommandConsoleProps> = ({ serverId, rc
           {t("quickCommandConsole")}
         </div>
         <div className="flex gap-2">
-          <Input ref={inputRef} value={command} onChange={(e) => setCommand(e.target.value)} onKeyDown={handleKeyDown} placeholder={t("enterMinecraftCommand")} disabled={!hasRconConfigured || !isServerRunning || executing} className="flex-1 bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 font-mono text-sm" />
+          <Input aria-label={t("enterMinecraftCommand")} ref={inputRef} value={command} onChange={(e) => setCommand(e.target.value)} onKeyDown={handleKeyDown} placeholder={t("enterMinecraftCommand")} disabled={!hasRconConfigured || !isServerRunning || executing} className="flex-1 bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 font-mono text-sm" />
           <Button type="button" onClick={() => executeCommand()} disabled={!hasRconConfigured || !isServerRunning || !command.trim() || executing} className="gap-2 bg-emerald-400 hover:bg-emerald-300 text-gray-950 font-minecraft">
             {executing ? (
               <>

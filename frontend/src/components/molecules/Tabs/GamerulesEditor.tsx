@@ -2,7 +2,7 @@ import { FC, useCallback, useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { RefreshCw, Sparkles } from "lucide-react";
+import { ListChecks, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { executeServerCommand, getGamerules } from "@/services/docker/fetchs";
 import { mcToast } from "@/lib/utils/minecraft-toast";
@@ -87,13 +87,13 @@ export const GamerulesEditor: FC<GamerulesEditorProps> = ({ serverId, rconPort, 
   return (
     <div id="gamerules" className="p-3 bg-gray-800/50 rounded-lg border border-gray-700/50">
       <div className="flex items-center gap-2 mb-3">
-        <Sparkles className="h-4 w-4 text-purple-400" />
+        <ListChecks className="h-4 w-4 text-gray-400" />
         <span className="font-minecraft text-sm text-gray-200">{t("allGamerules")}</span>
         <Button type="button" variant="ghost" size="sm" onClick={load} disabled={loading} className="ml-auto h-7 text-gray-400 hover:text-gray-100">
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
         </Button>
       </div>
-      <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("searchGamerules")} className="h-8 mb-3 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200" />
+      <Input aria-label={t("searchGamerules")} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("searchGamerules")} className="h-8 mb-3 text-sm bg-gray-900/60 border-gray-700/50 text-gray-200" />
       {!complete && rules.length > 0 && <p className="text-xs text-gray-400 mb-2">{t("gamerulesVanillaOnly")}</p>}
       {rules.length === 0 ? (
         <p className="text-xs text-gray-400">{loading ? t("loading") : t("gamerulesUnavailable")}</p>

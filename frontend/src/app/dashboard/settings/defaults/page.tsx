@@ -47,7 +47,7 @@ export default function DefaultsSettingsPage() {
 
   if (!isLoading && !canManageSystemSettings) {
     return (
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <CardTitle className="text-gray-100 font-minecraft">{t('javaServerDefaultsTitle')}</CardTitle>
           <CardDescription className="text-gray-400">{t('settingsRestrictedDesc')}</CardDescription>
@@ -70,7 +70,7 @@ export default function DefaultsSettingsPage() {
   };
 
   return (
-    <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">

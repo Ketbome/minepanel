@@ -71,7 +71,7 @@ export const ComposeSnippetsField: FC<ComposeSnippetsFieldProps> = ({ snippets, 
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
-          <Textarea
+          <Textarea aria-label={t(TARGET_LABELS[snippet.target])}
             value={snippet.yaml}
             onChange={(e) => update(index, { yaml: e.target.value })}
             placeholder={PLACEHOLDERS[snippet.target]}

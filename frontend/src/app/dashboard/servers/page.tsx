@@ -810,7 +810,7 @@ function Dashboard() {
           </DialogHeader>
           <div className="space-y-2">
             <p className="text-sm text-gray-200">{t('serverIdLabel')}</p>
-            <Input
+            <Input aria-label={t('serverIdLabel')}
               value={cloneNewId}
               onChange={(e) => setCloneNewId(e.target.value)}
               placeholder={t('serverIdPlaceholder')}

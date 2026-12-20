@@ -125,7 +125,7 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
@@ -177,7 +177,7 @@ export default function AccountSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
