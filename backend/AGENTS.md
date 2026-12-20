@@ -43,6 +43,7 @@ backend/src/
 |- settings/                Global (instance-wide) integration settings: SMTP/OIDC in DB
 |- common/crypto/           Secret encryption at rest (AES-GCM, key derived from JWT_SECRET)
 |- common/fs/               `assertContained`: symlink-safe containment for paths under mc-data
+|- common/docker/           Docker Engine API client (`docker-api.ts`), own container id, host context
 |- mcp/                     MCP endpoint (POST /mcp): tools are loopback REST calls with the caller's token
 |- database/                TypeORM/better-sqlite3 setup
 ```
@@ -243,8 +244,15 @@ Path and filesystem patterns (critical):
   Container ids are cached per server (`containerIdCache`, 30s TTL) because every status,
   stats and logs poll needs one. Anything that recreates or removes a server's container
   must go through `execComposeCommand`, which drops the entry; an empty lookup is never kept.
-  Fleet endpoints read every status with one `docker inspect` (`getServerStatuses`).
-  Read-only docker calls go through `execRead` (15s timeout); compose up/down never get one.
+  Inspect, stats, logs and exec go through the Engine API client (`src/common/docker/docker-api.ts`),
+  never a spawned `docker` CLI: a process per poll was most of the panel's CPU. Only `docker compose`
+  (client-side, no daemon API) and rare calls stay on the CLI; compose up/down never get a timeout.
+- `src/common/docker/docker-api.ts` - `node:http` over `DOCKER_HOST` (unix socket or plain
+  `tcp://`, e.g. a socket proxy; no TLS). Reads time out after 15s. Stats are one-shot samples:
+  CPU % is measured against the previous sample this process took of the container (the first
+  one costs ~1s), and samples under 2s apart share one answer. `demux` handles both multiplexed
+  (no TTY) and raw (TTY) streams. Logs keep the CLI's `--timestamps` line format; `since`/`until`
+  accept what the logs endpoints accept and are turned into Unix timestamps.
   CPU/memory limits shown with stats come from `server.json`, not the compose file; the memory
   limit is `containerMemoryLimit(maxMemory)` (`src/common/compose/container-memory.ts`), the same
   heap-plus-headroom value the compose generator writes, never the bare `-Xmx`. A failed
@@ -387,7 +395,7 @@ Data migration and compatibility:
 
 Runtime stats (`/servers/:id/runtime-stats`, `/servers/all-runtime-stats`):
 
-- Player totals and version come from `docker exec <container> mc-monitor status|status-bedrock`,
+- Player totals and version come from `mc-monitor status|status-bedrock` run with `docker.exec`,
   the binary the itzg images already ship for their healthcheck. No RCON password, no npm dependency,
   works on both editions.
 - **A failed probe must never render as `0` players.** `playersOnline`/`version` stay `null` and
@@ -395,7 +403,7 @@ Runtime stats (`/servers/:id/runtime-stats`, `/servers/all-runtime-stats`):
 - Edition and `maxPlayers` are read through `ServerStoreService.readConfig`, never from the
   generated compose file.
 - Probes are cached per server (`STATUS_PROBE_TTL_MS`) with in-flight dedupe, and container start
-  times come from one batched `docker inspect`. The home page and the server page both poll: do not
+  times come from the same container inspect. The home page and the server page both poll: do not
   add a docker spawn per server per request.
 - Bedrock permission fix depends on host path mount and UID/GID from compose; do not break this flow.
 - Bedrock runs NetherNet (26.60+ clients cannot use RakNet): the game port is published as
