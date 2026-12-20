@@ -80,7 +80,7 @@ export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
       lastRunAt: null,
       lastResult: null,
     });
-    task.nextRunAt = this.computeNextRun(task);
+    task.nextRunAt = await this.computeNextRun(task);
 
     return this.taskRepo.save(task);
   }
@@ -113,11 +113,11 @@ export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
       task.scheduleKind = nextKind;
       task.intervalMinutes = nextKind === 'interval' ? (nextInterval ?? null) : null;
       task.cronExpression = nextKind === 'cron' ? (nextCron ?? null) : null;
-      task.nextRunAt = this.computeNextRun(task);
+      task.nextRunAt = await this.computeNextRun(task);
     }
     if (dto.enabled !== undefined) {
       if (dto.enabled && !task.enabled) {
-        task.nextRunAt = this.computeNextRun(task);
+        task.nextRunAt = await this.computeNextRun(task);
       }
       task.enabled = dto.enabled;
     }
@@ -185,7 +185,7 @@ export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(`Scheduled task ${task.id} failed: ${(error as Error).message}`);
     } finally {
       task.lastRunAt = new Date();
-      task.nextRunAt = this.computeNextRun(task);
+      task.nextRunAt = await this.computeNextRun(task);
       try {
         await this.taskRepo.save(task);
         if (failed && notifyFailure) {
@@ -290,9 +290,16 @@ export class ScheduledTasksService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private computeNextRun(task: Pick<ScheduledTask, 'scheduleKind' | 'intervalMinutes' | 'cronExpression'>): Date {
+  private async computeNextRun(task: Pick<ScheduledTask, 'serverId' | 'scheduleKind' | 'intervalMinutes' | 'cronExpression'>): Promise<Date> {
     if (task.scheduleKind === 'cron' && task.cronExpression) {
-      return CronExpressionParser.parse(task.cronExpression.trim()).next().toDate();
+      // Cron expressions are documented as server timezone, i.e. the TZ configured for the server container
+      const expression = task.cronExpression.trim();
+      try {
+        const config = await this.dockerComposeService.getServerConfig(task.serverId);
+        return CronExpressionParser.parse(expression, { tz: config?.tz || 'UTC' }).next().toDate();
+      } catch {
+        return CronExpressionParser.parse(expression, { tz: 'UTC' }).next().toDate();
+      }
     }
     return new Date(Date.now() + (task.intervalMinutes ?? 60) * 60 * 1000);
   }
