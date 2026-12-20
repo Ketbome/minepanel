@@ -5,7 +5,7 @@ import { ServerConfig } from "@/lib/types/types";
 import { SaveModeControl } from "../molecules/SaveModeControl";
 import { Settings, Server, Cpu, Package, Terminal, ScrollText, Code, Layers, FolderOpen, Smartphone, Activity, Clock, Gamepad2, Shield, Network, Power, Archive, Globe, Eye, Users, History } from "lucide-react";
 import { useLanguage } from "@/lib/hooks/useLanguage";
-import { type TabSearchItem } from "./TabSearch";
+import { type ServerPaletteItem } from "./CommandPalette";
 import { useServerNavStore, type ServerNavItem } from "@/lib/store/server-nav-store";
 import { useBackupRestore } from "@/lib/hooks/useBackupRestore";
 import { useConfigMode } from "@/lib/hooks/useConfigMode";
@@ -131,13 +131,13 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const navSignature = navItems.map((item) => `${item.value}:${item.disabled ? 1 : 0}:${item.label}`).join(",");
   // Built from every applicable tab, not just the visible ones: a tab simple mode
   // is hiding must still be reachable by name, and jumping to it reveals it.
-  const tabItems: TabSearchItem[] = applicableTabs.map((tab) => ({ value: tab.value, label: tab.label, icon: tab.icon, target: tab.value, keywords: tab.keywords }));
+  const tabItems: ServerPaletteItem[] = applicableTabs.map((tab) => ({ value: tab.value, label: tab.label, icon: tab.icon, target: tab.value, keywords: tab.keywords }));
 
   // Curated index of individual settings -> the tab and field that hold them, so
   // the palette can answer searches like "ram", "cheats" or "puerto" and land on
   // the field itself. Keywords are bilingual (ES/EN) to match regardless of the
   // active UI language. A field id that is not rendered just leaves you on the tab.
-  const settingItems: TabSearchItem[] = [
+  const settingItems: ServerPaletteItem[] = [
     { value: "set-type", label: t("serverType"), icon: Server, target: "type", group: t("serverType"), keywords: "tipo type paper forge fabric purpur vanilla neoforge" },
     { value: "set-version", label: t("minecraftVersion"), icon: Server, target: "type", group: t("serverType"), field: "minecraftVersion", keywords: "version minecraft latest snapshot actualizar update" },
     { value: "set-docker-image", label: t("dockerImage"), icon: Server, target: "type", group: t("serverType"), field: "dockerImage", keywords: "imagen image docker java 8 17 21 tag itzg" },
@@ -215,7 +215,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
   // A setting is as reachable as the tab it lives in.
   const tabDisabled = new Map(tabsMeta.map((tab) => [tab.value, tab.disabled]));
-  const paletteItems: TabSearchItem[] = [...tabItems, ...settingItems].map((item) => ({ ...item, disabled: tabDisabled.get(item.target) }));
+  const paletteItems: ServerPaletteItem[] = [...tabItems, ...settingItems].map((item) => ({ ...item, disabled: tabDisabled.get(item.target) }));
 
   // The tab from the URL hash is applied after mount, not during render: the
   // server always renders "type", so reading window here would hydrate a

@@ -301,10 +301,10 @@ Velocity networks with Paper-family backends are available (see
 ## Quick wins (anytime)
 
 - Dark/Light mode toggle
-- Keyboard shortcuts: shipped for the file manager, the Commands tab and the server editor
-  palette (Ctrl/Cmd+K); still planned panel-wide
+- ~~Keyboard shortcuts~~ ✅ Shipped (file manager, Commands tab, and a panel-wide Ctrl/Cmd+K
+  palette for pages, servers and start/stop/restart)
 - ~~Favorites (frequent servers at top)~~ ✅ Shipped (star a server; stored in the browser)
-- Global search (across servers, players and files; the Ctrl/Cmd+K palette covers one server's settings)
+- Global search (across players and files; the Ctrl/Cmd+K palette covers pages, servers and one server's settings)
 - ~~Copy server (clone configuration)~~ ✅ Shipped
 - ~~Bulk actions (start/stop multiple)~~ ✅ Shipped (select servers on the Servers page, then start or stop them)
 - Server groups/folders

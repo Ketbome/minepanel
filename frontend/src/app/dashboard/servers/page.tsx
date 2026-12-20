@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +83,7 @@ type ServerInfo = {
   containerName: string;
 };
 
-export default function Dashboard() {
+function Dashboard() {
   const { t } = useLanguage();
   const [servers, setServers] = useState<ServerInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -116,6 +117,16 @@ export default function Dashboard() {
     fetchServersFromBackend();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // `?new=1` (the command palette's "Create server") opens the create dialog once
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const wantsNew = searchParams.get('new') === '1';
+  useEffect(() => {
+    if (!wantsNew || !canCreateServers) return;
+    setIsDialogOpen(true);
+    router.replace('/dashboard/servers');
+  }, [wantsNew, canCreateServers, router]);
 
   // Proxied servers publish no host port, so the allocated one is not reachable:
   // what players use is the router hostname.
@@ -830,5 +841,13 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function ServersPage() {
+  return (
+    <Suspense fallback={null}>
+      <Dashboard />
+    </Suspense>
   );
 }

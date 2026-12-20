@@ -216,9 +216,9 @@ Tooling / build (Next.js 16):
 - `src/components/molecules/Tabs/ServerTypeTab.tsx`
 - `src/components/organisms/ServerConfigTabs.tsx` - server view content. Owns the single tab metadata source + command-palette index (`paletteItems`) + the `RENAMED_TABS` hash aliases; publishes the tab list/active tab to the global sidebar via `server-nav-store`.
 - `src/components/organisms/Sidebar.tsx` - global sidebar; drills into a per-server tab nav when on `/dashboard/servers/[server]` (back button + grouped tabs), otherwise shows the base navigation.
-- `src/components/organisms/SidebarServerNav.tsx` - server tab nav rendered inside the sidebar drill-in (grouped config/operation/monitoring, filter input + `TabSearch` palette); selecting a tab sets the URL hash.
+- `src/components/organisms/SidebarServerNav.tsx` - server tab nav rendered inside the sidebar drill-in (grouped config/operation/monitoring, plus the button that opens the command palette); selecting a tab sets the URL hash.
 - `src/lib/store/server-nav-store.ts` - shares the active server's tab list and active tab between the server page and the global sidebar.
-- `src/components/organisms/TabSearch.tsx` - command palette (Ctrl/Cmd+K) to jump to tabs and settings.
+- `src/components/organisms/CommandPalette.tsx` - the one Ctrl/Cmd+K palette, mounted in `DashboardShell` and opened through `lib/store/palette-store.ts`: pages, settings pages (`lib/settings-links.ts`, shared with `SettingsNav`), servers, start/stop/restart (stop and restart confirm), create server (`/dashboard/servers?new=1`), language and season; the server page adds its tabs and fields through `server-nav-store` `paletteItems`. Offer only what the sidebar and settings nav show the same user.
   Setting entries in `paletteItems` carry `field` (an element id in the tab); `ServerConfigTabs`
   scrolls to it via `server-nav-store.field`. Renaming a field `id` means updating its entry,
   and a field inside a section simple mode hides needs `advanced` set.
