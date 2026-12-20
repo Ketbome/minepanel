@@ -150,15 +150,21 @@ function Dashboard() {
     );
   }, []);
 
-  // Only the latest fetch writes, and a connected status stream is newer than any snapshot.
+  // Only the latest fetch writes, and a streamed status that changed after the request began
+  // is newer than its snapshot.
   const fetchId = useRef(0);
-  const liveStatuses = useRef<Record<string, ServerInfo['status']> | null>(null);
+  const streamedAt = useRef(new Map<string, { status: ServerInfo['status']; at: number }>());
 
   // The list answers in milliseconds, so rows paint at once; statuses and proxy addresses fill
   // in when they arrive. A refetch keeps the statuses it already knows instead of "loading".
   const fetchServersFromBackend = useCallback(async () => {
     const id = ++fetchId.current;
     const isCurrent = () => fetchId.current === id;
+    const startedAt = Date.now();
+    const newer = (serverId: string) => {
+      const live = streamedAt.current.get(serverId);
+      return live && live.at > startedAt ? live.status : undefined;
+    };
     setIsLoading(true);
     loadProxyAddresses(isCurrent).catch((error) => console.error('Error loading proxy addresses:', error));
     const statusesRequest = getAllServersStatus().catch((error) => {
@@ -195,7 +201,7 @@ function Dashboard() {
       current.map((server) => ({
         ...server,
         status:
-          liveStatuses.current?.[server.id] ??
+          newer(server.id) ??
           (statuses ? statuses[server.id] || 'not_found' : server.status === 'loading' ? 'not_found' : server.status),
       })),
     );
@@ -281,8 +287,11 @@ function Dashboard() {
   const { statuses: streamed, connected } = useStatusStream();
   const serverCount = servers.length;
   useEffect(() => {
-    liveStatuses.current = connected ? streamed : null;
     if (!connected) return;
+    const now = Date.now();
+    for (const [serverId, status] of Object.entries(streamed)) {
+      if (streamedAt.current.get(serverId)?.status !== status) streamedAt.current.set(serverId, { status, at: now });
+    }
     setServers((current) => current.map((server) => (streamed[server.id] ? { ...server, status: streamed[server.id] } : server)));
   }, [connected, streamed, serverCount]);
 

@@ -207,6 +207,8 @@ export class ServerManagementService {
   private readonly CONTAINER_ID_TTL_MS = 30_000;
   private readonly containerIdCache = new Map<string, { at: number; id: Promise<string> }>();
   private allStatusPending: Promise<Record<string, ServerStatus>> | null = null;
+  // Bumped by every compose command that can recreate or remove a container.
+  private lifecycleGeneration = 0;
 
   // Modpack first boots can take well over ten minutes before the server accepts players.
   private readonly READY_POLL_INTERVAL_MS = 5_000;
@@ -516,11 +518,13 @@ export class ServerManagementService {
     }
     this.containerIdCache.delete(serverId);
     this.allStatusPending = null;
+    this.lifecycleGeneration += 1;
     try {
       return await execAsync(command, this.getComposeExecOptions(serverId));
     } finally {
       this.containerIdCache.delete(serverId);
       this.allStatusPending = null;
+      this.lifecycleGeneration += 1;
     }
   }
 
@@ -1144,6 +1148,7 @@ export class ServerManagementService {
   // container named after the server (created before compose labels). Without COMPOSE_PROJECT a
   // root snippet may rename the project, so the compose working dir identifies it too.
   private async statusesFromListing(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
+    const generation = this.lifecycleGeneration;
     const containers = await docker.listContainers();
     const byProject = new Map<string, ContainerSummary>();
     const byDir = new Map<string, ContainerSummary>();
@@ -1178,7 +1183,8 @@ export class ServerManagementService {
           (project ? byProject.get(project) : (byDir.get(path.join(this.SERVERS_DIR, serverId)) ?? byProject.get(serverId.toLowerCase()))) ??
           byName.get(`/${serverId}`);
         if (container) {
-          this.containerIdCache.set(serverId, { at: Date.now(), id: Promise.resolve(container.Id) });
+          // A listing that began before a start/stop/delete must not cache an id it replaced.
+          if (generation === this.lifecycleGeneration) this.containerIdCache.set(serverId, { at: Date.now(), id: Promise.resolve(container.Id) });
           result.set(serverId, { status: this.toServerStatus(container.State), containerId: container.Id });
         } else {
           result.set(serverId, { status: (await fs.pathExists(this.getDockerComposePath(serverId))) ? 'stopped' : 'not_found', containerId: '' });

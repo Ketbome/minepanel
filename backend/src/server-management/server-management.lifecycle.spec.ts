@@ -730,6 +730,21 @@ describe('ServerManagementService lifecycle', () => {
         expect(await service.getAllServersStatus()).toEqual({ srv: 'running' });
       });
 
+      it('does not cache a container id from a listing that began before a lifecycle change', async () => {
+        servers('srv');
+        route(/docker compose ps -aq mc/, { stdout: 'new-id\n' });
+        let release!: (value: unknown) => void;
+        mockDocker.listContainers.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+        const stale = service.getAllServersStatus();
+        await settle();
+        await service.restartServer('srv');
+        release([container('old-id', 'running', mc('srv'))]);
+        await stale;
+        mockDocker.inspect.mockClear();
+        await service.getServerStatus('srv');
+        expect(mockDocker.inspect.mock.calls).toEqual([['new-id']]);
+      });
+
       it('shares one read between simultaneous calls, and reads again afterwards', async () => {
         servers('srv');
         mockDocker.listContainers.mockResolvedValue([container('srv-id', 'running', mc('srv'))]);
