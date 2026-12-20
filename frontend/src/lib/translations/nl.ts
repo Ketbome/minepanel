@@ -559,9 +559,9 @@ export const nl: Record<TranslationKey, string> = {
   // ===========================
   // WELKOMSTPAGINA
   // ===========================
-  welcomeDescription: 'Beheer je Minecraft servers met gemak',
+  welcomeDescription: 'Maak en draai Java- en Bedrock-servers met Docker',
   enterCredentials: 'Voer je inloggegevens in om door te gaan',
-  enterServer: 'Login',
+  enterServer: 'Inloggen',
   forgotPasswordDescription: 'Voer het e-mailadres van je account in en we sturen een resetlink.',
   sendPasswordResetLink: 'Resetlink verzenden',
   passwordResetLinkSent: 'Als het e-mailadres bestaat, is de resetlink verzonden',
@@ -1027,7 +1027,7 @@ export const nl: Record<TranslationKey, string> = {
   autoPauseTooltip:
     'Pauzeert de server automatisch wanneer er gedurende de opgegeven tijd geen spelers zijn',
   cannotUseWithAutoStop: 'Kan niet samen gebruikt worden met auto-stop',
-  modCompatibilityWarning: '⚠️ Waarschuwing over mod compatibiliteit:',
+  modCompatibilityWarning: 'Waarschuwing over mod compatibiliteit:',
   modCompatibilityDesc:
     'Als de server mods heeft geïnstalleerd, kan de auto-pause functie problemen veroorzaken bij het ontwaken van de server. Sommige mods zijn niet compatibel met deze functie en kunnen ervoor zorgen dat de server vastloopt of crasht tijdens het ontwaken. Het wordt aanbevolen deze functie alleen te gebruiken op vanilla servers of de compatibiliteit grondig te testen voordat je het in productie inschakelt.',
   autoPauseTimeoutInitDesc: 'Initiële wachttijd om de server te pauzeren als er geen spelers zijn',
@@ -1212,7 +1212,7 @@ export const nl: Record<TranslationKey, string> = {
   pluginsSpigetResourcesDesc: "SpigotMC bron-ID's (bijv: LuckPerms=28140, Vault=34315)",
   pluginsSpigetNote: 'Belangrijke opmerking: De variabele is SPIGET met E, niet SPIGOT.',
   pluginsSpigetWarning:
-    '⚠️ Sommige plugins zoals EssentialsX staan geen geautomatiseerde downloads toe.',
+    'Sommige plugins zoals EssentialsX staan geen geautomatiseerde downloads toe.',
   pluginsManualTitle: 'Plugins handmatig toevoegen',
   pluginsManualStep1: 'Open de bestandsbeheerder van de server',
   pluginsManualStep2: 'Navigeer naar de /plugins map',

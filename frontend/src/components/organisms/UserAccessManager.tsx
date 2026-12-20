@@ -246,7 +246,7 @@ export function UserAccessManager() {
 
   if (isLoading) {
     return (
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardContent className="flex items-center justify-center py-10 text-gray-300">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loadingAccessControls')}
@@ -257,7 +257,7 @@ export function UserAccessManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
@@ -351,7 +351,7 @@ export function UserAccessManager() {
         </CardContent>
       </Card>
 
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <CardTitle className="text-gray-100 font-minecraft">{t('existingUsersTitle')}</CardTitle>
           <CardDescription className="text-gray-400">{t('existingUsersDesc')}</CardDescription>

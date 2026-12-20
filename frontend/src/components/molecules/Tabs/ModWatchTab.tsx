@@ -575,7 +575,7 @@ export const ModWatchTab: FC<ModWatchTabProps> = ({ serverId, config, updateConf
                       {!targetVersion && <p className="text-[11px] text-gray-500">{t('modCompatibilityUnknown')}</p>}
                     </div>
 
-                    <Textarea
+                    <Textarea aria-label={t('modNotesPlaceholder')}
                       value={noteDrafts[noteKey] ?? ''}
                       onChange={(event) => handleNoteChange(provider, entry.ref, event.target.value)}
                       placeholder={t('modNotesPlaceholder')}

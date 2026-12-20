@@ -554,9 +554,9 @@ export const de: Record<TranslationKey, string> = {
   // ===========================
   // WELCOME PAGE
   // ===========================
-  welcomeDescription: 'Verwalten Sie Ihre Minecraft-Server mit Leichtigkeit',
+  welcomeDescription: 'Java- und Bedrock-Server mit Docker erstellen und betreiben',
   enterCredentials: 'Geben Sie Ihre Anmeldedaten ein, um fortzufahren',
-  enterServer: 'SERVER BETRETEN',
+  enterServer: 'Anmelden',
   forgotPasswordDescription: 'Geben Sie die E-Mail Ihres Kontos ein und wir senden Ihnen einen Link zum Zurücksetzen.',
   sendPasswordResetLink: 'Link zum Zurücksetzen senden',
   passwordResetLinkSent: 'Falls die E-Mail existiert, wurde der Link zum Zurücksetzen gesendet',
@@ -1012,7 +1012,7 @@ export const de: Record<TranslationKey, string> = {
   autoPauseTooltip:
     'Pausiert den Server automatisch, wenn für die angegebene Zeit keine Spieler online sind',
   cannotUseWithAutoStop: 'Kann nicht zusammen mit Auto-Stop verwendet werden',
-  modCompatibilityWarning: '⚠️ Warnung zur Mod-Kompatibilität:',
+  modCompatibilityWarning: 'Warnung zur Mod-Kompatibilität:',
   modCompatibilityDesc:
     'Wenn der Server Mods installiert hat, kann die Auto-Pause-Funktion Probleme beim Aufwecken des Servers verursachen. Einige Mods sind nicht mit dieser Funktion kompatibel und können den Server während des Aufwachvorgangs hängen lassen oder abstürzen. Es wird empfohlen, diese Funktion nur auf Vanilla-Servern zu verwenden oder die Kompatibilität gründlich zu testen, bevor Sie sie in der Produktion aktivieren.',
   autoPauseTimeoutInitDesc:
@@ -1198,7 +1198,7 @@ export const de: Record<TranslationKey, string> = {
   pluginsSpigetResourcesDesc: 'SpigotMC-Ressourcen-IDs (z.B.: LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: 'Wichtiger Hinweis: Die Variable ist SPIGET mit E, nicht SPIGOT.',
   pluginsSpigetWarning:
-    '⚠️ Einige Plugins wie EssentialsX erlauben keine automatisierten Downloads.',
+    'Einige Plugins wie EssentialsX erlauben keine automatisierten Downloads.',
   pluginsManualTitle: 'Plugins manuell hinzufügen',
   pluginsManualStep1: 'Auf den Dateibrowser des Servers zugreifen',
   pluginsManualStep2: 'Zum /plugins-Ordner navigieren',

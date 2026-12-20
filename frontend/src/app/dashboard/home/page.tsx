@@ -169,7 +169,7 @@ export default function HomePage() {
               {t("systemHealth")}
             </span>
             <span className="mc-tag bg-emerald-700/70 text-emerald-200 text-xs px-2 py-0.5 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 bg-emerald-300 rounded-full animate-pulse" />
+              <span className="w-1.5 h-1.5 bg-emerald-300 rounded-full" />
               {t("healthy")}
             </span>
           </div>

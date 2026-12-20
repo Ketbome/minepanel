@@ -148,7 +148,7 @@ export function SystemAlerts({ servers, resources }: SystemAlertsProps) {
         return (
           <Link key={alert.id} href={`/dashboard/servers/${alert.serverId}`} className="block group">
             <div className="mc-slot flex items-center gap-3 p-3 transition-transform group-hover:translate-x-0.5" style={{ borderColor: config.accent }}>
-              <AlertTriangle className={`w-5 h-5 ${config.textColor} shrink-0 animate-pulse`} />
+              <AlertTriangle className={`w-5 h-5 ${config.textColor} shrink-0`} />
               <Icon className={`w-4 h-4 ${config.textColor} shrink-0`} />
               <span className={`text-sm font-minecraft ${config.textColor} flex-1`}>{config.message}</span>
               <button

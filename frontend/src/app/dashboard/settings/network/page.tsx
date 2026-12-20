@@ -129,7 +129,7 @@ export default function NetworkSettingsPage() {
 
   if (!canManageSystemSettings) {
     return (
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <CardTitle className="text-gray-100 font-minecraft">{t('networkSettings')}</CardTitle>
           <CardDescription className="text-gray-400">{t('settingsRestrictedDesc')}</CardDescription>
@@ -140,7 +140,7 @@ export default function NetworkSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
@@ -329,7 +329,7 @@ export default function NetworkSettingsPage() {
 
       {/* The folder only exists once Velocity is the saved edge, and its plugins see the whole network. */}
       {isAdmin && initialEdgeMode === 'velocity' ? (
-        <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+        <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">
@@ -347,7 +347,7 @@ export default function NetworkSettingsPage() {
         </Card>
       ) : null}
 
-      <Card className="border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600/20">

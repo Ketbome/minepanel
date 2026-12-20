@@ -386,7 +386,7 @@ export const NetworkTab: FC<NetworkTabProps> = ({ config, updateConfig }) => {
 
           <div className="flex gap-2">
             <div className="flex-1">
-              <Input
+              <Input aria-label={t('extraPorts')}
                 value={newPort}
                 onChange={(e) => setNewPort(e.target.value)}
                 placeholder={t('portFormat')}

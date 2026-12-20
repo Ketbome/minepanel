@@ -555,9 +555,9 @@ export const pt: Record<TranslationKey, string> = {
   // ===========================
   // PÁGINA DE BOAS-VINDAS
   // ===========================
-  welcomeDescription: 'Gerencie seus servidores de Minecraft com facilidade',
+  welcomeDescription: 'Crie e execute servidores Java e Bedrock com Docker',
   enterCredentials: 'Digite suas credenciais para continuar',
-  enterServer: 'ENTRAR NO SERVIDOR',
+  enterServer: 'Entrar',
   forgotPasswordDescription: 'Digite o e-mail da sua conta e enviaremos um link para redefini-la.',
   sendPasswordResetLink: 'Enviar link de redefinição',
   passwordResetLinkSent: 'Se o e-mail existir, o link de redefinição já foi enviado',
@@ -734,7 +734,7 @@ export const pt: Record<TranslationKey, string> = {
   serverPort: 'Porta do Servidor',
   serverPortDesc: 'Porta em que o servidor escutará. A porta padrão é 25565.',
   serverPortWarning:
-    '⚠️ Esta porta deve ser diferente da de outros servidores em execução para evitar conflitos.',
+    'Esta porta deve ser diferente da de outros servidores em execução para evitar conflitos.',
   serverPortProxyInfo:
     'A porta é gerenciada pelo proxy. Todos os servidores usam a porta interna 25565 e se conectam via hostname.',
   playerIdleTimeout: 'Tempo de Inatividade dos Jogadores (minutos)',
@@ -1011,7 +1011,7 @@ export const pt: Record<TranslationKey, string> = {
   autoPauseTooltip:
     'Pausa automaticamente o servidor quando não há jogadores durante o tempo especificado',
   cannotUseWithAutoStop: 'Não pode ser usado junto com o Auto-Stop',
-  modCompatibilityWarning: '⚠️ Aviso sobre compatibilidade com mods:',
+  modCompatibilityWarning: 'Aviso sobre compatibilidade com mods:',
   modCompatibilityDesc:
     'Se o servidor tiver mods instalados, a função Auto-Pause pode causar problemas ao tentar acordar o servidor. Alguns mods não são compatíveis com este recurso e podem fazer o servidor travar ou crashar durante o processo de despertar. Recomenda-se usar esta função apenas em servidores Vanilla ou testar cuidadosamente a compatibilidade antes de ativá-la em produção.',
   autoPauseTimeoutInitDesc: 'Tempo de espera inicial para pausar o servidor se não há jogadores',
@@ -1195,7 +1195,7 @@ export const pt: Record<TranslationKey, string> = {
   pluginsSpigetResources: 'Recursos do Spiget (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'IDs de recursos do SpigotMC (ex: LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: 'Nota importante: A variável é SPIGET com E, não SPIGOT.',
-  pluginsSpigetWarning: '⚠️ Alguns plugins como o EssentialsX não permitem downloads automatizados.',
+  pluginsSpigetWarning: 'Alguns plugins como o EssentialsX não permitem downloads automatizados.',
   pluginsManualTitle: 'Adicionar plugins manualmente',
   pluginsManualStep1: 'Acesse o File Browser do servidor',
   pluginsManualStep2: 'Navegue até a pasta /plugins',

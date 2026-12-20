@@ -193,10 +193,10 @@ export const FileList: FC<FileListProps> = ({
               <tr className="hover:bg-emerald-600/10 cursor-pointer border-b border-[var(--mc-frame)]/40" onClick={onNavigateUp}>
                 <td />
                 <td className="px-3 py-1.5">
-                  <div className="flex items-center gap-2 text-gray-300">
+                  <button type="button" aria-label=".." className="flex items-center gap-2 text-gray-300">
                     <ArrowUp className="h-5 w-5 text-gray-500" />
                     <span>..</span>
-                  </div>
+                  </button>
                 </td>
                 <td />
                 <td className="hidden sm:table-cell" />

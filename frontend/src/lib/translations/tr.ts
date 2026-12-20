@@ -563,9 +563,9 @@ export const tr: Record<TranslationKey, string> = {
   // ===========================
   // WELCOME PAGE
   // ===========================
-  welcomeDescription: 'Minecraft sunucularınızı kolayca yönetin',
+  welcomeDescription: 'Docker ile Java ve Bedrock sunucuları oluşturun ve çalıştırın',
   enterCredentials: 'Devam etmek için kimlik bilgilerinizi girin',
-  enterServer: 'SUNUCUYA GİR',
+  enterServer: 'Giriş yap',
   forgotPasswordDescription:
     'Hesabınızın e-posta adresini girin, size bir sıfırlama bağlantısı gönderelim.',
   sendPasswordResetLink: 'Sıfırlama bağlantısı gönder',
@@ -1027,7 +1027,7 @@ export const tr: Record<TranslationKey, string> = {
   autoPauseTooltip:
     'Belirtilen süre boyunca oyuncu olmadığında sunucuyu otomatik olarak duraklatır',
   cannotUseWithAutoStop: 'Otomatik durdurma ile birlikte kullanılamaz',
-  modCompatibilityWarning: '⚠️ Mod uyumluluğu uyarısı:',
+  modCompatibilityWarning: 'Mod uyumluluğu uyarısı:',
   modCompatibilityDesc: 'Sunucuda mod kuruluysa otomatik duraklatma, sunucu uyandırılırken sorunlara yol açabilir. Bazı modlar bu özellikle uyumlu değildir ve uyanma sırasında sunucunun donmasına veya çökmesine neden olabilir. Bu özelliği yalnızca Vanilla sunucularda kullanmanızı ya da canlı ortama almadan önce uyumluluğu kapsamlı şekilde test etmenizi öneririz.',
   autoPauseTimeoutInitDesc: 'Oyuncu yoksa sunucuyu duraklatmadan önceki ilk bekleme süresi',
   autoPauseTimeoutEstDesc: 'Sunucu çalışır duruma geçtikten sonra duraklatma bekleme süresi',
@@ -1212,7 +1212,7 @@ export const tr: Record<TranslationKey, string> = {
   pluginsSpigetResourcesDesc: 'SpigotMC kaynak kimlikleri (örn. LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: "Not: Değişken adı SPIGOT değil, SPIGET'tir.",
   pluginsSpigetWarning:
-    '⚠️ EssentialsX gibi bazı eklentiler otomatik indirmeye izin vermez.',
+    'EssentialsX gibi bazı eklentiler otomatik indirmeye izin vermez.',
   pluginsManualTitle: 'Eklentileri elle ekleyin',
   pluginsManualStep1: 'Sunucunun dosya yöneticisine gidin',
   pluginsManualStep2: '/plugins klasörüne girin',

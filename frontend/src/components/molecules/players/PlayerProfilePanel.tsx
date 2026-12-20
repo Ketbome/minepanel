@@ -127,7 +127,7 @@ export const PlayerProfilePanel: FC<PlayerProfilePanelProps> = ({ serverId, prof
               </button>
             ))}
           </div>
-          <Input value={statsQuery} onChange={(e) => setStatsQuery(e.target.value)} placeholder={t("search")} className="h-8 text-sm" />
+          <Input aria-label={t("search")} value={statsQuery} onChange={(e) => setStatsQuery(e.target.value)} placeholder={t("search")} className="h-8 text-sm" />
           {statRows.length === 0 ? (
             <p className="text-gray-500 text-sm">{t("noStats")}</p>
           ) : (

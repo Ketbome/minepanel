@@ -554,9 +554,9 @@ export const fr: Record<TranslationKey, string> = {
   // ===========================
   // WELCOME PAGE
   // ===========================
-  welcomeDescription: 'Gérez vos serveurs Minecraft en toute simplicité',
+  welcomeDescription: 'Créez et faites tourner des serveurs Java et Bedrock avec Docker',
   enterCredentials: 'Entrez vos identifiants pour continuer',
-  enterServer: 'ENTRER DANS LE SERVEUR',
+  enterServer: 'Se connecter',
   forgotPasswordDescription: 'Entrez l’e-mail de votre compte et nous vous enverrons un lien de réinitialisation.',
   sendPasswordResetLink: 'Envoyer le lien de réinitialisation',
   passwordResetLinkSent: 'Si l’e-mail existe, le lien de réinitialisation a été envoyé',
@@ -1003,7 +1003,7 @@ export const fr: Record<TranslationKey, string> = {
   autoPauseTooltip:
     'Met automatiquement le serveur en pause lorsqu’il n’y a aucun joueur pendant la durée spécifiée',
   cannotUseWithAutoStop: 'Ne peut pas être utilisé avec l’arrêt automatique',
-  modCompatibilityWarning: '⚠️ Avertissement de compatibilité des mods :',
+  modCompatibilityWarning: 'Avertissement de compatibilité des mods :',
   modCompatibilityDesc:
     'Si des mods sont installés sur le serveur, la fonctionnalité de pause automatique peut causer des problèmes lors du réveil du serveur. Certains mods ne sont pas compatibles et peuvent provoquer un blocage ou un crash du serveur pendant le réveil. Il est recommandé d’utiliser cette fonctionnalité uniquement sur des serveurs Vanilla ou de tester soigneusement la compatibilité avant de l’activer en production.',
   autoPauseTimeoutInitDesc: 'Temps d’attente initial avant de mettre le serveur en pause s’il n’y a aucun joueur',
@@ -1187,7 +1187,7 @@ export const fr: Record<TranslationKey, string> = {
   pluginsSpigetResources: 'Ressources Spiget (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'IDs de ressources SpigotMC (ex : LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: 'Note importante : la variable est SPIGET avec un E, pas SPIGOT.',
-  pluginsSpigetWarning: '⚠️ Certains plugins comme EssentialsX n\'autorisent pas les téléchargements automatiques.',
+  pluginsSpigetWarning: 'Certains plugins comme EssentialsX n\'autorisent pas les téléchargements automatiques.',
   pluginsManualTitle: 'Ajouter des plugins manuellement',
   pluginsManualStep1: "Accédez au gestionnaire de fichiers du serveur",
   pluginsManualStep2: 'Accédez au dossier /plugins',

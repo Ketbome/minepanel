@@ -13,7 +13,6 @@ import { getAllApiTokens, getApiTokens, revokeApiToken, type ApiToken } from '@/
 import { fetchServerList } from '@/services/docker/fetchs';
 import { getCurrentUser, type User } from '@/services/users/users.service';
 
-const cardClassName = 'border-2 border-gray-700/60 bg-gray-900/80 backdrop-blur-md shadow-xl';
 
 export default function ApiTokensSettingsPage() {
   const { t } = useLanguage();
@@ -76,7 +75,7 @@ export default function ApiTokensSettingsPage() {
 
   if (isLoading) {
     return (
-      <Card className={cardClassName}>
+      <Card>
         <CardContent className="flex items-center justify-center py-10 text-gray-300">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loading')}
@@ -87,7 +86,7 @@ export default function ApiTokensSettingsPage() {
 
   if (!user || !allowed) {
     return (
-      <Card className={cardClassName}>
+      <Card>
         <CardHeader>{header}</CardHeader>
         <CardContent>
           <p className="text-sm text-amber-300">{t('apiTokensNotAllowed')}</p>
@@ -98,7 +97,7 @@ export default function ApiTokensSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <Card className={cardClassName}>
+      <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-4">
             {header}
@@ -115,7 +114,7 @@ export default function ApiTokensSettingsPage() {
       </Card>
 
       {isAdmin ? (
-        <Card className={cardClassName}>
+        <Card>
           <CardHeader>
             <CardTitle className="text-gray-100 font-minecraft">{t('apiTokensAllTitle')}</CardTitle>
             <CardDescription className="text-gray-400">{t('apiTokensAllDesc')}</CardDescription>

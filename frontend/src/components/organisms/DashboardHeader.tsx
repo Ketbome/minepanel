@@ -127,7 +127,7 @@ export function DashboardHeader() {
           >
             <span className="sr-only">{t('systemActive')}</span>
             <span
-              className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_var(--mc-emerald)]"
+              className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400"
               aria-hidden="true"
             />
           </div>

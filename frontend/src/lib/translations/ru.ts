@@ -554,9 +554,9 @@ export const ru: Record<TranslationKey, string> = {
   // ===========================
   // WELCOME PAGE
   // ===========================
-  welcomeDescription: 'Управляйте Minecraft-серверами с лёгкостью',
+  welcomeDescription: 'Создавайте и запускайте серверы Java и Bedrock в Docker',
   enterCredentials: 'Введите учётные данные, чтобы продолжить',
-  enterServer: 'ВОЙТИ НА СЕРВЕР',
+  enterServer: 'Войти',
   forgotPasswordDescription: 'Введите email учётной записи, чтобы получить ссылку для сброса пароля.',
   sendPasswordResetLink: 'Отправить ссылку для сброса',
   passwordResetLinkSent: 'Если такой email существует, ссылка для сброса уже отправлена',
@@ -1003,7 +1003,7 @@ export const ru: Record<TranslationKey, string> = {
   autoPauseTooltip:
     'Автоматически ставит сервер на паузу, если в течение указанного времени нет игроков',
   cannotUseWithAutoStop: 'Нельзя использовать одновременно с автоматической остановкой',
-  modCompatibilityWarning: '⚠️ Предупреждение о совместимости модов:',
+  modCompatibilityWarning: 'Предупреждение о совместимости модов:',
   modCompatibilityDesc:
     'Если на сервере установлены моды, Auto-Pause может вызвать проблемы при пробуждении сервера. Некоторые моды несовместимы и могут привести к зависанию или аварийному завершению работы. Рекомендуется использовать функцию только на Vanilla-серверах либо тщательно проверять совместимость перед включением в production.',
   autoPauseTimeoutInitDesc: 'Начальное время ожидания паузы сервера при отсутствии игроков',
@@ -1187,7 +1187,7 @@ export const ru: Record<TranslationKey, string> = {
   pluginsSpigetResources: 'Ресурсы Spiget (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'ID ресурсов SpigotMC, например LuckPerms=28140, Vault=34315',
   pluginsSpigetNote: 'Важно: переменная называется SPIGET с буквой E, а не SPIGOT.',
-  pluginsSpigetWarning: '⚠️ Некоторые плагины, например EssentialsX, не разрешают автоматическое скачивание.',
+  pluginsSpigetWarning: 'Некоторые плагины, например EssentialsX, не разрешают автоматическое скачивание.',
   pluginsManualTitle: 'Добавить плагины вручную',
   pluginsManualStep1: 'Откройте File Browser сервера',
   pluginsManualStep2: 'Перейдите в папку /plugins',

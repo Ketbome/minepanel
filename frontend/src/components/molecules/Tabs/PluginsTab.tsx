@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { HelpCircle, FolderOpen } from "lucide-react";
+import { AlertTriangle, HelpCircle, FolderOpen } from "lucide-react";
 import { ServerConfig } from "@/lib/types/types";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/lib/hooks/useLanguage";
@@ -200,8 +200,9 @@ export const PluginsTab: FC<PluginsTabProps> = ({ config, updateConfig, onOpenFi
             </div>
 
             <div className="bg-amber-900/20 border border-amber-700/30 rounded p-3 mb-4">
-              <p className="text-xs text-amber-300">
-                <strong>⚠️ Warning:</strong> {t("foliaWarning")}
+              <p className="flex gap-2 text-xs text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t("foliaWarning")}</span>
               </p>
             </div>
 

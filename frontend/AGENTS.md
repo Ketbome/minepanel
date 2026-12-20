@@ -127,8 +127,10 @@ Design system (Minecraft GUI, converged with the docs brand):
   output (logs, console, code) in `mp-dark`, which restores the dark scale inside it. A season's
   token recolor must be scoped `:root[data-season='…']:not(.light)` (art and eggs stay in Light).
   Check both themes; `ThemeToggle.tsx` (header) and Preferences > Theme switch it.
-- No perpetual decorative motion in operating screens (no floating item rows or bobbing
-  header icons); motion is for state changes.
+- No perpetual decorative motion in operating screens or the login (no floating item rows,
+  bobbing icons, glows or pulsing halos); motion is for state changes, and `animate-pulse` only
+  marks something live or pending. `lib/providers/motion-provider.tsx` sets framer's
+  `MotionConfig reducedMotion="user"`, so entrances drop their movement for reduced-motion users.
   The one exception is the season themes (`components/organisms/halloween/` and
   `components/organisms/christmas/`, gated by `useSeasonStore` in `lib/store/season-store.ts`):
   app code imports only the wrappers in `components/organisms/season/index.tsx`, which render
