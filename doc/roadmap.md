@@ -1,6 +1,6 @@
 ---
 title: Roadmap - Minepanel
-description: Minepanel development roadmap. What's shipped (API tokens and an MCP server, Velocity networks, multi-channel alerts, player insights, roles and SSO), what v1.14 brings (a lighter backend, a light theme, Ctrl/Cmd+K, on-demand backups) and what's planned (multi-node, public API docs).
+description: Minepanel development roadmap. What's shipped (API tokens and an MCP server, Velocity networks, multi-channel alerts, player insights, roles and SSO), what v1.14 added (a lighter backend, a light theme, Ctrl/Cmd+K, on-demand backups) and what's planned (multi-node, public API docs).
 head:
   - - meta
     - property: og:title
@@ -12,7 +12,7 @@ head:
 
 # Roadmap
 
-What's shipped and what's planned for Minepanel. Current stable line: `v1.13.x`. Next release: `v1.14`.
+What's shipped and what's planned for Minepanel. Current stable line: `v1.14.x`.
 
 ```mermaid
 flowchart LR
@@ -147,9 +147,9 @@ Already available in the current stable line.
 
 ---
 
-## Next release: v1.14
+## ✅ Shipped in v1.14
 
-Finished and in review. It ships as one release, v1.14.0.
+Released as v1.14.0 in December 2026.
 
 ### Lighter, faster backend
 
@@ -371,9 +371,9 @@ gantt
     v1.11 Roles, audit, tasks, metrics     :done, a2, 2026-06-14, 2026-08-19
     v1.12 server.json, mods, mc-router     :done, a3, 2026-08-20, 2026-09-26
     v1.13 Insights, Velocity, MCP          :done, a4, 2026-09-27, 2026-12-18
+    v1.14 Performance, UI, backups         :done, a5, 2026-12-18, 2026-12-21
 
     section Next
-    v1.14 Performance, UI, backups         :active, a5, 2026-12-18, 2026-12-31
     v1.15 Backup schedules, Bedrock        :a6, 2027-01-01, 2027-02-28
 
     section Later
@@ -389,7 +389,7 @@ gantt
 | Jun–Aug 2026    | v1.11       | **Shipped** ✅ | Roles & audit log, invitations, scheduled tasks, metrics history, command palette |
 | Aug–Sep 2026    | v1.12       | **Shipped** ✅ | `server.json` as source of truth, pinned mods, panel-managed mc-router, in-panel updates |
 | Sep–Dec 2026    | v1.13       | **Shipped** ✅ | Player insights, Mod Watch, Velocity, multi-channel alerts, guided server.properties editor, API tokens, MCP server |
-| Dec 2026        | v1.14       | **Next**       | better-sqlite3, Docker Engine API, SSE status, light theme, Ctrl/Cmd+K, on-demand backup, new seasons |
+| Dec 2026        | v1.14       | **Shipped** ✅ | better-sqlite3, Docker Engine API, SSE status, light theme, Ctrl/Cmd+K, on-demand backup, new seasons |
 | Jan–Feb 2027    | v1.15       | **Planned**    | Flexible backup scheduling, Bedrock console commands                |
 | Mar–May 2027    | v1.16+      | **Later**      | Public API reference docs and SDKs, generic outbound webhooks       |
 | Jun 2027        | —           | **Spike**      | Multi-node design spike: decides whether v2.x is built at all       |
