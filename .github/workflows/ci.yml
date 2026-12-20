@@ -16,6 +16,10 @@ concurrency:
 
 env:
   HUSKY: 0
+  # Linters run from their images, pinned by digest; Dependabot does not track these.
+  ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  HADOLINT_IMAGE: hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d
+  ZIZMOR_VERSION: 1.33.1
 
 jobs:
   changes:
@@ -24,7 +28,9 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # On push this compares the whole pushed range (before..after), so a
       # multi-commit rebase merge is seen as one change set.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -57,7 +63,7 @@ jobs:
           FRONTEND: ${{ steps.filter.outputs.frontend }}
           ROOT: ${{ steps.filter.outputs.root }}
         run: printf '{"backend":%s,"frontend":%s,"root":%s}\n' "$BACKEND" "$FRONTEND" "$ROOT" > changed-paths.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: changed-paths
           path: changed-paths.json
@@ -68,9 +74,11 @@ jobs:
     if: needs.changes.outputs.backend == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: pnpm
@@ -83,7 +91,7 @@ jobs:
 
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backend-coverage
           path: backend/coverage/
@@ -94,9 +102,11 @@ jobs:
     if: needs.changes.outputs.frontend == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: pnpm
@@ -127,6 +137,8 @@ jobs:
           # Read only: docker-publish.yml owns this cache and keeps it warm.
           cache-from: type=gha,scope=backend-amd64
       - name: Smoke test
+        # bash -eo pipefail: without it a failing script piped into tee passes.
+        shell: bash
         run: scripts/smoke-test.sh minepanel-backend:smoke 2>&1 | tee smoke.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -135,14 +147,81 @@ jobs:
           path: smoke.log
           retention-days: 7
 
+  # Workflow and Dockerfile checks. Each tool gates on its own severity, and its full report
+  # goes to the Security tab, except on fork PRs, whose read-only token cannot upload it.
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      UPLOAD: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -no-color
+
+      # The SARIF format always exits 0, so the gate is a separate run.
+      - name: zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pipx run "zizmor==$ZIZMOR_VERSION" --min-severity=high --format=github .github/workflows
+      - name: zizmor report
+        if: always() && env.UPLOAD == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pipx run "zizmor==$ZIZMOR_VERSION" --format=sarif .github/workflows > zizmor.sarif
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: always() && env.UPLOAD == 'true' && hashFiles('zizmor.sarif') != ''
+        with:
+          sarif_file: zizmor.sarif
+          category: zizmor
+
+      # Errors fail; warnings and infos only show in the report. Exceptions: .hadolint.yaml.
+      - name: hadolint
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$HADOLINT_IMAGE" hadolint \
+            --config .hadolint.yaml --failure-threshold error --format sarif \
+            Dockerfile backend/Dockerfile frontend/Dockerfile > hadolint.sarif
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: always() && env.UPLOAD == 'true' && hashFiles('hadolint.sarif') != ''
+        with:
+          sarif_file: hadolint.sarif
+          category: hadolint
+
+  # Only the dependencies a PR adds or changes: a known high/critical advisory or a license
+  # that does not fit an AGPL-3.0 project fails it, before Dependabot could warn after merge.
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # The default (runtime only) would skip dev dependencies in both checks.
+          fail-on-scopes: runtime, development, unknown
+          allow-licenses: >-
+            MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, BlueOak-1.0.0,
+            Unlicense, CC0-1.0, CC-BY-4.0, Zlib, Python-2.0, PSF-2.0, MPL-2.0,
+            LGPL-3.0-or-later, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later
+          # gsap (docs site animations) ships under its own no-charge license.
+          allow-dependencies-licenses: pkg:npm/gsap
+
   ci-status:
     if: always()
-    needs: [backend, frontend, smoke]
+    needs: [backend, frontend, smoke, security, dependency-review]
     runs-on: ubuntu-latest
     steps:
       - name: Check CI Status
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          if [[ "${{ needs.backend.result }}" == "failure" ]] || [[ "${{ needs.frontend.result }}" == "failure" ]] || [[ "${{ needs.smoke.result }}" == "failure" ]]; then
+          if [[ " $RESULTS " == *" failure "* ]]; then
             echo "❌ CI failed"
             exit 1
           fi
