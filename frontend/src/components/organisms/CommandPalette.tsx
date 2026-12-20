@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FC, type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { Box, CornerDownLeft, FolderOpen, Globe, Home, Layers, Play, Plus, RotateCw, Search, Server, Sparkles, Square } from "lucide-react";
@@ -106,6 +106,8 @@ export const CommandPalette: FC = () => {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [pending, setPending] = useState<PaletteItem | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const listbox = useRef<HTMLDivElement>(null);
   const [user, setUser] = useState<User | null>(null);
   const [servers, setServers] = useState<ServerListItem[]>([]);
   const [statuses, setStatuses] = useState<Record<string, Status>>({});
@@ -252,6 +254,16 @@ export const CommandPalette: FC = () => {
     return [...matches.filter(inLabel), ...matches.filter((item) => !inLabel(item))].slice(0, MAX_RESULTS);
   }, [items, query]);
 
+  // arrow keys move the selection, not the focus, so the list has to follow it
+  useEffect(() => {
+    listbox.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
+
+  // a clicked Stop/Restart row disappears with its focus; Enter confirms only from the input
+  useEffect(() => {
+    if (pending) input.current?.focus();
+  }, [pending]);
+
   const run = (item: PaletteItem) => {
     setOpen(false);
     void item.run();
@@ -264,6 +276,13 @@ export const CommandPalette: FC = () => {
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    // the Enter that confirms an IME composition is not a command
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    // a held Enter must not open the confirmation and then answer it
+    if (event.key === "Enter" && event.repeat) {
+      event.preventDefault();
+      return;
+    }
     if (pending) {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -298,6 +317,7 @@ export const CommandPalette: FC = () => {
         <div className="mc-titlebar flex items-center gap-2 pl-3 pr-10">
           <Search className="h-4 w-4 shrink-0 text-gray-400" />
           <input
+            ref={input}
             autoFocus
             value={query}
             readOnly={!!pending}
@@ -326,7 +346,7 @@ export const CommandPalette: FC = () => {
             </div>
           </div>
         ) : (
-          <div className="max-h-80 overflow-y-auto p-2" role="listbox" aria-label={t("tabSearch")}>
+          <div ref={listbox} className="max-h-80 overflow-y-auto p-2" role="listbox" aria-label={t("tabSearch")}>
             {filtered.length === 0 && <p className="py-6 text-center text-sm text-gray-500">{t("tabSearchEmpty")}</p>}
             {filtered.map((item, index) => {
               const Icon = item.icon;
