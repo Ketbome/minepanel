@@ -120,7 +120,7 @@ Never use `--no-verify` on `git commit` / `git push`. Fix what `pnpm verify` rep
 
 Unit tests mock Docker, Compose and RCON. The CI job `smoke` (`scripts/smoke-test.sh`) covers the
 real path on every backend change: it builds the backend image and drives one Vanilla server
-through create, start, RCON `list`, graceful stop (world saved), a backend restart and delete.
+through create, start, RCON `list`, graceful stop (status `stopped`, `world/level.dat` present), a backend restart and delete.
 It is part of `ci-status`. Changes to lifecycle, compose generation, RCON or Docker access must
 keep it green; run it locally before pushing them. A failed download (itzg image, Mojang jar)
 is the only expected flake: rerun the job.

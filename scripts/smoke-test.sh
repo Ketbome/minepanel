@@ -13,8 +13,10 @@ API_PORT=${SMOKE_API_PORT:-18091}
 GAME_PORT=${SMOKE_GAME_PORT:-25599}
 # Pinned so a new Minecraft release cannot turn this red; bump it now and then.
 MC_VERSION=${SMOKE_MC_VERSION:-1.21.4}
-SERVER=mp-smoke
-BACKEND=mp-smoke-backend
+# Per run, so the cleanup below never removes another run's containers.
+RUN=${SMOKE_RUN_ID:-$$}
+SERVER=mp-smoke-$RUN
+BACKEND=mp-smoke-backend-$RUN
 RCON_PASSWORD=smoke-rcon-pass
 API=http://127.0.0.1:$API_PORT
 # The backend writes compose files with host paths, so its data lives at the same path on
@@ -35,7 +37,7 @@ cleanup() {
     docker logs --tail 200 "$(docker ps -aq --filter "label=com.docker.compose.project=$SERVER" | head -n1)" 2>&1 || true
   fi
   # Best effort: the API first, then whatever is still around.
-  api DELETE "/servers/$SERVER" >/dev/null 2>&1 || true
+  API_TIMEOUT=10 api DELETE "/servers/$SERVER" >/dev/null 2>&1 || true
   docker ps -aq --filter "label=com.docker.compose.project=$SERVER" | while read -r id; do docker rm -f "$id" >/dev/null 2>&1 || true; done
   docker network ls -q --filter "label=com.docker.compose.project=$SERVER" | while read -r id; do docker network rm "$id" >/dev/null 2>&1 || true; done
   docker rm -f "$BACKEND" >/dev/null 2>&1 || true
@@ -48,7 +50,8 @@ trap cleanup EXIT
 
 api() {
   local method=$1 path=$2 body=${3:-}
-  curl -sS --fail-with-body -b "$JAR" -c "$JAR" -X "$method" -H 'Content-Type: application/json' \
+  curl -sS --fail-with-body --connect-timeout 5 --max-time "${API_TIMEOUT:-300}" \
+    -b "$JAR" -c "$JAR" -X "$method" -H 'Content-Type: application/json' \
     ${body:+--data "$body"} "$API$path"
 }
 
@@ -66,8 +69,18 @@ wait_for() {
 
 status_is() { [ "$(api GET "/servers/$SERVER/status" | jq -r .status)" = "$1" ]; }
 game_ready() { api POST "/servers/$SERVER/command" "$(jq -nc --arg p "$RCON_PASSWORD" '{command: "list", rconPort: "25575", rconPassword: $p}')" | jq -e '.success and (.output | test("players online"))'; }
-listed() { api GET /servers | jq -e --arg id "$SERVER" 'map(.id) | index($id) != null'; }
-compose_gone() { [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$SERVER")" ]; }
+# 0 listed, 1 not listed, anything else: the list could not be read.
+listed() {
+  local body
+  body=$(api GET /servers) || return 2
+  jq -e --arg id "$SERVER" 'map(.id) | index($id) != null' <<<"$body" >/dev/null
+}
+compose_gone() {
+  local ids
+  ids=$(docker ps -aq --filter "label=com.docker.compose.project=$SERVER") || return 1
+  [ -z "$ids" ]
+}
+healthy() { curl -sf --connect-timeout 5 --max-time 10 "$API/health"; }
 
 start_backend() {
   docker run -d --name "$BACKEND" -p "127.0.0.1:$API_PORT:8091" \
@@ -81,7 +94,7 @@ STEP='backend'
 log "starting $IMAGE"
 mkdir -p "$BASE_DIR/servers" "$BASE_DIR/data"
 start_backend
-wait_for 90 "backend /health" curl -sf "$API/health"
+wait_for 90 "backend /health" healthy
 
 STEP='admin'
 log "creating the admin"
@@ -114,14 +127,18 @@ wait_for 120 "status stopped" status_is stopped
 STEP='persistence'
 log "restarting the backend"
 docker restart "$BACKEND" >/dev/null
-wait_for 90 "backend /health after restart" curl -sf "$API/health"
-listed >/dev/null || fail "$SERVER is not listed after a backend restart"
+wait_for 90 "backend /health after restart" healthy
+listed || fail "$SERVER is not listed after a backend restart"
 
 STEP='delete'
 log "deleting $SERVER"
 api DELETE "/servers/$SERVER" >/dev/null || fail "delete failed"
 wait_for 60 "compose project removed" compose_gone
-listed >/dev/null && fail "$SERVER is still listed after delete"
+if listed; then
+  fail "$SERVER is still listed after delete"
+elif [ $? -ne 1 ]; then
+  fail "could not read the server list after delete"
+fi
 
 STEP='done'
 log "smoke test passed"
