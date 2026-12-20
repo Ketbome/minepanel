@@ -123,13 +123,14 @@ export const WorldsTab: FC<WorldsTabProps> = ({ serverId, config, updateConfig }
   const globalWorlds = matching.filter((world) => world.scope === "global");
   const localTotal = worlds.filter((world) => world.scope === "local").length;
   const globalTotal = worlds.filter((world) => world.scope === "global").length;
+  // Folder names are user data: a null prototype keeps "__proto__" or "constructor" a plain group.
   const globalWorldGroups = globalWorlds.reduce<Record<string, AvailableWorld[]>>((acc, world) => {
     const [groupName, ...rest] = world.displayPath.split("/");
     const key = rest.length > 0 ? groupName : "_root";
     if (!acc[key]) acc[key] = [];
     acc[key].push(world);
     return acc;
-  }, {});
+  }, Object.create(null));
   const sortedGlobalGroupNames = Object.keys(globalWorldGroups).sort((a, b) => a.localeCompare(b));
 
   const getWorldTitle = (world: AvailableWorld, trimPrefix?: string) => {
