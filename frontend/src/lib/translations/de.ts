@@ -2482,4 +2482,10 @@ export const de: Record<TranslationKey, string> = {
   newYearFireworks: "Feuerwerk über dem Panel. Klicke, um noch eine Rakete zu starten. Esc beendet die Show.",
   newYearGreeting: "Frohes neues Jahr {year}!",
   newYearEnd: "Show beenden",
+  easterTheme: "Oster-Theme",
+  easterBunny: "Osterhase",
+  easterEgg: "Osterei",
+  easterHuntStart: "Im Panel sind {total} Eier versteckt. Finde sie alle!",
+  easterFound: "{n} von {total} gefunden",
+  easterAllFound: "Du hast alle gefunden. Frohe Ostern!",
 };

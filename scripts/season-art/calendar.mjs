@@ -18,7 +18,14 @@ export function easterSunday(year) {
   return day(year, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
 
-const CALENDAR = [
+// Palm Sunday through the Sunday after Easter
+const easterWeeks = (year) => {
+  const sunday = easterSunday(year);
+  return [day(year, sunday.getMonth(), sunday.getDate() - 7), day(year, sunday.getMonth(), sunday.getDate() + 7)];
+};
+
+export const CALENDAR = [
+  { season: 'easter', range: easterWeeks },
   { season: 'halloween', range: fixed(9, 1, 10, 1) },
   {
     season: 'christmas',

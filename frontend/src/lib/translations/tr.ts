@@ -2526,4 +2526,10 @@ export const tr: Record<TranslationKey, string> = {
   newYearFireworks: "Panelin üzerinde havai fişekler. Bir tane daha atmak için tıkla. Esc gösteriyi bitirir.",
   newYearGreeting: "Mutlu yıllar, {year}!",
   newYearEnd: "Gösteriyi bitir",
+  easterTheme: "Paskalya teması",
+  easterBunny: "Paskalya tavşanı",
+  easterEgg: "Paskalya yumurtası",
+  easterHuntStart: "Panelin her yerine {total} yumurta saklandı. Hepsini bul!",
+  easterFound: "{total} yumurtadan {n} tanesi bulundu",
+  easterAllFound: "Hepsini buldun. Mutlu Paskalyalar!",
 };

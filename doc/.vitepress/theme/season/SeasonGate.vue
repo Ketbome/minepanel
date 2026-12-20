@@ -16,6 +16,11 @@ const parts = {
     toggle: defineAsyncComponent(() => import('../christmas/ChristmasToggle.vue')),
     hero: defineAsyncComponent(() => import('../christmas/ChristmasHero.vue')),
   },
+  easter: {
+    layer: defineAsyncComponent(() => import('../easter/EasterLayer.vue')),
+    toggle: defineAsyncComponent(() => import('../easter/EasterToggle.vue')),
+    hero: defineAsyncComponent(() => import('../easter/EasterHero.vue')),
+  },
 };
 
 onMounted(() => {

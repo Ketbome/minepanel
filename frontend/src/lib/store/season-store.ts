@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { getPublicEnv } from '@/lib/public-env';
 import { SEASONS as CALENDAR_SEASONS, seasonOn } from '@/lib/season-calendar';
 
-export type Season = 'halloween' | 'christmas';
+export type Season = 'halloween' | 'christmas' | 'easter';
 export type SeasonPhase = 'advent' | 'newYear' | null;
 
 const SEASONS = CALENDAR_SEASONS as Season[];

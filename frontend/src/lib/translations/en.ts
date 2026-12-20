@@ -2451,6 +2451,12 @@ export const en = {
   newYearFireworks: "Fireworks over the panel. Click to launch one more. Esc ends the show.",
   newYearGreeting: "Happy New Year {year}!",
   newYearEnd: "End the show",
+  easterTheme: "Easter theme",
+  easterBunny: "Easter bunny",
+  easterEgg: "Easter egg",
+  easterHuntStart: "{total} eggs are hidden across the panel. Find them all!",
+  easterFound: "Found {n} of {total}",
+  easterAllFound: "You found them all. Happy Easter!",
 };
 
 export type TranslationKey = keyof typeof en;
