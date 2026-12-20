@@ -14,7 +14,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_EVENTS_PAGE = 200;
 const MAX_SNAPSHOTS_PER_PLAYER = 50;
 // Safety net on top of the TTL: a chat-heavy server cannot grow the database past this in 30 days.
-// sql.js keeps the whole database in memory, so this bounds RAM as well as disk.
 export const MAX_EVENTS_PER_SERVER = 100_000;
 
 // Stone-like blocks and valuable ores whose per-session `minecraft:mined` delta is kept for the x-ray report

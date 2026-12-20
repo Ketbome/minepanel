@@ -190,7 +190,7 @@ References: [itzg commands](https://docker-minecraft-server.readthedocs.io/en/la
 | Force stop     | Stops now instead of waiting for the shutdown announcement (`STOP_SERVER_ANNOUNCE_DELAY`, 60s by default). Sends `stop` over RCON so the world is still saved, and kills the container after 10s if it does not exit |
 | Console        | Commands tab over RCON (Java). Bedrock has no Commands tab yet; its commands go through `send-command` |
 | Quick actions  | Save world, toggle whitelist, set time/weather, broadcast |
-| Scheduled tasks | Auto restarts and scheduled console commands, per server in the Tasks tab. Schedule by fixed interval or standard 5-field cron expression (e.g. `0 4 * * *` = daily at 04:00, backend timezone). Rotating announcements: see below |
+| Scheduled tasks | Auto restarts and scheduled console commands, per server in the Tasks tab. Schedule by fixed interval or standard 5-field cron expression (e.g. `0 4 * * *` = daily at 04:00 in the server timezone, set in the Lifecycle tab). Rotating announcements: see below |
 
 ![Tasks tab: a restart task on a fixed interval](/img/server-tasks.webp)
 

@@ -2486,6 +2486,8 @@ export const nl: Record<TranslationKey, string> = {
   newYearFireworks: "Vuurwerk boven het paneel. Klik om er nog een af te steken. Esc beëindigt de show.",
   newYearGreeting: "Gelukkig nieuwjaar {year}!",
   newYearEnd: "Show beëindigen",
+  newYearFireworksStill: "Vuurwerk boven het paneel. Esc beëindigt de show.",
+  newYearLaunch: "Vuurpijl afsteken",
   easterTheme: "Paasthema",
   easterBunny: "Paashaas",
   easterEgg: "Paasei",

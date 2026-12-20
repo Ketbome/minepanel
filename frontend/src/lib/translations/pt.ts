@@ -2476,6 +2476,8 @@ export const pt: Record<TranslationKey, string> = {
   newYearFireworks: "Fogos de artifício sobre o painel. Clique para lançar mais um. Esc encerra o show.",
   newYearGreeting: "Feliz Ano Novo {year}!",
   newYearEnd: "Encerrar o show",
+  newYearFireworksStill: "Fogos de artifício sobre o painel. Esc encerra o show.",
+  newYearLaunch: "Lançar um foguete",
   easterTheme: "Tema de Páscoa",
   easterBunny: "Coelho da Páscoa",
   easterEgg: "Ovo de Páscoa",

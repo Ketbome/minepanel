@@ -2452,6 +2452,8 @@ export const ru: Record<TranslationKey, string> = {
   newYearFireworks: "Фейерверк над панелью. Нажмите, чтобы запустить ещё один. Esc завершает шоу.",
   newYearGreeting: "С Новым {year} годом!",
   newYearEnd: "Завершить шоу",
+  newYearFireworksStill: "Фейерверк над панелью. Esc завершает шоу.",
+  newYearLaunch: "Запустить ракету",
   easterTheme: "Пасхальная тема",
   easterBunny: "Пасхальный кролик",
   easterEgg: "Пасхальное яйцо",

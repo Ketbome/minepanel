@@ -13,11 +13,14 @@ import { UsersService } from '../users/services/users.service';
 import { AccessControlService } from '../users/services/access-control.service';
 import { AuditLogService } from '../users/services/audit-log.service';
 import { VanillaTweaksService } from 'src/vanilla-tweaks/vanilla-tweaks.service';
+import { ServerStatusEventsService, StatusChange } from './server-status-events.service';
+import { Subject, firstValueFrom, toArray } from 'rxjs';
 
 
 const vanillaTweaks = { lookup: jest.fn() };
 describe('ServerManagementController', () => {
   let controller: ServerManagementController;
+  const statusChanges = new Subject<StatusChange>();
   const mockReq = { user: { userId: 1 } };
   let serverService: jest.Mocked<ServerManagementService>;
   let dockerComposeService: jest.Mocked<DockerComposeService>;
@@ -132,6 +135,7 @@ describe('ServerManagementController', () => {
         { provide: AccessControlService, useValue: mockAccessControlService },
         { provide: AuditLogService, useValue: auditLogService },
         { provide: VanillaTweaksService, useValue: vanillaTweaks },
+        { provide: ServerStatusEventsService, useValue: { changes: () => statusChanges.asObservable() } },
       ],
     }).compile();
 
@@ -158,6 +162,37 @@ describe('ServerManagementController', () => {
       const result = await controller.getAllServersStatus(mockReq);
 
       expect(result).toEqual(mockStatus);
+    });
+  });
+
+  describe('statusEventsStream', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('sends a snapshot, then the changes of visible servers, holding early ones until the snapshot', async () => {
+      jest.useFakeTimers();
+      accessControlService.getVisibleServerIds.mockImplementation((_, ids) => ids.filter((id) => id !== 'secret'));
+      let answer: (value: Record<string, string>) => void = () => {};
+      serverService.getAllServersStatus.mockReturnValue(new Promise((resolve) => (answer = resolve)) as any);
+
+      const stream = await controller.statusEventsStream(mockReq);
+      const received = firstValueFrom(stream.pipe(toArray()));
+      statusChanges.next({ serverId: 'a', status: 'starting' });
+      statusChanges.next({ serverId: 'secret', status: 'running' });
+      answer({ a: 'stopped', secret: 'stopped' });
+      await jest.advanceTimersByTimeAsync(0);
+      statusChanges.next({ serverId: 'a', status: 'running' });
+      await jest.advanceTimersByTimeAsync(25_000);
+      await jest.advanceTimersByTimeAsync(10 * 60_000);
+
+      const events = await received;
+      expect(events.slice(0, 4)).toEqual([
+        { type: 'snapshot', data: { a: 'stopped' } },
+        { type: 'status', data: { serverId: 'a', status: 'starting' } },
+        { type: 'status', data: { serverId: 'a', status: 'running' } },
+        { data: '', comment: 'ping' },
+      ]);
+      // Closed at ten minutes and no longer listening.
+      expect(statusChanges.observed).toBe(false);
     });
   });
 
