@@ -11,9 +11,16 @@ const frame = (type: number, text: string) => {
   return Buffer.concat([header, Buffer.from(text)]);
 };
 
-const rawStats = (cpu: number, system: number, pre = { cpu: 0, system: 0 }) => ({
-  cpu_stats: { cpu_usage: { total_usage: cpu }, system_cpu_usage: system, online_cpus: 2 },
-  precpu_stats: { cpu_usage: { total_usage: pre.cpu }, system_cpu_usage: pre.system },
+const START = Date.parse('2026-12-18T10:00:00Z');
+const readTime = (seconds: number) => new Date(START + seconds * 1000).toISOString();
+
+// CPU time and read time are in seconds. Without `pre` the daemon sends Go's zero time, as
+// Podman does on every first read and Docker does on one-shot reads.
+const rawStats = (cpu: number, read: number, pre?: { cpu: number; read: number }) => ({
+  read: readTime(read),
+  preread: pre ? readTime(pre.read) : '0001-01-01T00:00:00Z',
+  cpu_stats: { cpu_usage: { total_usage: cpu * 1e9 } },
+  precpu_stats: { cpu_usage: { total_usage: (pre?.cpu ?? 0) * 1e9 } },
   memory_stats: { usage: 600 * 1024 * 1024, limit: 2 * 1024 ** 3, stats: { inactive_file: 88 * 1024 * 1024 } },
 });
 
@@ -70,21 +77,30 @@ describe('docker-api', () => {
       expect(bytesSize(1234567)).toBe('1.177MiB');
     });
 
-    it('computes CPU against the daemon pre-sample or a previous one', () => {
-      expect(formatStats(rawStats(150, 1000, { cpu: 100, system: 900 }))).toEqual({ cpuUsage: '100.00%', memoryUsage: '512MiB', memoryLimit: '2GiB' });
-      expect(formatStats(rawStats(150, 1000), { cpu: 140, system: 600 }).cpuUsage).toBe('5.00%');
+    it('computes CPU time over wall time, where 100% is one core', () => {
+      const previous = { cpu: 10e9, readAt: START };
+      expect(formatStats(rawStats(11, 1), previous)).toEqual({ cpuUsage: '100.00%', memoryUsage: '512MiB', memoryLimit: '2GiB' });
+      expect(formatStats(rawStats(10.5, 10), previous).cpuUsage).toBe('5.00%');
+      expect(formatStats(rawStats(16, 2), previous).cpuUsage).toBe('300.00%');
     });
 
-    it('reports zero CPU when nothing moved and falls back to per-CPU counts', () => {
-      const raw = rawStats(100, 1000, { cpu: 100, system: 1000 });
-      expect(formatStats(raw).cpuUsage).toBe('0.00%');
-      const v1 = {
-        cpu_stats: { cpu_usage: { total_usage: 20, percpu_usage: [10, 10, 0, 0] }, system_cpu_usage: 100 },
-        precpu_stats: { cpu_usage: { total_usage: 0 }, system_cpu_usage: 0 },
-        memory_stats: { usage: 100, limit: 1000, stats: { total_inactive_file: 40 } },
-      };
-      expect(formatStats(v1)).toEqual({ cpuUsage: '80.00%', memoryUsage: '60B', memoryLimit: '1000B' });
-      expect(formatStats({ ...v1, memory_stats: {} }).memoryUsage).toBe('0B');
+    it('ignores system_cpu_usage, which excludes idle time on Podman', () => {
+      const raw = rawStats(10.2, 1);
+      const podman = { ...raw, cpu_stats: { ...raw.cpu_stats, system_cpu_usage: 0.21e9, online_cpus: 8 } };
+      expect(formatStats(podman, { cpu: 10e9, readAt: START }).cpuUsage).toBe('20.00%');
+    });
+
+    it('reports zero CPU without an earlier sample, when nothing moved or after a restart', () => {
+      expect(formatStats(rawStats(10, 1)).cpuUsage).toBe('0.00%');
+      expect(formatStats(rawStats(10, 1), { cpu: 10e9, readAt: START }).cpuUsage).toBe('0.00%');
+      expect(formatStats(rawStats(11, 0), { cpu: 10e9, readAt: START }).cpuUsage).toBe('0.00%');
+      expect(formatStats(rawStats(1, 1), { cpu: 10e9, readAt: START }).cpuUsage).toBe('0.00%');
+    });
+
+    it('subtracts the page cache on cgroup v1 and v2 and copes with missing memory stats', () => {
+      const raw = rawStats(10, 1);
+      expect(formatStats({ ...raw, memory_stats: { usage: 100, limit: 1000, stats: { total_inactive_file: 40 } } })).toMatchObject({ memoryUsage: '60B', memoryLimit: '1000B' });
+      expect(formatStats({ ...raw, memory_stats: {} }).memoryUsage).toBe('0B');
     });
   });
 
@@ -146,7 +162,7 @@ describe('docker-api', () => {
 
     it('samples stats once with the daemon pre-sample, then one-shot against the previous one', async () => {
       const now = jest.spyOn(Date, 'now');
-      const samples = [rawStats(100, 1000, { cpu: 50, system: 900 }), rawStats(130, 1600)];
+      const samples = [rawStats(11, 1, { cpu: 10, read: 0 }), rawStats(12.5, 16)];
       handler = (_req, _body, res) => reply(res, 200, samples.shift());
 
       now.mockReturnValue(1_000_000);
@@ -158,11 +174,18 @@ describe('docker-api', () => {
       expect(calls).toEqual(['GET /containers/c1/stats?stream=false', 'GET /containers/c1/stats?stream=false&one-shot=true']);
 
       // A sample older than ten minutes is dropped, so the next read waits for a fresh pair.
-      samples.push(rawStats(10, 10, { cpu: 0, system: 0 }));
+      samples.push(rawStats(20, 1001, { cpu: 19, read: 1000 }));
       now.mockReturnValue(2_000_000);
       await docker.stats('c1');
       expect(calls[2]).toBe('GET /containers/c1/stats?stream=false');
       now.mockRestore();
+    });
+
+    it('takes the earlier sample itself when the daemon sends none (Podman)', async () => {
+      const samples = [rawStats(10, 0), rawStats(10.25, 1)];
+      handler = (_req, _body, res) => reply(res, 200, samples.shift());
+      await expect(docker.stats('podman1')).resolves.toMatchObject({ cpuUsage: '25.00%' });
+      expect(calls).toEqual(['GET /containers/podman1/stats?stream=false', 'GET /containers/podman1/stats?stream=false&one-shot=true']);
     });
 
     it('reads logs with the CLI options translated', async () => {

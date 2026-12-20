@@ -9,6 +9,8 @@ const STATS_SAMPLE_TTL_MS = 10 * 60_000;
 // The dashboard and the metrics sampler can ask within milliseconds of each other; a window
 // that short measures noise, so they share the last answer instead.
 const STATS_REUSE_MS = 2_000;
+// Gap between the two first samples when the daemon does not take the earlier one itself (Podman).
+const STATS_FIRST_GAP_MS = 1_000;
 
 export interface ContainerInfo {
   Id: string;
@@ -28,8 +30,10 @@ export interface ContainerStats {
 }
 
 interface RawStats {
-  cpu_stats: { cpu_usage: { total_usage: number; percpu_usage?: number[] }; system_cpu_usage?: number; online_cpus?: number };
-  precpu_stats: { cpu_usage: { total_usage: number }; system_cpu_usage?: number };
+  read: string;
+  preread?: string;
+  cpu_stats: { cpu_usage: { total_usage: number } };
+  precpu_stats: { cpu_usage: { total_usage: number } };
   memory_stats: { usage?: number; limit?: number; stats?: Record<string, number> };
 }
 
@@ -147,19 +151,34 @@ export function bytesSize(bytes: number): string {
   return `${Number(size.toPrecision(4))}${units[unit]}`;
 }
 
-const previousSamples = new Map<string, { cpu: number; system: number; at: number; stats: ContainerStats }>();
+// CPU time in nanoseconds and when the daemon read it, in milliseconds.
+interface CpuSample {
+  cpu: number;
+  readAt: number;
+}
 
-// Same arithmetic as `docker stats`. A one-shot sample carries no previous reading, so CPU is
-// measured against the last sample this process took of the container; the first one waits
-// for the daemon's own ~1s second sample instead.
-export function formatStats(raw: RawStats, previous?: { cpu: number; system: number }): ContainerStats {
-  const cpu = raw.cpu_stats.cpu_usage.total_usage;
-  const system = raw.cpu_stats.system_cpu_usage ?? 0;
-  const base = previous ?? { cpu: raw.precpu_stats.cpu_usage.total_usage, system: raw.precpu_stats.system_cpu_usage ?? 0 };
-  const cpuDelta = cpu - base.cpu;
-  const systemDelta = system - base.system;
-  const cpus = raw.cpu_stats.online_cpus || raw.cpu_stats.cpu_usage.percpu_usage?.length || 0;
-  const cpuPercent = systemDelta > 0 && cpuDelta > 0 ? (cpuDelta / systemDelta) * cpus * 100 : 0;
+const previousSamples = new Map<string, CpuSample & { at: number; stats: ContainerStats }>();
+
+function cpuSample(raw: RawStats): CpuSample {
+  return { cpu: raw.cpu_stats.cpu_usage.total_usage, readAt: Date.parse(raw.read) };
+}
+
+// The earlier sample Docker takes ~1s before a non-one-shot read. Podman takes none and sends
+// Go's zero time (year 1) as `preread`.
+function daemonPreSample(raw: RawStats): CpuSample | undefined {
+  const readAt = Date.parse(raw.preread ?? '');
+  return readAt > 0 ? { cpu: raw.precpu_stats.cpu_usage.total_usage, readAt } : undefined;
+}
+
+// CPU time over wall time, so 100% is one core, as in `docker stats`. The CLI divides by
+// `system_cpu_usage` and multiplies by the CPU count; Docker counts idle time there, so that is
+// the same ratio. Podman only counts busy time, which would put any container that does most of
+// the host's work at ~100% of every core, however idle the host is.
+export function formatStats(raw: RawStats, previous?: CpuSample): ContainerStats {
+  const { cpu, readAt } = cpuSample(raw);
+  const cpuDelta = previous ? cpu - previous.cpu : 0;
+  const elapsedMs = previous ? readAt - previous.readAt : 0;
+  const cpuPercent = elapsedMs > 0 && cpuDelta > 0 ? (cpuDelta / (elapsedMs * 1e6)) * 100 : 0;
 
   const memory = raw.memory_stats;
   const usage = memory.usage ?? 0;
@@ -194,10 +213,19 @@ export const docker = {
     }
     const previous = previousSamples.get(id);
     if (previous && now - previous.at < STATS_REUSE_MS) return previous.stats;
-    const query = previous ? 'stream=false&one-shot=true' : 'stream=false';
-    const raw = await json<RawStats>('GET', `/containers/${encodeURIComponent(id)}/stats?${query}`, { timeout: READ_TIMEOUT_MS });
-    const stats = formatStats(raw, previous);
-    previousSamples.set(id, { cpu: raw.cpu_stats.cpu_usage.total_usage, system: raw.cpu_stats.system_cpu_usage ?? 0, at: now, stats });
+    const read = (query: string) => json<RawStats>('GET', `/containers/${encodeURIComponent(id)}/stats?${query}`, { timeout: READ_TIMEOUT_MS });
+
+    // A one-shot read carries no earlier sample, so CPU is measured against the last one this
+    // process took. The first read uses the daemon's own, or takes a second one if it has none.
+    let raw = await read(previous ? 'stream=false&one-shot=true' : 'stream=false');
+    let base: CpuSample | undefined = previous ?? daemonPreSample(raw);
+    if (!base) {
+      base = cpuSample(raw);
+      await new Promise((resolve) => setTimeout(resolve, STATS_FIRST_GAP_MS));
+      raw = await read('stream=false&one-shot=true');
+    }
+    const stats = formatStats(raw, base);
+    previousSamples.set(id, { ...cpuSample(raw), at: now, stats });
     return stats;
   },
 
