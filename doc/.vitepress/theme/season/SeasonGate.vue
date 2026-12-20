@@ -21,6 +21,11 @@ const parts = {
     toggle: defineAsyncComponent(() => import('../easter/EasterToggle.vue')),
     hero: defineAsyncComponent(() => import('../easter/EasterHero.vue')),
   },
+  party: {
+    layer: defineAsyncComponent(() => import('../party/PartyLayer.vue')),
+    toggle: defineAsyncComponent(() => import('../party/PartyToggle.vue')),
+    hero: defineAsyncComponent(() => import('../party/PartyHero.vue')),
+  },
 };
 
 // again after each local midnight, so the season and its phase follow the day

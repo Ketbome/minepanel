@@ -676,6 +676,7 @@ This integration sends notifications; it does not receive chat commands.
 | Halloween theme | From October 1 to November 1 the panel and these docs dress up in hand-built voxel art, with a few surprises for the curious. The pumpkin in the header turns it off in your browser; `NEXT_PUBLIC_SEASONAL_THEME=false` turns it off in your panel for every user |
 | Christmas theme | From December 1 to January 6 it snows on the panel and these docs: string lights on the header, a tree in the sidebar, a snowman by the login form and a few gifts for the curious. Until Christmas Eve the tree counts down the days of Advent, and from December 28 to January 5 the surprise is fireworks for the New Year. The gift in the header turns it off in your browser; the same `NEXT_PUBLIC_SEASONAL_THEME=false` turns it off for every user |
 | Easter theme | From Palm Sunday to the Sunday after Easter (in 2027, March 21 to April 4) a bunny sits in the sidebar and painted eggs hang from the header. Poke the bunny and six eggs hide across the panel, one per page; find them all to fill the basket. Your progress stays in your browser until next Easter. The egg in the header turns the theme off in your browser |
+| May party | May 13 to 19 is Minecraft's birthday: a cake sits in the sidebar, and blowing out its five candles throws confetti. May 20 to 26 is Minepanel's anniversary: the logo wears a party hat and shows its age, and a poke throws confetti. Pennants hang from the header both weeks. The party hat in the header turns it off in your browser |
 
 ### End Portal expedition
 

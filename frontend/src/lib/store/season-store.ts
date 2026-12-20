@@ -2,8 +2,8 @@ import { create } from 'zustand';
 import { getPublicEnv } from '@/lib/public-env';
 import { SEASONS as CALENDAR_SEASONS, seasonOn } from '@/lib/season-calendar';
 
-export type Season = 'halloween' | 'christmas' | 'easter';
-export type SeasonPhase = 'advent' | 'newYear' | null;
+export type Season = 'halloween' | 'christmas' | 'easter' | 'party';
+export type SeasonPhase = 'advent' | 'newYear' | 'minecraft' | 'minepanel' | null;
 
 const SEASONS = CALENDAR_SEASONS as Season[];
 

@@ -2534,4 +2534,10 @@ export const tr: Record<TranslationKey, string> = {
   easterHuntStart: "Panelin her yerine {total} yumurta saklandı. Hepsini bul!",
   easterFound: "{total} yumurtadan {n} tanesi bulundu",
   easterAllFound: "Hepsini buldun. Mutlu Paskalyalar!",
+  partyTheme: "Parti teması",
+  partyCake: "Doğum günü pastası",
+  partyMinecraft: "İyi ki doğdun Minecraft! {years} yıldır bloklarla.",
+  partyLogo: "Minepanel",
+  partyYears: "{years} yıl",
+  partyMinepanel: "Minepanel {years} yaşında. Bizimle inşa ettiğin için teşekkürler!",
 };

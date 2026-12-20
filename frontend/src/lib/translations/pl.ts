@@ -2486,4 +2486,10 @@ export const pl: Record<TranslationKey, string> = {
   easterHuntStart: "W panelu ukryto {total} pisanek. Znajdź wszystkie!",
   easterFound: "Znaleziono {n} z {total}",
   easterAllFound: "Wszystkie znalezione. Wesołych Świąt!",
+  partyTheme: "Motyw imprezowy",
+  partyCake: "Tort urodzinowy",
+  partyMinecraft: "Wszystkiego najlepszego, Minecraft! Kończysz {years}.",
+  partyLogo: "Minepanel",
+  partyYears: "Lata: {years}",
+  partyMinepanel: "Minepanel kończy {years}. Dzięki, że budujecie z nami!",
 };
