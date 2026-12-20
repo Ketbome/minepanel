@@ -515,10 +515,12 @@ export class ServerManagementService {
       return execRead(command, this.getComposeExecOptions(serverId));
     }
     this.containerIdCache.delete(serverId);
+    this.allStatusPending = null;
     try {
       return await execAsync(command, this.getComposeExecOptions(serverId));
     } finally {
       this.containerIdCache.delete(serverId);
+      this.allStatusPending = null;
     }
   }
 
@@ -1139,14 +1141,28 @@ export class ServerManagementService {
   }
 
   // The same rules as lookupContainerId: the compose project's `mc` service first, else a
-  // container named after the server (created before compose labels).
+  // container named after the server (created before compose labels). Without COMPOSE_PROJECT a
+  // root snippet may rename the project, so the compose working dir identifies it too.
   private async statusesFromListing(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
     const containers = await docker.listContainers();
     const byProject = new Map<string, ContainerSummary>();
+    const byDir = new Map<string, ContainerSummary>();
     const byName = new Map<string, ContainerSummary>();
+    // `docker compose run mc` leaves containers with the same labels; the service's own wins.
+    const keep = (map: Map<string, ContainerSummary>, key: string, container: ContainerSummary) => {
+      const current = map.get(key);
+      if (!current || (current.Labels['com.docker.compose.oneoff'] === 'True' && container.Labels['com.docker.compose.oneoff'] !== 'True')) {
+        map.set(key, container);
+      }
+    };
     for (const container of containers) {
-      const project = container.Labels?.['com.docker.compose.project'];
-      if (project && container.Labels['com.docker.compose.service'] === 'mc' && !byProject.has(project)) byProject.set(project, container);
+      container.Labels ??= {};
+      if (container.Labels['com.docker.compose.service'] === 'mc') {
+        const project = container.Labels['com.docker.compose.project'];
+        const dir = container.Labels['com.docker.compose.project.working_dir'];
+        if (project) keep(byProject, project, container);
+        if (dir) keep(byDir, dir, container);
+      }
       for (const name of container.Names ?? []) if (!byName.has(name)) byName.set(name, container);
     }
 
@@ -1157,7 +1173,10 @@ export class ServerManagementService {
           result.set(serverId, { status: 'not_found', containerId: '' });
           return;
         }
-        const container = byProject.get(this.getComposeProjectName(serverId) ?? serverId.toLowerCase()) ?? byName.get(`/${serverId}`);
+        const project = this.getComposeProjectName(serverId);
+        const container =
+          (project ? byProject.get(project) : (byDir.get(path.join(this.SERVERS_DIR, serverId)) ?? byProject.get(serverId.toLowerCase()))) ??
+          byName.get(`/${serverId}`);
         if (container) {
           this.containerIdCache.set(serverId, { at: Date.now(), id: Promise.resolve(container.Id) });
           result.set(serverId, { status: this.toServerStatus(container.State), containerId: container.Id });
@@ -1212,10 +1231,13 @@ export class ServerManagementService {
 
   // The page, the sidebar and the status stream ask at the same moment: they share one read.
   getAllServersStatus(): Promise<Record<string, ServerStatus>> {
-    this.allStatusPending ??= this.readAllServersStatus().finally(() => {
-      this.allStatusPending = null;
+    if (this.allStatusPending) return this.allStatusPending;
+    // A start/stop/delete drops it, so nobody joins a read that began before the change.
+    const read = this.readAllServersStatus().finally(() => {
+      if (this.allStatusPending === read) this.allStatusPending = null;
     });
-    return this.allStatusPending;
+    this.allStatusPending = read;
+    return read;
   }
 
   private async readAllServersStatus(): Promise<Record<string, ServerStatus>> {

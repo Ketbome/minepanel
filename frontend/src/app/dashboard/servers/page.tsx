@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -132,14 +132,16 @@ function Dashboard() {
 
   // Proxied servers publish no host port, so the allocated one is not reachable:
   // what players use is the router hostname.
-  const loadProxyAddresses = useCallback(async () => {
+  const loadProxyAddresses = useCallback(async (isCurrent: () => boolean) => {
     const status = await getProxyStatus();
+    if (!isCurrent()) return;
     if (!status.enabled) {
       setProxyAddresses({});
       return;
     }
 
     const mappings = await getProxyMappings();
+    if (!isCurrent()) return;
     const port = status.proxyPort && status.proxyPort !== '25565' ? `:${status.proxyPort}` : '';
     setProxyAddresses(
       Object.fromEntries(
@@ -148,11 +150,17 @@ function Dashboard() {
     );
   }, []);
 
+  // Only the latest fetch writes, and a connected status stream is newer than any snapshot.
+  const fetchId = useRef(0);
+  const liveStatuses = useRef<Record<string, ServerInfo['status']> | null>(null);
+
   // The list answers in milliseconds, so rows paint at once; statuses and proxy addresses fill
   // in when they arrive. A refetch keeps the statuses it already knows instead of "loading".
   const fetchServersFromBackend = useCallback(async () => {
+    const id = ++fetchId.current;
+    const isCurrent = () => fetchId.current === id;
     setIsLoading(true);
-    loadProxyAddresses().catch((error) => console.error('Error loading proxy addresses:', error));
+    loadProxyAddresses(isCurrent).catch((error) => console.error('Error loading proxy addresses:', error));
     const statusesRequest = getAllServersStatus().catch((error) => {
       console.error('Error processing server statuses:', error);
       mcToast.error(t('errorProcessingStatuses'));
@@ -160,6 +168,7 @@ function Dashboard() {
     });
     try {
       const serverList = await fetchServerList();
+      if (!isCurrent()) return;
       setServers((current) => {
         const known = new Map(current.map((server) => [server.id, server.status]));
         return serverList.map((server) => ({
@@ -178,13 +187,16 @@ function Dashboard() {
       console.error('Error fetching server list:', error);
       mcToast.error(t('errorLoadingServerList'));
     } finally {
-      setIsLoading(false);
+      if (isCurrent()) setIsLoading(false);
     }
     const statuses = await statusesRequest;
+    if (!isCurrent()) return;
     setServers((current) =>
       current.map((server) => ({
         ...server,
-        status: statuses ? statuses[server.id] || 'not_found' : server.status === 'loading' ? 'not_found' : server.status,
+        status:
+          liveStatuses.current?.[server.id] ??
+          (statuses ? statuses[server.id] || 'not_found' : server.status === 'loading' ? 'not_found' : server.status),
       })),
     );
   }, [t, loadProxyAddresses]);
@@ -269,6 +281,7 @@ function Dashboard() {
   const { statuses: streamed, connected } = useStatusStream();
   const serverCount = servers.length;
   useEffect(() => {
+    liveStatuses.current = connected ? streamed : null;
     if (!connected) return;
     setServers((current) => current.map((server) => (streamed[server.id] ? { ...server, status: streamed[server.id] } : server)));
   }, [connected, streamed, serverCount]);

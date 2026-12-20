@@ -697,6 +697,39 @@ describe('ServerManagementService lifecycle', () => {
         expect(await service.getAllServersStatus()).toEqual({ srv: 'stopped' });
       });
 
+      it('prefers the service container over `compose run` ones and follows a renamed project', async () => {
+        servers('srv', 'named');
+        const oneoff = { ...mc('srv'), 'com.docker.compose.oneoff': 'True' };
+        const renamed = { ...mc('custom'), 'com.docker.compose.project.working_dir': '/app/servers/named' };
+        mockDocker.listContainers.mockResolvedValue([
+          container('run-id', 'exited', oneoff, '/srv-mc-run-1'),
+          container('srv-id', 'running', { ...mc('srv'), 'com.docker.compose.oneoff': 'False' }, '/srv-mc-1'),
+          container('run-2', 'exited', oneoff, '/srv-mc-run-2'),
+          container('named-id', 'running', renamed, '/custom-mc-1'),
+        ]);
+        expect(await service.getAllServersStatus()).toEqual({ srv: 'running', named: 'running' });
+
+        mockDocker.listContainers.mockResolvedValue([container('run-id', 'exited', oneoff, '/srv-mc-run-1')]);
+        expect(await service.getAllServersStatus()).toEqual({ srv: 'stopped', named: 'stopped' });
+      });
+
+      it('does not hand a read that began before a lifecycle change to later callers', async () => {
+        servers('srv');
+        let release!: (value: unknown) => void;
+        mockDocker.listContainers.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+        mockDocker.listContainers.mockResolvedValue([container('srv-id', 'running', mc('srv'))]);
+        const before = service.getAllServersStatus();
+        await settle();
+        await service.stopServer('srv');
+        const after = service.getAllServersStatus();
+        release([container('srv-id', 'exited', mc('srv'))]);
+        expect(await before).toEqual({ srv: 'stopped' });
+        expect(await after).toEqual({ srv: 'running' });
+        expect(mockDocker.listContainers).toHaveBeenCalledTimes(2);
+        // The older read settling does not clear the newer one.
+        expect(await service.getAllServersStatus()).toEqual({ srv: 'running' });
+      });
+
       it('shares one read between simultaneous calls, and reads again afterwards', async () => {
         servers('srv');
         mockDocker.listContainers.mockResolvedValue([container('srv-id', 'running', mc('srv'))]);

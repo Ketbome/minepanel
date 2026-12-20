@@ -75,7 +75,7 @@ export class ProxyRouterService implements OnApplicationBootstrap {
 
   async isRunning(): Promise<boolean> {
     try {
-      const running = await docker.listContainers({ name: [`^/${CONTAINER_NAME}$`], status: ['running'] });
+      const running = await docker.listContainers({ name: [`^/${CONTAINER_NAME}$`], status: ['running', 'paused', 'restarting'] });
       return running.length > 0;
     } catch (error) {
       this.logger.warn('Failed to detect mc-router status', error);

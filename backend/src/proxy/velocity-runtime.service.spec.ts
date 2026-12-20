@@ -167,7 +167,7 @@ describe('VelocityRuntimeService', () => {
       const list = docker.listContainers as jest.Mock;
       list.mockResolvedValueOnce([{ Id: 'abc' }]);
       expect(await service.isRunning()).toBe(true);
-      expect(list).toHaveBeenLastCalledWith({ name: ['^/mc-velocity$'], status: ['running'] });
+      expect(list).toHaveBeenLastCalledWith({ name: ['^/mc-velocity$'], status: ['running', 'paused', 'restarting'] });
       list.mockResolvedValueOnce([]);
       expect(await service.isRunning()).toBe(false);
       list.mockRejectedValueOnce(new Error('no docker'));
