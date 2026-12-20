@@ -1,0 +1,167 @@
+/* May party for the docs: only applies while <html data-season="party">. It is Minepanel's own
+   week, so the usual palette stays; only the backdrop gets a warm tint.
+   The panel has the same theme in frontend/src/components/organisms/party/. */
+
+:root[data-season='party'] body,
+:root[data-season='party'] .mp-landing {
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% 110%, rgba(247, 168, 200, 0.07), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 80% -10%, rgba(255, 211, 77, 0.07), transparent 70%),
+    linear-gradient(rgba(157, 255, 63, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(157, 255, 63, 0.03) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+}
+
+/* the hero copy's box reaches across the terminal's corner: let clicks through its empty parts */
+:root[data-season='party'] .mp-hero-copy,
+:root[data-season='party'] .mp-hero-actions {
+  pointer-events: none;
+}
+
+:root[data-season='party'] .mp-hero-copy :is(a, button, p, h1, span) {
+  pointer-events: auto;
+}
+
+.pa-voxel {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.pa-voxel path {
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.pa-voxel [data-part='shadow'] {
+  opacity: 0.5;
+}
+
+.pa-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 8px;
+  padding: 8px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.pa-toggle[aria-pressed='false'] {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.55;
+}
+
+.pa-toggle:hover {
+  opacity: 1;
+}
+
+.pa-toggle:focus-visible,
+.pa-hero-piece:focus-visible {
+  outline: 2px solid var(--mp-acid);
+  outline-offset: 2px;
+}
+
+.pa-hero {
+  position: absolute;
+  right: -70px;
+  top: -110px;
+  width: 170px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.pa-hero-piece {
+  position: absolute;
+  left: 50%;
+  bottom: 52%;
+  translate: -50% 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pa-hero-cake {
+  width: 46%;
+}
+
+/* blown out while the confetti falls */
+.pa-hero-cake.is-party [data-part^='f'] {
+  opacity: 0;
+}
+
+.pa-hero-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 34%;
+}
+
+.pa-hero-logo img {
+  width: 100%;
+  height: auto;
+}
+
+.pa-hat {
+  position: relative;
+  z-index: 1;
+  width: 50%;
+  margin-bottom: -20%;
+  rotate: 12deg;
+  translate: 12% 0;
+}
+
+.pa-hero-logo.is-party .pa-hat {
+  animation: pa-bounce 0.55s steps(10);
+}
+
+@keyframes pa-bounce {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-40%) rotate(-14deg); }
+  70% { transform: translateY(6%); }
+}
+
+.pa-rain {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pa-rain i {
+  position: absolute;
+  top: -12px;
+  width: 7px;
+  height: 7px;
+  animation: pa-fall linear both;
+}
+
+@keyframes pa-fall {
+  to { translate: 30px 105vh; rotate: 3turn; }
+}
+
+@media (max-width: 959px) {
+  .pa-hero {
+    right: -8px;
+    top: -70px;
+    width: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-hero-logo.is-party .pa-hat,
+  .pa-rain i {
+    animation: none !important;
+  }
+
+  .pa-rain i {
+    top: var(--t);
+  }
+}
