@@ -1,0 +1,6 @@
+# Exceptions for hadolint, each with its reason. Ignore single lines inline instead
+# (`# hadolint ignore=DLxxxx`) when the rule is still useful elsewhere.
+ignored:
+  # Alpine only keeps the current version of each package in its index, so a pinned
+  # `apk add pkg=1.2.3-r0` breaks the build as soon as the package is patched.
+  - DL3018
