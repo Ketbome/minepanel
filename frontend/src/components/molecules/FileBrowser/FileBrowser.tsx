@@ -125,7 +125,7 @@ export const FileBrowser: FC<FileBrowserProps> = ({ serverId, minecraftVersion, 
     const matching = query ? files.filter((file) => file.name.toLowerCase().includes(query)) : files;
     const direction = sort.direction === "asc" ? 1 : -1;
 
-    return matching.toSorted((a, b) => {
+    return [...matching].sort((a, b) => {
       if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
 
       if (sort.key === "size") return (a.size - b.size) * direction;

@@ -110,7 +110,7 @@ export const CurseForgeModpackSection: FC<CurseForgeModpackSectionProps> = ({
   // modpack is the fallback source for a file's Minecraft version.
   const gameVersionsForFile = (nextFileId?: string): string[] | undefined => {
     if (!nextFileId) {
-      const newestListed = (files ?? []).toSorted(
+      const newestListed = [...(files ?? [])].sort(
         (a, b) => new Date(b.datePublished ?? 0).getTime() - new Date(a.datePublished ?? 0).getTime(),
       )[0];
       return newestListed?.gameVersions ?? newestRelease?.gameVersions;
@@ -171,7 +171,7 @@ export const CurseForgeModpackSection: FC<CurseForgeModpackSectionProps> = ({
 
   // A modpack is pinned on purpose, so the newest release is surfaced as a badge
   // instead of being applied on its own.
-  const newestRelease = (modpack?.latestFiles ?? []).toSorted(
+  const newestRelease = [...(modpack?.latestFiles ?? [])].sort(
     (a, b) => new Date(b.fileDate ?? 0).getTime() - new Date(a.fileDate ?? 0).getTime(),
   )[0];
   const updateAvailable = Boolean(fileId && newestRelease && String(newestRelease.id) !== fileId);
