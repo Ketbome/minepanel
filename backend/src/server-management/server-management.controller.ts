@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, NotFoundException, Put, Query, BadRequestException, ValidationPipe, Delete, UseGuards, Request, ForbiddenException, ConflictException, Sse, MessageEvent } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, NotFoundException, Put, Query, BadRequestException, ValidationPipe, Delete, UseGuards, Request, ForbiddenException, ConflictException, HttpCode, Sse, MessageEvent } from '@nestjs/common';
 import { concat, defer, filter, finalize, from, interval, map, mergeWith, Observable, ReplaySubject, takeUntil, timer } from 'rxjs';
 import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { assertValidComposeSnippets } from 'src/common/compose/compose-snippets';
@@ -1037,6 +1037,26 @@ export class ServerManagementController {
       throw new BadRequestException('Snapshots are only available for the restic backup method');
     }
     return this.managementService.getBackupSnapshots(id);
+  }
+
+  @Post(':id/backups/run')
+  @HttpCode(202)
+  async runBackup(@Request() req, @Param('id') id: string) {
+    const user = await this.requireServerAccess(req, id);
+    const config = await this.dockerComposeService.getServerConfig(id);
+    if (!config?.serverExists) throw new NotFoundException('Server not found');
+    if (config.edition === 'BEDROCK' || !config.enableBackup) {
+      throw new BadRequestException('On-demand backups need a Java server with backups enabled');
+    }
+    const run = await this.managementService.startBackup(id, () => this.recordServerAudit(user, 'run_backup', id, `On-demand backup of ${id} failed`, 'error'));
+    await this.recordServerAudit(user, 'run_backup', id, `Started an on-demand backup of ${id}`);
+    return run;
+  }
+
+  @Get(':id/backups/run')
+  async getBackupRun(@Request() req, @Param('id') id: string) {
+    await this.requireServerAccess(req, id);
+    return this.managementService.getBackupRun(id);
   }
 
   @Post(':id/backups/snapshots/:snapshotId/restore')

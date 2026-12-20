@@ -503,4 +503,6 @@ Lifecycle operations dispatch notifications in the background; delivery failures
 stop, force-stop, delete or start-error responses. Backup freshness uses the backup sidecar
 StartedAt, since restarting only Minecraft does not reset the backup schedule.
 
+On-demand backups (`startBackup` in `server-management.service.ts`) run `backup now` in the running `backup` sidecar, found by Compose service ID, and track one run per server in memory. mc-backup exits 0 when the backup method fails, so the output is checked too; never forward it to notifications.
+
 Restic snapshot restore uses a temporary Compose backup service, filters full /data snapshots by server hostname, verifies the staged data, and preserves the previous directory. Keep start, restart, deletion and data reset fenced during restore. Drain admitted file mutations before replacing game data and cover file-browser writes through both server IDs and the admin root. Serialize recovery per server and verify the published directory before rotating the rollback copy.

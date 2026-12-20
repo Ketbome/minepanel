@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Settings } from '../users/entities/settings.entity';
@@ -86,6 +87,7 @@ describe('ServerManagementService', () => {
 
     const mockDiscordService = {
       sendServerNotification: jest.fn(),
+      sendOperationalAlert: jest.fn().mockResolvedValue(undefined),
     };
 
     const mockAlertsService = {
@@ -359,6 +361,67 @@ describe('ServerManagementService', () => {
       mockStore.updateConfig.mockResolvedValue(null);
       await expect(service.updateTickCommand('ghost', { tickCommand: 'x' })).rejects.toThrow('not found');
       await expect(service.updateTickCommand('../hack', {})).rejects.toThrow('Invalid server ID');
+    });
+  });
+
+  describe('startBackup', () => {
+    const flush = async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve)); };
+    const docker = (exec: () => Promise<unknown>) => jest.spyOn(service as any, 'executeProcess').mockImplementation(async (_cmd: string, args: string[]) => {
+      if (args[0] === 'compose') return { stdout: args[3] === 'mc' ? 'mc1\n' : 'bk1\n', stderr: '', exitCode: 0 };
+      return exec();
+    });
+
+    it('rejects invalid ids and servers whose backup container is not running', async () => {
+      await expect(service.startBackup('../x')).rejects.toThrow(BadRequestException);
+      jest.spyOn(service as any, 'executeProcess').mockResolvedValue({ stdout: '', stderr: '', exitCode: 0 });
+      await expect(service.startBackup('srv')).rejects.toThrow('must be running');
+      expect(service.getBackupRun('srv')).toEqual({ state: 'idle' });
+      jest.spyOn(service as any, 'executeProcess').mockRejectedValue(new Error('no docker'));
+      await expect(service.startBackup('srv')).rejects.toThrow('must be running');
+    });
+
+    it('runs backup now in the sidecar and records success', async () => {
+      const execute = docker(async () => ({ stdout: 'INFO Backup created', stderr: '', exitCode: 0 }));
+      const run = await service.startBackup('srv');
+      expect(run.state).toBe('running');
+      await flush();
+      expect(execute).toHaveBeenCalledWith('docker', ['exec', 'bk1', 'backup', 'now'], { timeout: 6 * 60 * 60_000 });
+      expect(service.getBackupRun('srv')).toEqual(expect.objectContaining({ state: 'succeeded' }));
+      expect((service as any).notificationsService.sendOperationalAlert).not.toHaveBeenCalled();
+    });
+
+    it('rejects a second run while one is active and keeps the previous result on a refused start', async () => {
+      let finish: (value: unknown) => void = () => undefined;
+      docker(() => new Promise((resolve) => { finish = resolve; }));
+      await service.startBackup('srv');
+      await expect(service.startBackup('srv')).rejects.toThrow(ConflictException);
+      finish({ stdout: '', stderr: '', exitCode: 0 });
+      await flush();
+      jest.spyOn(service as any, 'executeProcess').mockResolvedValue({ stdout: '', stderr: '', exitCode: 0 });
+      await expect(service.startBackup('srv')).rejects.toThrow('must be running');
+      expect(service.getBackupRun('srv').state).toBe('succeeded');
+    });
+
+    it.each([
+      [{ stdout: 'ERROR Backup failed with exit code 1', stderr: '', exitCode: 0 }, 'failed'],
+      [{ stdout: '', stderr: 'ERROR Unable to turn saving off. Is the server running?', exitCode: 1 }, 'rcon'],
+      [{ stdout: '', stderr: '', exitCode: null }, 'timeout'],
+      [{ stdout: '', stderr: '', exitCode: 2 }, 'failed'],
+    ])('records a failed run (%j) as %s, notifies and calls back', async (result, error) => {
+      docker(async () => result);
+      const onFailure = jest.fn().mockResolvedValue(undefined);
+      await service.startBackup('srv', onFailure);
+      await flush();
+      expect(service.getBackupRun('srv')).toEqual(expect.objectContaining({ state: 'failed', error }));
+      expect((service as any).notificationsService.sendOperationalAlert).toHaveBeenCalledWith('backup', 'srv', expect.not.stringContaining('ERROR'));
+      expect(onFailure).toHaveBeenCalled();
+    });
+
+    it('treats a docker exec that cannot start as a failure', async () => {
+      docker(async () => { throw new Error('spawn docker ENOENT'); });
+      await service.startBackup('srv');
+      await flush();
+      expect(service.getBackupRun('srv')).toEqual(expect.objectContaining({ state: 'failed', error: 'failed' }));
     });
   });
 

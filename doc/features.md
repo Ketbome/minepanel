@@ -461,7 +461,10 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Backups run on the configured interval. Archives land
+Backups run on the configured interval. **Back up now** at the top of the tab runs one extra pass
+with the same settings while the server is running, without waiting for the interval; it is also in
+the Ctrl/Cmd+K palette and the `run_backup` MCP tool. The tab shows when the last one finished or
+failed, and a failure is audited and sent as a backup notification. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
 it is the default `servers/<id>/backups`.
 

@@ -157,7 +157,7 @@ Smaller, high-value items that fit the current single-node architecture.
 
 ### Backups
 
-- On-demand backup creation (see [Cloud backups](#cloud-backups))
+- ~~On-demand backup creation~~ ✅ Shipped (**Back up now** in the Backups tab, Ctrl/Cmd+K and MCP `run_backup`)
 - More flexible backup scheduling (beyond the current `backupInterval`)
 
 ---

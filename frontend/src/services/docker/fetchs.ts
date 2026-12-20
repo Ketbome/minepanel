@@ -220,6 +220,23 @@ export const restoreBackupSnapshot = async (serverId: string, snapshotId: string
   return response.data;
 };
 
+export interface BackupRun {
+  state: 'idle' | 'running' | 'succeeded' | 'failed';
+  startedAt?: string;
+  finishedAt?: string;
+  error?: 'rcon' | 'failed' | 'timeout';
+}
+
+export const runBackup = async (serverId: string): Promise<BackupRun> => {
+  const response = await api.post(`/servers/${serverId}/backups/run`);
+  return response.data;
+};
+
+export const getBackupRun = async (serverId: string): Promise<BackupRun> => {
+  const response = await api.get(`/servers/${serverId}/backups/run`);
+  return response.data;
+};
+
 export const deleteServer = async (serverId: string): Promise<{ success: boolean; message: string }> => {
   const response = await api.delete(`/servers/${serverId}`);
   return response.data;

@@ -3,8 +3,9 @@
 import { FC, type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { isAxiosError } from "axios";
 import type { LucideIcon } from "lucide-react";
-import { Box, CornerDownLeft, FolderOpen, Globe, Home, Layers, Moon, Play, Plus, RotateCw, Search, Server, Sparkles, Square, Sun } from "lucide-react";
+import { Archive, Box, CornerDownLeft, FolderOpen, Globe, Home, Layers, Moon, Play, Plus, RotateCw, Search, Server, Sparkles, Square, Sun } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { settingsLinks } from "@/lib/settings-links";
@@ -15,7 +16,7 @@ import { languageOptions } from "@/lib/translations";
 import type { ServerListItem } from "@/lib/types/types";
 import { cn } from "@/lib/utils";
 import { mcToast } from "@/lib/utils/minecraft-toast";
-import { apiRestartServer, fetchServerList, getAllServersStatus, startServer, stopServer } from "@/services/docker/fetchs";
+import { apiRestartServer, fetchServerList, getAllServersStatus, runBackup, startServer, stopServer } from "@/services/docker/fetchs";
 import { getCurrentUser, type User } from "@/services/users/users.service";
 
 // What a server's page adds to the palette: its tabs and the settings inside them.
@@ -158,6 +159,20 @@ export const CommandPalette: FC = () => {
     [t],
   );
 
+  const backup = useCallback(
+    async (server: ServerListItem) => {
+      const name = server.serverName || server.id;
+      try {
+        await runBackup(server.id);
+        mcToast.success(t("backupNowStarted").replace("{name}", name));
+      } catch (error) {
+        const status = isAxiosError(error) ? error.response?.status : undefined;
+        mcToast.error(t(status === 409 ? "backupNowBusy" : status === 400 ? "backupNowUnavailable" : "paletteActionFailed").replace("{name}", name));
+      }
+    },
+    [t],
+  );
+
   const items = useMemo<PaletteItem[]>(() => {
     const go = (href: string) => () => router.push(href);
     const pages = t("palettePages");
@@ -231,6 +246,8 @@ export const CommandPalette: FC = () => {
           run: () => power("restart", server),
         });
       }
+      if (status === "running")
+        list.push({ value: `backup-${server.id}`, label: `${t("paletteBackup")} ${name}`, icon: Archive, group: actions, keywords: `${keywords} backup respaldo`, searchOnly: true, run: () => backup(server) });
     }
 
     const quick = t("paletteActions");
@@ -244,7 +261,7 @@ export const CommandPalette: FC = () => {
       list.push({ value: `lang-${lang.code}`, label: `${lang.flag} ${lang.name}`, icon: Globe, group: t("language"), keywords: "language idioma", searchOnly: true, run: () => setLanguage(lang.code) });
 
     return list;
-  }, [t, router, pathname, serverId, serverName, serverItems, setField, user, servers, statuses, power, season, seasonOn, toggleSeason, setLanguage, resolvedTheme, setTheme]);
+  }, [t, router, pathname, serverId, serverName, serverItems, setField, user, servers, statuses, power, backup, season, seasonOn, toggleSeason, setLanguage, resolvedTheme, setTheme]);
 
   const filtered = useMemo(() => {
     const terms = normalize(query).split(/\s+/).filter(Boolean);
