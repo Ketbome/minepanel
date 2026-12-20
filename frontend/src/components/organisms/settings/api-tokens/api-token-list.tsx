@@ -60,7 +60,7 @@ export function ApiTokenList({ tokens, showOwner = false, onRevoke }: { tokens: 
               return (
                 <tr key={token.id} className="border-b border-gray-800 align-top">
                   <td className="px-3 py-3">
-                    <p className="font-medium text-white">{token.name}</p>
+                    <p className="font-medium text-gray-100">{token.name}</p>
                     <p className="font-mono text-xs text-gray-500">{token.prefix}…</p>
                   </td>
                   {showOwner ? <td className="px-3 py-3 whitespace-nowrap">{token.username ?? '-'}</td> : null}

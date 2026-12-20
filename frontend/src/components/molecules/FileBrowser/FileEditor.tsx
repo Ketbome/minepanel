@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Save, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import dynamic from "next/dynamic";
+import { useTheme } from "next-themes";
 
 // Dynamic import for Monaco to avoid SSR issues
 const MonacoEditor = dynamic(() => import("@monaco-editor/react").then((mod) => mod.default), {
   ssr: false,
   loading: () => (
-    <div className="flex-1 flex items-center justify-center bg-gray-950">
+    <div className="flex-1 flex items-center justify-center bg-gray-900">
       <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
     </div>
   ),
@@ -56,6 +57,7 @@ const getLanguageFromPath = (path: string): string => {
 
 export const FileEditor: FC<FileEditorProps> = ({ path, content, onSave, onClose, onContentChange, baselineContent }) => {
   const { t } = useLanguage();
+  const { resolvedTheme } = useTheme();
   const [editedContent, setEditedContent] = useState(content);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -125,7 +127,7 @@ export const FileEditor: FC<FileEditorProps> = ({ path, content, onSave, onClose
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-gray-400 hover:text-white hover:bg-gray-700/50"
+            className="h-8 w-8 text-gray-400 hover:text-gray-100 hover:bg-gray-700/50"
             onClick={requestClose}
             aria-label={t("close")}
           >
@@ -163,7 +165,7 @@ export const FileEditor: FC<FileEditorProps> = ({ path, content, onSave, onClose
           onMount={(editor, monaco) => {
             editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => saveShortcutRef.current());
           }}
-          theme="vs-dark"
+          theme={resolvedTheme === "light" ? "vs" : "vs-dark"}
           options={{
             minimap: { enabled: false },
             fontSize: 14,

@@ -89,7 +89,7 @@ export const GamerulesEditor: FC<GamerulesEditorProps> = ({ serverId, rconPort, 
       <div className="flex items-center gap-2 mb-3">
         <Sparkles className="h-4 w-4 text-purple-400" />
         <span className="font-minecraft text-sm text-gray-200">{t("allGamerules")}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={load} disabled={loading} className="ml-auto h-7 text-gray-400 hover:text-white">
+        <Button type="button" variant="ghost" size="sm" onClick={load} disabled={loading} className="ml-auto h-7 text-gray-400 hover:text-gray-100">
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
         </Button>
       </div>

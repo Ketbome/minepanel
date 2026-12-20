@@ -26,7 +26,7 @@ export default function AccessSettingsPage() {
               <Shield className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('rolesAccessTitle')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('rolesAccessTitle')}</CardTitle>
               <CardDescription className="text-gray-400">{t('rolesAccessDesc')}</CardDescription>
             </div>
           </div>

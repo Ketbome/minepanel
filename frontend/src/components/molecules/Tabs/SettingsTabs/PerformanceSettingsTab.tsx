@@ -59,7 +59,7 @@ export const PerformanceSettingsTab: FC<PerformanceSettingsTabProps> = ({ config
                   </Tooltip>
                 </TooltipProvider>
               </div>
-              <Input id="tickDistance" type="number" min="4" max="12" value={config.tickDistance ?? "4"} onChange={(e) => updateConfig("tickDistance", e.target.value)} className="bg-gray-800/70 border-gray-700/50 text-white" />
+              <Input id="tickDistance" type="number" min="4" max="12" value={config.tickDistance ?? "4"} onChange={(e) => updateConfig("tickDistance", e.target.value)} className="bg-gray-800/70 border-gray-700/50 text-gray-100" />
             </div>
 
             <div className="space-y-2">
@@ -80,7 +80,7 @@ export const PerformanceSettingsTab: FC<PerformanceSettingsTabProps> = ({ config
                   </Tooltip>
                 </TooltipProvider>
               </div>
-              <Input id="maxThreads" type="number" min="1" max="32" value={config.maxThreads ?? "8"} onChange={(e) => updateConfig("maxThreads", e.target.value)} className="bg-gray-800/70 border-gray-700/50 text-white" />
+              <Input id="maxThreads" type="number" min="1" max="32" value={config.maxThreads ?? "8"} onChange={(e) => updateConfig("maxThreads", e.target.value)} className="bg-gray-800/70 border-gray-700/50 text-gray-100" />
             </div>
           </div>
         )}

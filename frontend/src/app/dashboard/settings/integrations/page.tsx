@@ -116,7 +116,7 @@ export default function IntegrationsSettingsPage() {
               <Key className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('integrationsSettingsTitle')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('integrationsSettingsTitle')}</CardTitle>
               <CardDescription className="text-gray-400">{t('settingsRestrictedDesc')}</CardDescription>
             </div>
           </div>
@@ -265,7 +265,7 @@ export default function IntegrationsSettingsPage() {
               <Key className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('integrationsSettingsTitle')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('integrationsSettingsTitle')}</CardTitle>
               <CardDescription className="text-gray-400">{t('integrationsSettingsDesc')}</CardDescription>
             </div>
           </div>
@@ -286,7 +286,7 @@ export default function IntegrationsSettingsPage() {
                     onChange={(e) => handleCfApiKeyChange(e.target.value)}
                     type="password"
                     placeholder={secretPlaceholder(hasCfApiKey)}
-                    className="flex-1 bg-gray-800 border-gray-700 text-white"
+                    className="flex-1 bg-gray-800 border-gray-700 text-gray-100"
                   />
                   <Button type="button" variant="outline" onClick={handleTestCfKey} disabled={testingCfKey || (!cfApiKey && !hasCfApiKey)} className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700">
                     {testingCfKey ? <Loader2 className="h-4 w-4 animate-spin" /> : t('test')}
@@ -303,7 +303,7 @@ export default function IntegrationsSettingsPage() {
               <div className="space-y-2">
                 <Label className="text-gray-200">{t('discordWebhook')}</Label>
                 <div className="flex gap-2">
-                  <Input id="integration-discord-webhook" value={discordWebhook} onChange={(e) => setDiscordWebhook(e.target.value)} type="password" placeholder={secretPlaceholder(hasDiscordWebhook)} className="flex-1 bg-gray-800 border-gray-700 text-white" />
+                  <Input id="integration-discord-webhook" value={discordWebhook} onChange={(e) => setDiscordWebhook(e.target.value)} type="password" placeholder={secretPlaceholder(hasDiscordWebhook)} className="flex-1 bg-gray-800 border-gray-700 text-gray-100" />
                   <Button type="button" variant="outline" onClick={handleTestWebhook} disabled={testingWebhook || !hasDiscordWebhook} className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700">
                     {testingWebhook ? <Loader2 className="h-4 w-4 animate-spin" /> : t('test')}
                   </Button>
@@ -330,7 +330,7 @@ export default function IntegrationsSettingsPage() {
                   <Mail className="h-5 w-5 text-emerald-400" />
                 </div>
                 <div className="flex-1">
-                  <CardTitle className="text-white font-minecraft">{t('smtpSettingsTitle')}</CardTitle>
+                  <CardTitle className="text-gray-100 font-minecraft">{t('smtpSettingsTitle')}</CardTitle>
                   <CardDescription className="text-gray-400">{t('smtpSettingsDesc')}</CardDescription>
                 </div>
                 {sourceBadge(integrations.smtp.source, integrations.smtp.configured)}
@@ -340,23 +340,23 @@ export default function IntegrationsSettingsPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label className="text-gray-200">{t('smtpHost')}</Label>
-                  <Input value={smtp.host} onChange={(e) => setSmtp({ ...smtp, host: e.target.value })} placeholder="smtp.example.com" className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={smtp.host} onChange={(e) => setSmtp({ ...smtp, host: e.target.value })} placeholder="smtp.example.com" className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-200">{t('smtpPort')}</Label>
-                  <Input value={smtp.port} onChange={(e) => setSmtp({ ...smtp, port: e.target.value })} type="number" placeholder="587" className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={smtp.port} onChange={(e) => setSmtp({ ...smtp, port: e.target.value })} type="number" placeholder="587" className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-200">{t('smtpUser')}</Label>
-                  <Input value={smtp.user} onChange={(e) => setSmtp({ ...smtp, user: e.target.value })} className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={smtp.user} onChange={(e) => setSmtp({ ...smtp, user: e.target.value })} className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-200">{t('smtpPassword')}</Label>
-                  <Input value={smtp.password} onChange={(e) => setSmtp({ ...smtp, password: e.target.value })} type="password" placeholder={secretPlaceholder(integrations.smtp.hasPassword)} className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={smtp.password} onChange={(e) => setSmtp({ ...smtp, password: e.target.value })} type="password" placeholder={secretPlaceholder(integrations.smtp.hasPassword)} className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
                   <Label className="text-gray-200">{t('smtpFrom')}</Label>
-                  <Input value={smtp.from} onChange={(e) => setSmtp({ ...smtp, from: e.target.value })} placeholder="Minepanel <no-reply@example.com>" className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={smtp.from} onChange={(e) => setSmtp({ ...smtp, from: e.target.value })} placeholder="Minepanel <no-reply@example.com>" className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -382,7 +382,7 @@ export default function IntegrationsSettingsPage() {
                   <ShieldCheck className="h-5 w-5 text-emerald-400" />
                 </div>
                 <div className="flex-1">
-                  <CardTitle className="text-white font-minecraft">{t('oidcSettingsTitle')}</CardTitle>
+                  <CardTitle className="text-gray-100 font-minecraft">{t('oidcSettingsTitle')}</CardTitle>
                   <CardDescription className="text-gray-400">{t('oidcSettingsDesc')}</CardDescription>
                 </div>
                 {sourceBadge(integrations.oidc.source, integrations.oidc.configured)}
@@ -392,27 +392,27 @@ export default function IntegrationsSettingsPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
                   <Label className="text-gray-200">{t('oidcIssuer')}</Label>
-                  <Input value={oidc.issuer} onChange={(e) => setOidc({ ...oidc, issuer: e.target.value })} placeholder="https://auth.example.com/" className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={oidc.issuer} onChange={(e) => setOidc({ ...oidc, issuer: e.target.value })} placeholder="https://auth.example.com/" className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-200">{t('oidcClientId')}</Label>
-                  <Input value={oidc.clientId} onChange={(e) => setOidc({ ...oidc, clientId: e.target.value })} className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={oidc.clientId} onChange={(e) => setOidc({ ...oidc, clientId: e.target.value })} className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-200">{t('oidcClientSecret')}</Label>
-                  <Input value={oidc.clientSecret} onChange={(e) => setOidc({ ...oidc, clientSecret: e.target.value })} type="password" placeholder={secretPlaceholder(integrations.oidc.hasClientSecret)} className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={oidc.clientSecret} onChange={(e) => setOidc({ ...oidc, clientSecret: e.target.value })} type="password" placeholder={secretPlaceholder(integrations.oidc.hasClientSecret)} className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
                   <Label className="text-gray-200">{t('oidcRedirectUri')}</Label>
-                  <Input value={oidc.redirectUri} onChange={(e) => setOidc({ ...oidc, redirectUri: e.target.value })} placeholder="https://api.example.com/auth/oidc/callback" className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={oidc.redirectUri} onChange={(e) => setOidc({ ...oidc, redirectUri: e.target.value })} placeholder="https://api.example.com/auth/oidc/callback" className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-200">{t('oidcScopes')}</Label>
-                  <Input value={oidc.scopes} onChange={(e) => setOidc({ ...oidc, scopes: e.target.value })} placeholder="openid email profile" className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={oidc.scopes} onChange={(e) => setOidc({ ...oidc, scopes: e.target.value })} placeholder="openid email profile" className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-200">{t('oidcProviderName')}</Label>
-                  <Input value={oidc.providerName} onChange={(e) => setOidc({ ...oidc, providerName: e.target.value })} placeholder="SSO" className="bg-gray-800 border-gray-700 text-white" />
+                  <Input value={oidc.providerName} onChange={(e) => setOidc({ ...oidc, providerName: e.target.value })} placeholder="SSO" className="bg-gray-800 border-gray-700 text-gray-100" />
                 </div>
               </div>
               <div className="space-y-2">

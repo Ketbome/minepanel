@@ -41,7 +41,7 @@ export function ServerLoadingSkeleton() {
           </div>
 
           <div className="text-center space-y-3">
-            <h3 className="text-xl font-medium text-white font-minecraft">{t("loadingServerConfig")}</h3>
+            <h3 className="text-xl font-medium text-gray-100 font-minecraft">{t("loadingServerConfig")}</h3>
             <p className="text-gray-400">{t("preparingBlocks")}</p>
           </div>
 

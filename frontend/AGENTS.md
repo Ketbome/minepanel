@@ -102,9 +102,9 @@ Design system (Minecraft GUI, converged with the docs brand):
 - The base shadcn primitives are skinned to this look via helper classes so feature UI inherits it
   automatically: `Card` uses `mc-panel`; `Button` uses `mc-bevel` + `font-minecraft`; `Input` uses
   `mc-field`; `Badge` uses `mc-chip`; `Tabs` list/trigger are squared with emerald active state.
-  The shadcn theme tokens in `globals.css` `:root` are dark (the panel has no light mode), so
-  `outline`/`secondary` buttons, dialogs and skeletons fall back to the stone palette; the
-  Radix slider is skinned by `data-slot` selectors in the same file.
+  The shadcn theme tokens in `globals.css` `:root` are the dark default, so `outline`/`secondary`
+  buttons, dialogs and skeletons fall back to the stone palette; the Radix slider is skinned by
+  `data-slot` selectors in the same file.
   Prefer plain `Card`/`Button`/`Input`/`Badge`/`Tabs` and let the skin apply; only reach for the raw
   `mc-*` classes for bespoke layouts (dashboards, headers).
 - The Tailwind `emerald-*`/`gray-*` scales are remapped in `globals.css` `@theme` onto the docs'
@@ -116,6 +116,17 @@ Design system (Minecraft GUI, converged with the docs brand):
   The `pixelated` class now means smooth downscaling (sprites are always drawn smaller than
   128px, where nearest-neighbour drops pixel rows); do not set `image-rendering: pixelated`
   on GUI surfaces, since it is inherited by the sprites inside them.
+- Light theme: `next-themes` (`app/layout.tsx`, `attribute="class"`, default `dark`, stored in
+  `localStorage minepanel-theme`) puts `.light` on `<html>`. `globals.css` `:root.light` flips the
+  gray scale (100-500 are text, 600-900 surfaces and borders), darkens the green and hue text
+  steps (100-400) and turns 900/950 (green 700-950) into light tints; fills (hue 500-800) and
+  `gray-950` keep their dark values, so labels on the acid fill and white-on-red buttons hold.
+  `.light .mc-*` rules relight the GUI classes. Rules for new UI: use `text-gray-100` for
+  bright text, never `text-white` (keep white only on a solid hue fill); no raw hex or
+  `rgba()` text/background colors; `bg-black/NN` only for scrims; and wrap terminal-style
+  output (logs, console, code) in `mp-dark`, which restores the dark scale inside it. A season's
+  token recolor must be scoped `:root[data-season='…']:not(.light)` (art and eggs stay in Light).
+  Check both themes; `ThemeToggle.tsx` (header) and Preferences > Theme switch it.
 - No perpetual decorative motion in operating screens (no floating item rows or bobbing
   header icons); motion is for state changes.
   The one exception is the season themes (`components/organisms/halloween/`,

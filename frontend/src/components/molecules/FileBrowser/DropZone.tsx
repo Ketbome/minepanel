@@ -125,7 +125,7 @@ export const DropZone: FC<DropZoneProps> = ({ onFilesDropped, disabled = false, 
           <div className="flex flex-col items-center gap-3 text-emerald-300">
             <Upload className="h-12 w-12" />
             <p className="text-lg font-minecraft">{t("dropFilesHere")}</p>
-            <p className="text-sm text-emerald-400/70">{t("releaseToUpload")}</p>
+            <p className="text-sm text-emerald-400">{t("releaseToUpload")}</p>
           </div>
         </div>
       )}

@@ -12,14 +12,14 @@ export function LanguageSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="bg-linear-to-br from-emerald-700/80 to-gray-900/90 border-emerald-600/70 text-emerald-300 hover:from-emerald-600 hover:to-gray-800 hover:text-white focus:ring-emerald-500 focus:border-emerald-500 shadow-md">
-          <Globe className="h-[1.2rem] w-[1.2rem] text-emerald-300 group-hover:text-white transition-colors" />
+        <Button variant="outline" size="icon" className="bg-linear-to-br from-emerald-700/80 to-gray-900/90 border-emerald-600/70 text-emerald-300 hover:from-emerald-600 hover:to-gray-800 hover:text-gray-100 focus:ring-emerald-500 focus:border-emerald-500 shadow-md">
+          <Globe className="h-[1.2rem] w-[1.2rem] text-emerald-300 group-hover:text-gray-100 transition-colors" />
           <span className="sr-only">{t("language")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="bg-gray-900/95 border border-emerald-700/40 shadow-lg rounded-md">
         {languageOptions.map((option) => (
-          <DropdownMenuItem key={option.code} onClick={() => setLanguage(option.code)} className={`flex items-center gap-2 px-3 py-2 rounded font-minecraft text-sm transition-colors ${language === option.code ? "bg-emerald-700/80 text-white" : "hover:bg-emerald-800/60 hover:text-emerald-200 text-emerald-300"}`}>
+          <DropdownMenuItem key={option.code} onClick={() => setLanguage(option.code)} className={`flex items-center gap-2 px-3 py-2 rounded font-minecraft text-sm transition-colors ${language === option.code ? "bg-emerald-700/80 text-gray-100" : "hover:bg-emerald-800/60 hover:text-emerald-200 text-emerald-300"}`}>
             <span>{option.flag}</span> {option.name}
           </DropdownMenuItem>
         ))}

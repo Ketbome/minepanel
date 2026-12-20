@@ -44,9 +44,9 @@ export function ApiTokenCreateDialog({ open, onOpenChange, user, servers, onCrea
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent onInteractOutside={(event) => event.preventDefault()} className="max-h-[90vh] w-[min(96vw,44rem)] overflow-y-auto border-2 border-gray-700 bg-gray-900 text-white sm:max-w-none">
+      <DialogContent onInteractOutside={(event) => event.preventDefault()} className="max-h-[90vh] w-[min(96vw,44rem)] overflow-y-auto border-2 border-gray-700 bg-gray-900 text-gray-100 sm:max-w-none">
         <DialogHeader>
-          <DialogTitle className="font-minecraft text-white">{t('apiTokensCreate')}</DialogTitle>
+          <DialogTitle className="font-minecraft text-gray-100">{t('apiTokensCreate')}</DialogTitle>
           <DialogDescription className="text-gray-400">{t('apiTokensCreateDesc')}</DialogDescription>
         </DialogHeader>
         <ApiTokenForm user={user} servers={servers} onCreated={onCreated} onClose={() => onOpenChange(false)} />
@@ -115,7 +115,7 @@ function ApiTokenForm({ user, servers, onCreated, onClose }: Omit<Props, 'open' 
         </div>
 
         <div className="space-y-3 border-t border-gray-700/60 pt-4">
-          <p className="font-minecraft text-sm text-white">{t('apiTokenMcpTitle')}</p>
+          <p className="font-minecraft text-sm text-gray-100">{t('apiTokenMcpTitle')}</p>
           <div className="space-y-2">
             <Label className="text-gray-400">{t('apiTokenMcpClaudeCode')}</Label>
             <CopyBlock value={claudeCommand} />
@@ -144,12 +144,12 @@ function ApiTokenForm({ user, servers, onCreated, onClose }: Omit<Props, 'open' 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="api-token-name" className="text-gray-200">{t('name')}</Label>
-          <Input id="api-token-name" value={name} maxLength={64} onChange={(event) => setName(event.target.value)} placeholder={t('apiTokenNamePlaceholder')} className="bg-gray-800 border-gray-700 text-white" />
+          <Input id="api-token-name" value={name} maxLength={64} onChange={(event) => setName(event.target.value)} placeholder={t('apiTokenNamePlaceholder')} className="bg-gray-800 border-gray-700 text-gray-100" />
         </div>
         <div className="space-y-2">
           <Label className="text-gray-200">{t('apiTokenExpires')}</Label>
           <Select value={expiry} onValueChange={(value) => setExpiry(value as typeof expiry)}>
-            <SelectTrigger className="w-full bg-gray-800 border-gray-700 text-white">
+            <SelectTrigger className="w-full bg-gray-800 border-gray-700 text-gray-100">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -165,7 +165,7 @@ function ApiTokenForm({ user, servers, onCreated, onClose }: Omit<Props, 'open' 
 
       <div className="flex items-center justify-between rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
         <div className="pr-3">
-          <p className="text-sm text-white">{t('apiTokenReadOnly')}</p>
+          <p className="text-sm text-gray-100">{t('apiTokenReadOnly')}</p>
           <p className="mt-1 text-xs text-gray-400">{t('apiTokenReadOnlyDesc')}</p>
         </div>
         <Switch checked={readOnly} onCheckedChange={setReadOnly} />
@@ -174,7 +174,7 @@ function ApiTokenForm({ user, servers, onCreated, onClose }: Omit<Props, 'open' 
       {isAdmin ? (
         <div className="flex items-center justify-between rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
           <div className="pr-3">
-            <p className="text-sm text-white">{t('apiTokenAdmin')}</p>
+            <p className="text-sm text-gray-100">{t('apiTokenAdmin')}</p>
             <p className="mt-1 text-xs text-gray-400">{t('apiTokenAdminDesc')}</p>
           </div>
           <Switch checked={admin} onCheckedChange={setAdmin} />
@@ -202,7 +202,7 @@ function ApiTokenForm({ user, servers, onCreated, onClose }: Omit<Props, 'open' 
             {canAllServers ? (
               <div className="flex items-center justify-between rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
                 <div className="pr-3">
-                  <p className="text-sm text-white">{t('apiTokenAllServers')}</p>
+                  <p className="text-sm text-gray-100">{t('apiTokenAllServers')}</p>
                   <p className="mt-1 text-xs text-gray-400">{t('apiTokenAllServersDesc')}</p>
                 </div>
                 <Switch checked={allServers} onCheckedChange={setAllServers} />
@@ -249,7 +249,7 @@ function CopyBlock({ value }: { value: string }) {
 
   return (
     <div className="flex items-start gap-2">
-      <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all rounded-md border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200">{value}</pre>
+      <pre className="mp-dark min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all rounded-md border border-gray-700 bg-gray-950 px-3 py-2 font-mono text-xs text-gray-200">{value}</pre>
       <Button type="button" variant="minepanelOutline" size="icon" onClick={copy} aria-label={t('apiTokenCopy')} title={t('apiTokenCopy')}>
         <Copy className="h-4 w-4" />
       </Button>

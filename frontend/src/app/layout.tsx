@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { Metadata } from 'next';
+import { ThemeProvider } from 'next-themes';
 import { Archivo, Archivo_Black, JetBrains_Mono } from 'next/font/google';
 import { PublicEnvScript } from '@/components/PublicEnvScript';
 import { SeasonLayer } from '@/components/organisms/season';
@@ -46,13 +47,16 @@ export default function RootLayout({ children }: { readonly children: React.Reac
         <PublicEnvScript />
       </head>
       <body>
-        <MotionProvider>
-          <LanguageProvider>
-            {children}
-            <SeasonLayer />
-            <Toaster />
-          </LanguageProvider>
-        </MotionProvider>
+        {/* Dark is the panel's own look and the default; `:root` holds it, `.light` overrides it. */}
+        <ThemeProvider attribute="class" defaultTheme="dark" storageKey="minepanel-theme" disableTransitionOnChange>
+          <MotionProvider>
+            <LanguageProvider>
+              {children}
+              <SeasonLayer />
+              <Toaster />
+            </LanguageProvider>
+          </MotionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

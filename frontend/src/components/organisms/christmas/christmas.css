@@ -1,7 +1,7 @@
 /* Christmas season: only applies while <html data-season="christmas">, which the lazy season
    layer sets. Acid green stays the one UI accent; red, gold and ice live only in the art. */
 
-:root[data-season='christmas'] {
+:root[data-season='christmas']:not(.light) {
   --background: #0a1220;
   --foreground: #eef3fb;
   --card: #0f1a2c;
@@ -36,7 +36,7 @@
   --color-gray-950: #070d18;
 }
 
-:root[data-season='christmas'] .mp-blueprint {
+:root[data-season='christmas']:not(.light) .mp-blueprint {
   background-color: var(--mc-frame);
   background-image:
     radial-gradient(ellipse 70% 45% at 50% 110%, rgba(255, 196, 61, 0.06), transparent 70%),
@@ -46,7 +46,7 @@
   background-size: auto, auto, 48px 48px, 48px 48px;
 }
 
-:root[data-season='christmas'] .mc-panel {
+:root[data-season='christmas']:not(.light) .mc-panel {
   box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.08), inset -3px -3px 0 rgba(0, 0, 0, 0.5), 6px 6px 0 rgba(120, 170, 255, 0.12);
 }
 

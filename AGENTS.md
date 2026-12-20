@@ -241,7 +241,8 @@ both apps (`halloween/`, `christmas/`, `easter/`, `party/`). Their voxel art is 
 `scripts/season-art/engine.mjs`, one models file per season) into an `art.json` committed in both
 apps (the docs build cannot read outside `doc/`); edit the models and the calendar, never the
 generated files. Everything loads lazily, so out of season it costs one
-store check. Easter eggs only start on a user action, never on their own, and
+store check. A season's token recolor applies only in the dark theme (`:root[data-season='…']:not(.light)`);
+in Light the art and eggs stay. Easter eggs only start on a user action, never on their own, and
 `NEXT_PUBLIC_SEASONAL_THEME=false` turns every season off.
 
 Java restic restores use a stopped server, verified staging data and a retained copy of the previous mc-data directory. Use the full server-scoped snapshot ID. Coordinate file mutations with the restore and verify the publication journal before rotating the rollback copy.

@@ -172,7 +172,7 @@ export const AccessTab: FC<AccessTabProps> = ({ config, updateConfig, running = 
                   updateConfig('defaultPlayerPermissionLevel', value)
                 }
               >
-                <SelectTrigger className="bg-gray-800/70 border-gray-700/50 text-white">
+                <SelectTrigger className="bg-gray-800/70 border-gray-700/50 text-gray-100">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-gray-800 border-gray-700">

@@ -64,7 +64,7 @@ export const WorldSettingsTab: FC<WorldSettingsTabProps> = ({ config, updateConf
             <SelectTrigger id="levelType" className="bg-gray-800/70 border-gray-700/50 focus:ring-emerald-500/30">
               <SelectValue placeholder={t("selectLevelType")} />
             </SelectTrigger>
-            <SelectContent className="bg-gray-800 border-gray-700 text-white">
+            <SelectContent className="bg-gray-800 border-gray-700 text-gray-100">
               <SelectItem value="minecraft:default">{t("normal")}</SelectItem>
               <SelectItem value="minecraft:flat">{t("flat")}</SelectItem>
               {isGtnh && <SelectItem value="rwg">{t("gtnhWorldType")}</SelectItem>}
@@ -95,7 +95,7 @@ export const WorldSettingsTab: FC<WorldSettingsTabProps> = ({ config, updateConf
             <SelectTrigger id="difficulty" className="bg-gray-800/70 border-gray-700/50 focus:ring-emerald-500/30">
               <SelectValue placeholder={t("selectDifficulty")} />
             </SelectTrigger>
-            <SelectContent className="bg-gray-800 border-gray-700 text-white">
+            <SelectContent className="bg-gray-800 border-gray-700 text-gray-100">
               <SelectItem value="peaceful">
                 <div className="flex items-center gap-2">
                   <Image src="/images/peaceful.png" alt={t("peaceful")} width={16} height={16} />
@@ -133,7 +133,7 @@ export const WorldSettingsTab: FC<WorldSettingsTabProps> = ({ config, updateConf
             <SelectTrigger id="gameMode" className="bg-gray-800/70 border-gray-700/50 focus:ring-emerald-500/30">
               <SelectValue placeholder={t("selectGameMode")} />
             </SelectTrigger>
-            <SelectContent className="bg-gray-800 border-gray-700 text-white">
+            <SelectContent className="bg-gray-800 border-gray-700 text-gray-100">
               <SelectItem value="survival">
                 <div className="flex items-center gap-2">
                   <Image src="/images/sword.png" alt={t("survival")} width={16} height={16} />

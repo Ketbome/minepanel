@@ -20,7 +20,7 @@ export const mcToast = {
   success: (message: string, options?: MinecraftToastOptions) => {
     sonnerToast.custom(
       () => (
-        <div className="bg-gray-900/95 border-2 border-emerald-600/50 rounded-lg p-3 shadow-lg shadow-emerald-900/20 backdrop-blur-sm text-white">
+        <div className="bg-gray-900/95 border-2 border-emerald-600/50 rounded-lg p-3 shadow-lg shadow-emerald-900/20 backdrop-blur-sm text-gray-100">
           <ToastContent icon="/images/emerald.webp" title={message} description={options?.description} />
         </div>
       ),
@@ -31,7 +31,7 @@ export const mcToast = {
   error: (message: string, options?: MinecraftToastOptions) => {
     sonnerToast.custom(
       () => (
-        <div className="bg-gray-900/95 border-2 border-red-600/50 rounded-lg p-3 shadow-lg shadow-red-900/20 backdrop-blur-sm text-white">
+        <div className="bg-gray-900/95 border-2 border-red-600/50 rounded-lg p-3 shadow-lg shadow-red-900/20 backdrop-blur-sm text-gray-100">
           <ToastContent icon="/images/redstone.webp" title={message} description={options?.description} />
         </div>
       ),

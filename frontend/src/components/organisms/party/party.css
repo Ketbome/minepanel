@@ -1,7 +1,7 @@
 /* May party: only applies while <html data-season="party">, which the lazy season layer sets.
    It is Minepanel's own week, so the usual palette stays; only the backdrop gets a warm tint. */
 
-:root[data-season='party'] .mp-blueprint {
+:root[data-season='party']:not(.light) .mp-blueprint {
   background-image:
     radial-gradient(ellipse 70% 45% at 50% 110%, rgba(247, 168, 200, 0.07), transparent 70%),
     radial-gradient(ellipse 55% 40% at 80% -10%, rgba(255, 211, 77, 0.07), transparent 70%),

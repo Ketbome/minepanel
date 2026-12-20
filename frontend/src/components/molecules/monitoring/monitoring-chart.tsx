@@ -149,7 +149,7 @@ function ChartProbe({ points, metric, title, ceiling, start, span, format, time,
           <line x1={position} x2={position} y1="0" y2="160" stroke="currentColor" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
           {value != null && Number.isFinite(value) && <circle cx={position} cy={148 - value / ceiling * 136} r="4" fill="currentColor" />}
         </svg>
-        <div id={tooltipId} role="tooltip" className="pointer-events-none absolute -top-2 z-10 max-w-full border border-gray-600 bg-gray-950 px-3 py-2 text-xs shadow-md" style={position > 300 ? { right: 0 } : { left: 0 }}>
+        <div id={tooltipId} role="tooltip" className="mp-dark pointer-events-none absolute -top-2 z-10 max-w-full border border-gray-600 bg-gray-950 px-3 py-2 text-xs shadow-md" style={position > 300 ? { right: 0 } : { left: 0 }}>
           <time dateTime={point.timestamp} className="block text-gray-300">{time(point.timestamp)}</time>
           <span className="mt-1 block font-mono tabular-nums text-emerald-400">{title}: {format(value)}</span>
         </div>

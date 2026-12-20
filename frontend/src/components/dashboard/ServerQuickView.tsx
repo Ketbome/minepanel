@@ -79,7 +79,7 @@ export function ServerQuickView({ servers, resources }: ServerQuickViewProps) {
   return (
     <div className="mc-panel">
       <div className="mc-titlebar flex items-center justify-between px-4 py-2.5">
-        <span className="font-minecraft text-sm text-white flex items-center gap-2">
+        <span className="font-minecraft text-sm text-gray-100 flex items-center gap-2">
           <Server className="w-4 h-4 text-cyan-300" />
           {t("serversOverview")}
         </span>
@@ -103,7 +103,7 @@ export function ServerQuickView({ servers, resources }: ServerQuickViewProps) {
                       <div className="mc-slot w-10 h-10 shrink-0 flex items-center justify-center">
                         <Image src={server.status === "running" ? "/images/grass.webp" : "/images/barrier.webp"} alt="" width={26} height={26} className="pixelated" />
                       </div>
-                      <span className="font-minecraft text-sm text-white group-hover:text-emerald-400 transition-colors truncate">{server.name}</span>
+                      <span className="font-minecraft text-sm text-gray-100 group-hover:text-emerald-400 transition-colors truncate">{server.name}</span>
                       {hasHighUsage(server) && <AlertTriangle className="w-4 h-4 text-yellow-400 animate-pulse shrink-0" />}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

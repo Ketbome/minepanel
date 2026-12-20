@@ -83,11 +83,11 @@ export const QuickCommandConsole: FC<QuickCommandConsoleProps> = ({ serverId, rc
           </div>
           <div className="relative mt-1">
             <div className="absolute top-2 right-2">
-              <Button type="button" variant="ghost" size="icon" onClick={clearResponse} className="h-6 w-6 text-gray-400 hover:text-white hover:bg-gray-700/50">
+              <Button type="button" variant="ghost" size="icon" onClick={clearResponse} className="h-6 w-6 text-gray-400 hover:text-gray-100 hover:bg-gray-700/50">
                 <Trash className="h-4 w-4" />
               </Button>
             </div>
-            <div className="p-4 bg-gray-950/80 text-emerald-400 border border-gray-700/50 rounded-md min-h-[100px] max-h-[200px] overflow-auto font-mono text-sm whitespace-pre-wrap">{response}</div>
+            <div className="mp-dark p-4 bg-gray-950/80 text-emerald-400 border border-gray-700/50 rounded-md min-h-[100px] max-h-[200px] overflow-auto font-mono text-sm whitespace-pre-wrap">{response}</div>
           </div>
         </div>
       )}

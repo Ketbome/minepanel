@@ -393,7 +393,7 @@ function HomeContent() {
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2 }}
-                className="font-minecraft text-5xl font-bold text-white"
+                className="font-minecraft text-5xl font-bold text-gray-100"
                 style={{
                   textShadow: '0 0 20px rgba(157, 255, 63, 0.5), 0 0 40px rgba(157, 255, 63, 0.3)',
                 }}
@@ -424,7 +424,7 @@ function HomeContent() {
               <div className="mc-panel relative backdrop-blur-md">
                 <form onSubmit={handleSubmit}>
                   <CardHeader className="space-y-1 pb-4 pt-6">
-                    <CardTitle className="flex items-center gap-2 font-minecraft text-2xl text-white">
+                    <CardTitle className="flex items-center gap-2 font-minecraft text-2xl text-gray-100">
                       {getCardTitle()}
                       <m.div
                         animate={{ scale: [1, 1.2, 1] }}

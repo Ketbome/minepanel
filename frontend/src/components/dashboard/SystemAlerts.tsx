@@ -159,7 +159,7 @@ export function SystemAlerts({ servers, resources }: SystemAlertsProps) {
                 }}
                 className="p-1 hover:bg-black/40 transition-colors"
               >
-                <X className="w-4 h-4 text-gray-400 hover:text-white" />
+                <X className="w-4 h-4 text-gray-400 hover:text-gray-100" />
               </button>
             </div>
           </Link>

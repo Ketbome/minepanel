@@ -87,7 +87,7 @@ export default function AuditSettingsPage() {
               <ScrollText className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('auditTitle')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('auditTitle')}</CardTitle>
               <CardDescription className="text-gray-400">{t('auditDesc')}</CardDescription>
             </div>
           </div>
@@ -108,7 +108,7 @@ export default function AuditSettingsPage() {
               <ScrollText className="h-5 w-5 text-emerald-400" />
             </div>
             <div>
-              <CardTitle className="text-white font-minecraft">{t('auditTitle')}</CardTitle>
+              <CardTitle className="text-gray-100 font-minecraft">{t('auditTitle')}</CardTitle>
               <CardDescription className="text-gray-400">{t('auditDesc')}</CardDescription>
             </div>
           </div>
@@ -117,7 +117,7 @@ export default function AuditSettingsPage() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <div className="space-y-2">
               <Label className="text-gray-200">{t('username')}</Label>
-              <select value={filters.userId} onChange={(event) => setFilters((current) => ({ ...current, userId: event.target.value }))} className="h-10 w-full rounded-md border border-gray-700 bg-gray-800 px-3 text-sm text-white">
+              <select value={filters.userId} onChange={(event) => setFilters((current) => ({ ...current, userId: event.target.value }))} className="h-10 w-full rounded-md border border-gray-700 bg-gray-800 px-3 text-sm text-gray-100">
                 <option value="">{t('allUsers')}</option>
                 {users.map((user) => (
                   <option key={user.id} value={user.id}>{user.username}</option>
@@ -126,11 +126,11 @@ export default function AuditSettingsPage() {
             </div>
             <div className="space-y-2">
               <Label className="text-gray-200">{t('action')}</Label>
-              <Input value={filters.action} onChange={(event) => setFilters((current) => ({ ...current, action: event.target.value }))} className="bg-gray-800 border-gray-700 text-white" placeholder="create_invitation" />
+              <Input value={filters.action} onChange={(event) => setFilters((current) => ({ ...current, action: event.target.value }))} className="bg-gray-800 border-gray-700 text-gray-100" placeholder="create_invitation" />
             </div>
             <div className="space-y-2">
               <Label className="text-gray-200">{t('result')}</Label>
-              <select value={filters.outcome} onChange={(event) => setFilters((current) => ({ ...current, outcome: event.target.value as Filters['outcome'] }))} className="h-10 w-full rounded-md border border-gray-700 bg-gray-800 px-3 text-sm text-white">
+              <select value={filters.outcome} onChange={(event) => setFilters((current) => ({ ...current, outcome: event.target.value as Filters['outcome'] }))} className="h-10 w-full rounded-md border border-gray-700 bg-gray-800 px-3 text-sm text-gray-100">
                 <option value="">{t('allResults')}</option>
                 <option value="success">{t('success')}</option>
                 <option value="error">{t('error')}</option>
@@ -138,15 +138,15 @@ export default function AuditSettingsPage() {
             </div>
             <div className="space-y-2">
               <Label className="text-gray-200">{t('server')}</Label>
-              <Input value={filters.serverId} onChange={(event) => setFilters((current) => ({ ...current, serverId: event.target.value }))} className="bg-gray-800 border-gray-700 text-white" placeholder="survival" />
+              <Input value={filters.serverId} onChange={(event) => setFilters((current) => ({ ...current, serverId: event.target.value }))} className="bg-gray-800 border-gray-700 text-gray-100" placeholder="survival" />
             </div>
             <div className="space-y-2">
               <Label className="text-gray-200">{t('fromDate')}</Label>
-              <Input type="date" value={filters.dateFrom} onChange={(event) => setFilters((current) => ({ ...current, dateFrom: event.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
+              <Input type="date" value={filters.dateFrom} onChange={(event) => setFilters((current) => ({ ...current, dateFrom: event.target.value }))} className="bg-gray-800 border-gray-700 text-gray-100" />
             </div>
             <div className="space-y-2">
               <Label className="text-gray-200">{t('toDate')}</Label>
-              <Input type="date" value={filters.dateTo} onChange={(event) => setFilters((current) => ({ ...current, dateTo: event.target.value }))} className="bg-gray-800 border-gray-700 text-white" />
+              <Input type="date" value={filters.dateTo} onChange={(event) => setFilters((current) => ({ ...current, dateTo: event.target.value }))} className="bg-gray-800 border-gray-700 text-gray-100" />
             </div>
           </div>
           <div className="flex flex-wrap gap-3">

@@ -56,7 +56,7 @@ const ModpackCard: FC<ModpackCardProps> = ({ modpack, onSelect }) => {
 
           <div className="flex min-w-0 flex-1 flex-col gap-2 self-stretch">
             <div className="flex items-start gap-2">
-              <h3 className="line-clamp-2 flex-1 font-minecraft text-sm font-bold leading-tight text-white group-hover:text-emerald-400">{modpack.name}</h3>
+              <h3 className="line-clamp-2 flex-1 font-minecraft text-sm font-bold leading-tight text-gray-100 group-hover:text-emerald-400">{modpack.name}</h3>
               {modpack.isFeatured && (
                 <span className="mc-tag flex shrink-0 items-center bg-yellow-500 px-1.5 py-0.5 text-xs font-bold text-black">
                   <Star className="mr-1 h-3 w-3 fill-black" />
