@@ -28,7 +28,7 @@ jest.mock('node:util', () => {
 });
 
 jest.mock('src/common/docker/docker-api', () => ({
-  docker: { inspect: jest.fn(), findContainerIds: jest.fn(), stats: jest.fn(), logs: jest.fn(), exec: jest.fn() },
+  docker: { inspect: jest.fn(), findContainerIds: jest.fn(), listContainers: jest.fn(), stats: jest.fn(), logs: jest.fn(), exec: jest.fn() },
 }));
 
 import * as fs from 'fs-extra';
@@ -171,6 +171,8 @@ describe('ServerManagementService lifecycle', () => {
       return { Id: id, State: { Status: state, Running: state === 'running', ExitCode: 0, StartedAt: '2026-01-01T00:00:00Z' } };
     });
     mockDocker.findContainerIds.mockResolvedValue([]);
+    // Without a listing, statuses take the per-server path the older tests describe.
+    mockDocker.listContainers.mockRejectedValue(new Error('no listing'));
     mockDocker.logs.mockResolvedValue({ stdout: '', stderr: '' });
     mockDocker.exec.mockImplementation(async (_id: string, cmd: string[]) => {
       const result = spawnQueue.shift() ?? (cmd[0] === 'mc-monitor' ? probe : { stdout: '', exitCode: 0 });
@@ -653,6 +655,66 @@ describe('ServerManagementService lifecycle', () => {
       const lookups = execCalls().filter((cmd) => cmd.startsWith('docker compose ps')).length;
       await service.getAllServersStatus();
       expect(execCalls().filter((cmd) => cmd.startsWith('docker compose ps')).length - lookups).toBe(lookups - 1);
+    });
+
+    describe('from one container listing', () => {
+      const container = (id: string, state: string, labels: Record<string, string> = {}, name = `/${id}`) => ({ Id: id, Names: [name], State: state, Labels: labels });
+      const mc = (project: string, service = 'mc') => ({ 'com.docker.compose.project': project, 'com.docker.compose.service': service });
+      const servers = (...ids: string[]) => {
+        (fs.readdir as unknown as jest.Mock).mockResolvedValue(ids);
+        for (const id of ids) existing.push(`/app/servers/${id}`, `/app/servers/${id}/docker-compose.yml`);
+      };
+
+      it('answers every server without compose or inspect calls', async () => {
+        servers('srv', 'Idle', 'old', 'boot');
+        mockDocker.listContainers.mockResolvedValue([
+          container('backup-id', 'running', mc('srv', 'backup'), '/srv-backup'),
+          container('srv-id', 'running', mc('srv'), '/srv-mc-1'),
+          container('old-id', 'exited', {}, '/old'),
+          container('boot-id', 'restarting', mc('boot')),
+          container('other', 'running', mc('idle', 'db'), '/Idle-db'),
+        ]);
+
+        expect(await service.getAllServersStatus()).toEqual({ srv: 'running', Idle: 'stopped', old: 'stopped', boot: 'starting' });
+        expect(mockDocker.listContainers).toHaveBeenCalledTimes(1);
+        expect(mockDocker.inspect).not.toHaveBeenCalled();
+        expect(execCalls().filter((cmd) => cmd.includes('docker compose ps'))).toEqual([]);
+        // The found ids are cached for single-server calls.
+        await service.getServerStatus('srv');
+        expect(mockDocker.inspect).toHaveBeenCalledWith('srv-id');
+        expect(execCalls().filter((cmd) => cmd.includes('docker compose ps'))).toEqual([]);
+      });
+
+      it('matches the COMPOSE_PROJECT prefix and skips folders without a compose file', async () => {
+        service = build('Panel');
+        servers('srv');
+        (fs.readdir as unknown as jest.Mock).mockResolvedValue(['srv', 'half']);
+        existing.push('/app/servers/half');
+        mockDocker.listContainers.mockResolvedValue([container('a', 'running', mc('panel_srv'))]);
+        expect(await service.getAllServersStatus()).toEqual({ srv: 'running' });
+
+        mockDocker.listContainers.mockResolvedValue([container('b', 'running', mc('srv'))]);
+        expect(await service.getAllServersStatus()).toEqual({ srv: 'stopped' });
+      });
+
+      it('shares one read between simultaneous calls, and reads again afterwards', async () => {
+        servers('srv');
+        mockDocker.listContainers.mockResolvedValue([container('srv-id', 'running', mc('srv'))]);
+        const answers = await Promise.all([service.getAllServersStatus(), service.getAllServersStatus(), service.getAllServersStatus()]);
+        expect(answers).toEqual([{ srv: 'running' }, { srv: 'running' }, { srv: 'running' }]);
+        expect(mockDocker.listContainers).toHaveBeenCalledTimes(1);
+
+        await service.getAllServersStatus();
+        expect(mockDocker.listContainers).toHaveBeenCalledTimes(2);
+      });
+
+      it('falls back to the per-server lookup when the listing fails', async () => {
+        servers('srv');
+        route(/docker compose ps -aq mc/, { stdout: 'abc\n' });
+        setState('running');
+        expect(await service.getAllServersStatus()).toEqual({ srv: 'running' });
+        expect(execCalls().some((cmd) => cmd.includes('docker compose ps'))).toBe(true);
+      });
     });
 
     it('maps container events to servers by compose project, prefix or legacy name', async () => {

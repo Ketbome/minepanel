@@ -160,6 +160,15 @@ describe('docker-api', () => {
       expect(decodeURIComponent(calls[0])).toBe('GET /containers/json?all=1&filters={"name":["^/srv$"]}');
     });
 
+    it('lists every container, with or without filters', async () => {
+      const container = { Id: 'one', Names: ['/srv'], State: 'exited', Labels: {} };
+      handler = (_req, _body, res) => reply(res, 200, [container]);
+      await expect(docker.listContainers()).resolves.toEqual([container]);
+      await docker.listContainers({ status: ['running'] });
+      expect(calls[0]).toBe('GET /containers/json?all=1');
+      expect(decodeURIComponent(calls[1])).toBe('GET /containers/json?all=1&filters={"status":["running"]}');
+    });
+
     it('samples stats once with the daemon pre-sample, then one-shot against the previous one', async () => {
       const now = jest.spyOn(Date, 'now');
       const samples = [rawStats(11, 1, { cpu: 10, read: 0 }), rawStats(12.5, 16)];

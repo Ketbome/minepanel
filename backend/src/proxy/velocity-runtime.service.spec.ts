@@ -10,6 +10,7 @@ jest.mock('node:child_process', () => ({
   },
 }));
 
+jest.mock('src/common/docker/docker-api', () => ({ docker: { listContainers: jest.fn() } }));
 jest.mock('fs-extra', () => ({
   ensureDir: jest.fn().mockResolvedValue(undefined),
   writeFile: jest.fn().mockResolvedValue(undefined),
@@ -18,6 +19,7 @@ jest.mock('fs-extra', () => ({
 
 import * as fs from 'fs-extra';
 import * as yaml from 'js-yaml';
+import { docker } from 'src/common/docker/docker-api';
 import { ProxyService } from './proxy.service';
 import { legacyToMiniMessage, VelocityRuntimeService } from './velocity-runtime.service';
 
@@ -162,12 +164,15 @@ describe('VelocityRuntimeService', () => {
 
   describe('lifecycle', () => {
     it('detects whether the container is running', async () => {
-      execMock.mockResolvedValueOnce({ stdout: 'abc\n' });
+      const list = docker.listContainers as jest.Mock;
+      list.mockResolvedValueOnce([{ Id: 'abc' }]);
       expect(await service.isRunning()).toBe(true);
-      execMock.mockResolvedValueOnce({ stdout: '\n' });
+      expect(list).toHaveBeenLastCalledWith({ name: ['^/mc-velocity$'], status: ['running'] });
+      list.mockResolvedValueOnce([]);
       expect(await service.isRunning()).toBe(false);
-      execMock.mockRejectedValueOnce(new Error('no docker'));
+      list.mockRejectedValueOnce(new Error('no docker'));
       expect(await service.isRunning()).toBe(false);
+      expect(execMock).not.toHaveBeenCalledWith(expect.stringContaining('docker ps'), expect.anything());
     });
 
     it('writes its config before starting', async () => {

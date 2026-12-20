@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
+import { docker } from 'src/common/docker/docker-api';
 import * as fs from 'fs-extra';
 import * as path from 'node:path';
 import * as yaml from 'js-yaml';
@@ -74,8 +75,8 @@ export class ProxyRouterService implements OnApplicationBootstrap {
 
   async isRunning(): Promise<boolean> {
     try {
-      const { stdout } = await execAsync(`docker ps --filter "name=^/${CONTAINER_NAME}$" --format "{{.ID}}"`);
-      return stdout.trim().length > 0;
+      const running = await docker.listContainers({ name: [`^/${CONTAINER_NAME}$`], status: ['running'] });
+      return running.length > 0;
     } catch (error) {
       this.logger.warn('Failed to detect mc-router status', error);
       return false;

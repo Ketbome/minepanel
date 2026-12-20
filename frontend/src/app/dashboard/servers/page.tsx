@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Plus,
   Loader2,
@@ -147,37 +148,45 @@ function Dashboard() {
     );
   }, []);
 
+  // The list answers in milliseconds, so rows paint at once; statuses and proxy addresses fill
+  // in when they arrive. A refetch keeps the statuses it already knows instead of "loading".
   const fetchServersFromBackend = useCallback(async () => {
     setIsLoading(true);
+    loadProxyAddresses().catch((error) => console.error('Error loading proxy addresses:', error));
+    const statusesRequest = getAllServersStatus().catch((error) => {
+      console.error('Error processing server statuses:', error);
+      mcToast.error(t('errorProcessingStatuses'));
+      return null;
+    });
     try {
-      const [serverList, statuses] = await Promise.all([
-        fetchServerList(),
-        getAllServersStatus().catch((error) => {
-          console.error('Error processing server statuses:', error);
-          mcToast.error(t('errorProcessingStatuses'));
-          return {} as Record<string, ServerInfo['status']>;
-        }),
-        loadProxyAddresses().catch((error) => console.error('Error loading proxy addresses:', error)),
-      ]);
-      const formattedServers: ServerInfo[] = serverList.map((server) => ({
-        id: server.id,
-        name: server.serverName || `${t('serverDefaultName')} ${server.id}`,
-        description: server.motd || t('minecraftServer'),
-        displayName: server.serverName || `minecraft-${server.id}`,
-        status: statuses[server.id] || 'not_found',
-        port: server.port || '25565',
-        containerName: `${server.id}`,
-      }));
-
-      const ids = new Set(formattedServers.map((s) => s.id));
+      const serverList = await fetchServerList();
+      setServers((current) => {
+        const known = new Map(current.map((server) => [server.id, server.status]));
+        return serverList.map((server) => ({
+          id: server.id,
+          name: server.serverName || `${t('serverDefaultName')} ${server.id}`,
+          description: server.motd || t('minecraftServer'),
+          displayName: server.serverName || `minecraft-${server.id}`,
+          status: known.get(server.id) ?? 'loading',
+          port: server.port || '25565',
+          containerName: `${server.id}`,
+        }));
+      });
+      const ids = new Set(serverList.map((server) => server.id));
       setSelected((current) => current.filter((id) => ids.has(id)));
-      setServers(formattedServers);
     } catch (error) {
       console.error('Error fetching server list:', error);
       mcToast.error(t('errorLoadingServerList'));
     } finally {
       setIsLoading(false);
     }
+    const statuses = await statusesRequest;
+    setServers((current) =>
+      current.map((server) => ({
+        ...server,
+        status: statuses ? statuses[server.id] || 'not_found' : server.status === 'loading' ? 'not_found' : server.status,
+      })),
+    );
   }, [t, loadProxyAddresses]);
 
   const toggleSelected = (id: string) =>
@@ -559,7 +568,21 @@ function Dashboard() {
       </div>
 
       <div>
-        {servers.length === 0 && !isLoading ? (
+        {servers.length === 0 && isLoading ? (
+          <div className="flex flex-col gap-2.5" aria-busy="true" aria-label={t('loading')}>
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="mc-panel flex items-center gap-4 px-3 py-2.5 sm:px-4">
+                <Skeleton className="h-10 w-10 shrink-0 rounded-none" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3.5 w-32 rounded-none" />
+                  <Skeleton className="h-3 w-52 max-w-full rounded-none" />
+                </div>
+                <Skeleton className="hidden h-3 w-28 rounded-none md:block" />
+                <Skeleton className="h-6 w-24 shrink-0 rounded-none" />
+              </div>
+            ))}
+          </div>
+        ) : servers.length === 0 ? (
           <div className="mc-panel text-center py-16 px-6 animate-fade-in">
             <Image
               src="/images/chest.webp"

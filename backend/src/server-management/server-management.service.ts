@@ -31,7 +31,7 @@ import { MinecraftStatusProbe, parseMinecraftStatus } from './minecraft-status.u
 import { assertContained } from 'src/common/fs/contained-path';
 import { isVelocityBackend } from 'src/proxy/velocity-backend';
 import { containerMemoryLimit } from 'src/common/compose/container-memory';
-import { docker } from 'src/common/docker/docker-api';
+import { docker, type ContainerSummary } from 'src/common/docker/docker-api';
 
 const execAsync = promisify(exec);
 
@@ -206,6 +206,7 @@ export class ServerManagementService {
   // outside the panel.
   private readonly CONTAINER_ID_TTL_MS = 30_000;
   private readonly containerIdCache = new Map<string, { at: number; id: Promise<string> }>();
+  private allStatusPending: Promise<Record<string, ServerStatus>> | null = null;
 
   // Modpack first boots can take well over ten minutes before the server accepts players.
   private readonly READY_POLL_INTERVAL_MS = 5_000;
@@ -1127,8 +1128,48 @@ export class ServerManagementService {
     return 'stopped';
   }
 
-  // getServerStatus for many servers, with the container lookups and inspects run in parallel.
+  // getServerStatus for many servers. One container listing answers them all, so a stopped server
+  // costs no `docker compose ps`; if the listing fails, each server is looked up on its own.
   private async getServerStatuses(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
+    const listed = await this.statusesFromListing(serverIds).catch((error) => {
+      this.logger.warn(`Could not list containers, looking servers up one by one: ${(error as Error).message}`);
+      return null;
+    });
+    return listed ?? this.lookupServerStatuses(serverIds);
+  }
+
+  // The same rules as lookupContainerId: the compose project's `mc` service first, else a
+  // container named after the server (created before compose labels).
+  private async statusesFromListing(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
+    const containers = await docker.listContainers();
+    const byProject = new Map<string, ContainerSummary>();
+    const byName = new Map<string, ContainerSummary>();
+    for (const container of containers) {
+      const project = container.Labels?.['com.docker.compose.project'];
+      if (project && container.Labels['com.docker.compose.service'] === 'mc' && !byProject.has(project)) byProject.set(project, container);
+      for (const name of container.Names ?? []) if (!byName.has(name)) byName.set(name, container);
+    }
+
+    const result = new Map<string, { status: ServerStatus; containerId: string }>();
+    await Promise.all(
+      serverIds.map(async (serverId) => {
+        if (!this.validateServerId(serverId) || !(await this.serverExists(serverId))) {
+          result.set(serverId, { status: 'not_found', containerId: '' });
+          return;
+        }
+        const container = byProject.get(this.getComposeProjectName(serverId) ?? serverId.toLowerCase()) ?? byName.get(`/${serverId}`);
+        if (container) {
+          this.containerIdCache.set(serverId, { at: Date.now(), id: Promise.resolve(container.Id) });
+          result.set(serverId, { status: this.toServerStatus(container.State), containerId: container.Id });
+        } else {
+          result.set(serverId, { status: (await fs.pathExists(this.getDockerComposePath(serverId))) ? 'stopped' : 'not_found', containerId: '' });
+        }
+      }),
+    );
+    return result;
+  }
+
+  private async lookupServerStatuses(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
     const lookups = await Promise.all(
       serverIds.map(async (serverId) => {
         if (!this.validateServerId(serverId) || !(await this.serverExists(serverId))) {
@@ -1169,7 +1210,15 @@ export class ServerManagementService {
     return result;
   }
 
-  async getAllServersStatus(): Promise<Record<string, ServerStatus>> {
+  // The page, the sidebar and the status stream ask at the same moment: they share one read.
+  getAllServersStatus(): Promise<Record<string, ServerStatus>> {
+    this.allStatusPending ??= this.readAllServersStatus().finally(() => {
+      this.allStatusPending = null;
+    });
+    return this.allStatusPending;
+  }
+
+  private async readAllServersStatus(): Promise<Record<string, ServerStatus>> {
     try {
       const directories = await fs.readdir(this.SERVERS_DIR);
       const serverDirectories = await Promise.all(

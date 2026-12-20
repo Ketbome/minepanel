@@ -17,6 +17,13 @@ export interface ContainerInfo {
   State: { Status: string; Running: boolean; ExitCode: number; StartedAt: string };
 }
 
+export interface ContainerSummary {
+  Id: string;
+  Names: string[];
+  State: string;
+  Labels: Record<string, string>;
+}
+
 export interface ProcessOutput {
   stdout: string;
   stderr: string;
@@ -200,9 +207,14 @@ export const docker = {
     return json<ContainerInfo>('GET', `/containers/${encodeURIComponent(id)}/json`, { timeout: READ_TIMEOUT_MS });
   },
 
+  // Stopped ones too; `filters` as the Engine API takes them, e.g. { status: ['running'] }.
+  listContainers(filters?: Record<string, string[]>): Promise<ContainerSummary[]> {
+    const query = filters ? `&filters=${encodeURIComponent(JSON.stringify(filters))}` : '';
+    return json<ContainerSummary[]>('GET', `/containers/json?all=1${query}`, { timeout: READ_TIMEOUT_MS });
+  },
+
   async findContainerIds(name: string): Promise<string[]> {
-    const filters = encodeURIComponent(JSON.stringify({ name: [name] }));
-    const containers = await json<Array<{ Id: string }>>('GET', `/containers/json?all=1&filters=${filters}`, { timeout: READ_TIMEOUT_MS });
+    const containers = await docker.listContainers({ name: [name] });
     return containers.map((container) => container.Id);
   },
 
