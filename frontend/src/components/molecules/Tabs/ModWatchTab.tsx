@@ -60,7 +60,7 @@ interface ChangelogDialogState {
 }
 
 const sortNewestFirst = (versions: ModVersionItem[]): ModVersionItem[] =>
-  [...versions].sort((a, b) => new Date(b.datePublished ?? 0).getTime() - new Date(a.datePublished ?? 0).getTime());
+  versions.toSorted((a, b) => new Date(b.datePublished ?? 0).getTime() - new Date(a.datePublished ?? 0).getTime());
 
 const LANE_STATUS_MESSAGE: Record<Exclude<ChangelogLaneStatus, 'has-updates'>, TranslationKey> = {
   'no-target-version': 'changelogNoTargetVersion',

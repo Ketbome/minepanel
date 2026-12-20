@@ -198,7 +198,7 @@ const HOGLIN: SkinArt = {
       },
     },
     // the mane is a flat card of bristles standing on the neck
-    mane: { size: [0, 10, 19], base: 'x', faces: { left: MANE, right: MANE.map((row) => [...row].reverse().join('')) } },
+    mane: { size: [0, 10, 19], base: 'x', faces: { left: MANE, right: MANE.map((row) => [...row].toReversed().join('')) } },
     front: { size: [6, 14, 6], base: 'p', faces: { ...sides(paint(6, 14, 'p', [[0, 12, 6, 2, 'h']])), bottom: paint(6, 6, 'h') } },
     hind: { size: [5, 11, 5], base: 'p', faces: { ...sides(paint(5, 11, 'p', [[0, 9, 5, 2, 'h']])), bottom: paint(5, 5, 'h') } },
   },

@@ -394,6 +394,7 @@ export const NetworkTab: FC<NetworkTabProps> = ({ config, updateConfig }) => {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                     addExtraPort();
                   }
                 }}

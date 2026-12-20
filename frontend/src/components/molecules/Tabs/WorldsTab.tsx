@@ -123,13 +123,10 @@ export const WorldsTab: FC<WorldsTabProps> = ({ serverId, config, updateConfig }
   const globalWorlds = matching.filter((world) => world.scope === "global");
   const localTotal = worlds.filter((world) => world.scope === "local").length;
   const globalTotal = worlds.filter((world) => world.scope === "global").length;
-  const globalWorldGroups = globalWorlds.reduce<Record<string, AvailableWorld[]>>((acc, world) => {
+  const globalWorldGroups = Object.groupBy(globalWorlds, (world) => {
     const [groupName, ...rest] = world.displayPath.split("/");
-    const key = rest.length > 0 ? groupName : "_root";
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(world);
-    return acc;
-  }, {});
+    return rest.length > 0 ? groupName : "_root";
+  });
   const sortedGlobalGroupNames = Object.keys(globalWorldGroups).sort((a, b) => a.localeCompare(b));
 
   const getWorldTitle = (world: AvailableWorld, trimPrefix?: string) => {
@@ -229,7 +226,7 @@ export const WorldsTab: FC<WorldsTabProps> = ({ serverId, config, updateConfig }
                         {groupName === "_root" ? t("worldSourceLibrary") : groupName}
                       </p>
                       <div className="space-y-2">
-                        {renderWorldList(globalWorldGroups[groupName], groupName === "_root" ? undefined : groupName)}
+                        {renderWorldList(globalWorldGroups[groupName] ?? [], groupName === "_root" ? undefined : groupName)}
                       </div>
                     </div>
                   ))}

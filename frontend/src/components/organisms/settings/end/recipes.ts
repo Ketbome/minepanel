@@ -44,7 +44,7 @@ function matchesShape(grid: readonly Slot[], rows: readonly (readonly (ItemId | 
 
 function matchesShapeless(grid: readonly Slot[], ingredients: readonly ItemId[]) {
   const items = grid.flatMap((cell) => (cell ? [cell.item] : [])).sort();
-  const wanted = [...ingredients].sort();
+  const wanted = ingredients.toSorted();
   return items.length === wanted.length && items.every((item, index) => item === wanted[index]);
 }
 
