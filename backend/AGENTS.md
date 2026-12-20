@@ -250,7 +250,8 @@ Path and filesystem patterns (critical):
 - `src/common/docker/docker-api.ts` - `node:http` over `DOCKER_HOST` (unix socket or plain
   `tcp://`, e.g. a socket proxy; no TLS). Reads time out after 15s. Stats are one-shot samples:
   CPU % is measured against the previous sample this process took of the container (the first
-  one costs ~1s), and samples under 2s apart share one answer. `demux` handles both multiplexed
+  one costs ~1s), and samples under 2s apart share one answer. It is CPU time over the daemon's
+  `read` times, never over `system_cpu_usage`: Podman's excludes idle time. `demux` handles both multiplexed
   (no TTY) and raw (TTY) streams. Logs keep the CLI's `--timestamps` line format; `since`/`until`
   accept what the logs endpoints accept and are turned into Unix timestamps.
   CPU/memory limits shown with stats come from `server.json`, not the compose file; the memory
