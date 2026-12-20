@@ -2488,4 +2488,10 @@ export const nl: Record<TranslationKey, string> = {
   newYearEnd: "Show beëindigen",
   newYearFireworksStill: "Vuurwerk boven het paneel. Esc beëindigt de show.",
   newYearLaunch: "Vuurpijl afsteken",
+  easterTheme: "Paasthema",
+  easterBunny: "Paashaas",
+  easterEgg: "Paasei",
+  easterHuntStart: "Er zijn {total} eieren verstopt in het paneel. Vind ze allemaal!",
+  easterFound: "{n} van {total} gevonden",
+  easterAllFound: "Je hebt ze allemaal gevonden. Vrolijk Pasen!",
 };

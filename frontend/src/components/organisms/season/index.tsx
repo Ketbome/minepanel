@@ -20,12 +20,19 @@ const Tree = dynamic(() => import('../christmas/tree').then((m) => m.Tree), { ss
 const Garland = dynamic(() => import('../christmas/garland').then((m) => m.Garland), { ssr: false });
 const Snowman = dynamic(() => import('../christmas/snowman').then((m) => m.Snowman), { ssr: false });
 
+const EasterLayer = dynamic(() => import('../easter/layer').then((m) => m.Layer), { ssr: false });
+const EasterToggle = dynamic(() => import('../easter/toggle').then((m) => m.Toggle), { ssr: false });
+const Bunny = dynamic(() => import('../easter/bunny').then((m) => m.Bunny), { ssr: false });
+const Eggs = dynamic(() => import('../easter/eggs').then((m) => m.Eggs), { ssr: false });
+const Peek = dynamic(() => import('../easter/peek').then((m) => m.Peek), { ssr: false });
+
 type Parts = Partial<Record<'layer' | 'toggle' | 'header' | 'lantern' | 'login' | 'backdrop', ComponentType>> & { sidebar?: ComponentType<{ collapsed: boolean }> };
 
 // What each season puts where; a part a season does not list renders nothing (or the default).
 const PARTS: Record<Season, Parts> = {
   halloween: { layer: HalloweenLayer, toggle: HalloweenToggle, sidebar: Pumpkin, header: HeaderDecor, lantern: Lantern, login: Ghost, backdrop: Bats },
   christmas: { layer: ChristmasLayer, toggle: ChristmasToggle, sidebar: Tree, header: Garland, login: Snowman },
+  easter: { layer: EasterLayer, toggle: EasterToggle, sidebar: Bunny, header: Eggs, login: Peek },
 };
 
 // a constant, not a fresh {}: zustand re-renders whenever the selector returns a new object

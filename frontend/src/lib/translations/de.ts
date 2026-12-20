@@ -2484,4 +2484,10 @@ export const de: Record<TranslationKey, string> = {
   newYearEnd: "Show beenden",
   newYearFireworksStill: "Feuerwerk über dem Panel. Esc beendet die Show.",
   newYearLaunch: "Rakete starten",
+  easterTheme: "Oster-Theme",
+  easterBunny: "Osterhase",
+  easterEgg: "Osterei",
+  easterHuntStart: "Im Panel sind {total} Eier versteckt. Finde sie alle!",
+  easterFound: "{n} von {total} gefunden",
+  easterAllFound: "Du hast alle gefunden. Frohe Ostern!",
 };

@@ -1,0 +1,249 @@
+/* Easter season: only applies while <html data-season="easter">, which the lazy season layer
+   sets. Acid green stays the one UI accent; the pastels live only in the art. */
+
+:root[data-season='easter'] {
+  --background: #120c1f;
+  --foreground: #f3effa;
+  --card: #191129;
+  --card-foreground: #f3effa;
+  --popover: #191129;
+  --popover-foreground: #f3effa;
+  --primary: #241a3a;
+  --secondary: #1d1530;
+  --muted: #1d1530;
+  --muted-foreground: #b3a7cc;
+  --accent: #241a3a;
+  --border: #2a1f42;
+  --input: #2a1f42;
+  --sidebar: #191129;
+  --sidebar-accent: #241a3a;
+  --sidebar-border: #2a1f42;
+  --sidebar-primary-foreground: #120c1f;
+
+  --mc-frame: #0c0716;
+  --mc-stone: #191129;
+  --mc-stone-deep: #150e23;
+
+  --color-gray-100: #f6f3fb;
+  --color-gray-200: #f3effa;
+  --color-gray-300: #d5cce6;
+  --color-gray-400: #b3a7cc;
+  --color-gray-500: #7f7299;
+  --color-gray-600: #52466b;
+  --color-gray-700: #2a1f42;
+  --color-gray-800: #191129;
+  --color-gray-900: #150e23;
+  --color-gray-950: #0c0716;
+}
+
+:root[data-season='easter'] .mp-blueprint {
+  background-color: var(--mc-frame);
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% 110%, rgba(245, 154, 184, 0.07), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 80% -10%, rgba(143, 227, 192, 0.07), transparent 70%),
+    linear-gradient(rgba(195, 166, 242, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(195, 166, 242, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+}
+
+:root[data-season='easter'] .mc-panel {
+  box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.08), inset -3px -3px 0 rgba(0, 0, 0, 0.5), 6px 6px 0 rgba(195, 166, 242, 0.12);
+}
+
+/* ---------------------------------------------------------------- voxel art */
+
+.ea-voxel {
+  display: block;
+  overflow: visible;
+}
+
+.ea-voxel path {
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.ea-voxel [data-part='shadow'] {
+  opacity: 0.5;
+}
+
+/* ---------------------------------------------------------------- pieces */
+
+.ea-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: filter 0.2s, opacity 0.2s;
+}
+
+.ea-toggle[aria-pressed='false'] {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.55;
+}
+
+.ea-toggle:hover {
+  opacity: 1;
+}
+
+.ea-bunny {
+  position: relative;
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ea-toggle:focus-visible,
+.ea-bunny:focus-visible,
+.ea-egg:focus-visible {
+  outline: 2px solid var(--mc-emerald);
+  outline-offset: 4px;
+}
+
+.ea-bunny.is-hopping .ea-voxel {
+  animation: ea-hop 0.6s steps(12);
+}
+
+@keyframes ea-hop {
+  0%, 100% { transform: none; }
+  12% { transform: scale(1.08, 0.9); }
+  45% { transform: translateY(-34%) scale(0.95, 1.06); }
+  80% { transform: none; }
+  88% { transform: scale(1.06, 0.94); }
+}
+
+.ea-count {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  translate: -50% 0;
+  padding: 1px 4px;
+  font-size: 9px;
+  line-height: 1.2;
+  color: #fff3c4;
+  background: rgb(18 12 31 / 0.85);
+  border: 1px solid rgb(245 154 184 / 0.55);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* a string sagging between hooks, an egg at the bottom of every sag */
+.ea-string {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 30px;
+  overflow: hidden;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='14'%3E%3Cpath d='M0 1Q32 15 64 1' fill='none' stroke='%233a2b57' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x 0 0 / 64px 14px;
+}
+
+.ea-hanging {
+  position: absolute;
+  top: 5px;
+  width: 10px;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  animation: ea-sway 5s ease-in-out infinite;
+}
+
+@keyframes ea-sway {
+  0%, 100% { rotate: 6deg; }
+  50% { rotate: -6deg; }
+}
+
+.ea-peek {
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 0 18px rgba(245, 154, 184, 0.16));
+}
+
+.ea-peek [data-part='eyes'] {
+  transform: translate(var(--lx, 0), var(--ly, 0));
+  transition: transform 0.15s;
+}
+
+/* ---------------------------------------------------------------- the hunt */
+
+.ea-egg {
+  position: fixed;
+  right: -20px;
+  z-index: 45;
+  width: 34px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 0 6px rgba(255, 243, 196, 0.25));
+  transition: translate 0.2s steps(4);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ea-egg:hover,
+.ea-egg:focus-visible {
+  translate: -10px 0;
+}
+
+.ea-egg.is-popping {
+  pointer-events: none;
+  animation: ea-pop 0.45s steps(9) forwards;
+}
+
+@keyframes ea-pop {
+  40% { scale: 1.5; opacity: 1; }
+  100% { scale: 0.2; opacity: 0; translate: 0 -40px; }
+}
+
+.ea-news {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 46;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 460px);
+  padding: 10px 16px;
+  color: var(--color-gray-200);
+  font-size: 13px;
+  text-align: left;
+  background: rgba(12, 7, 22, 0.9);
+  border: 2px solid #3a2b57;
+  box-shadow: 4px 4px 0 rgba(195, 166, 242, 0.18);
+  cursor: pointer;
+  animation: ea-rise 0.3s steps(5);
+}
+
+.ea-news .ea-voxel {
+  flex: none;
+  height: auto;
+}
+
+@keyframes ea-rise {
+  from { opacity: 0; translate: -50% 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ea-bunny.is-hopping .ea-voxel,
+  .ea-hanging,
+  .ea-news {
+    animation: none !important;
+  }
+
+  .ea-egg.is-popping {
+    animation: none;
+    opacity: 0;
+  }
+
+  .ea-peek [data-part='eyes'],
+  .ea-egg {
+    transition: none;
+  }
+}

@@ -2454,4 +2454,10 @@ export const ru: Record<TranslationKey, string> = {
   newYearEnd: "Завершить шоу",
   newYearFireworksStill: "Фейерверк над панелью. Esc завершает шоу.",
   newYearLaunch: "Запустить ракету",
+  easterTheme: "Пасхальная тема",
+  easterBunny: "Пасхальный кролик",
+  easterEgg: "Пасхальное яйцо",
+  easterHuntStart: "В панели спрятано {total} яиц. Найдите их все!",
+  easterFound: "Найдено {n} из {total}",
+  easterAllFound: "Вы нашли все. Со Светлой Пасхой!",
 };

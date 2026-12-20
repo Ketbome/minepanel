@@ -3,8 +3,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { easterSunday, seasonOn } from './calendar.mjs';
+import { CALENDAR, easterSunday, SEASONS, seasonOn } from './calendar.mjs';
 import { CALENDAR_COPIES, calendarCopy } from './copies.mjs';
+
+const seasonOnly = (season, date) => {
+  const { range } = CALENDAR.find((entry) => entry.season === season);
+  return [date.getFullYear() - 1, date.getFullYear()].some((year) => {
+    const [from, to] = range(year);
+    return date >= from && date <= to;
+  });
+};
 
 const on = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -28,6 +36,28 @@ test('Christmas crosses the year end with Advent and New Year phases', () => {
   assert.deepEqual(on('2027-01-06'), { season: 'christmas', phase: null });
   assert.equal(on('2027-01-07'), null);
   assert.equal(on('2027-06-15'), null);
+});
+
+test('Easter runs from Palm Sunday through the Sunday after Easter', () => {
+  for (const [before, from, to, after] of [
+    ['2026-03-28', '2026-03-29', '2026-04-12', '2026-04-13'],
+    ['2027-03-20', '2027-03-21', '2027-04-04', '2027-04-05'],
+    ['2028-04-08', '2028-04-09', '2028-04-23', '2028-04-24'],
+  ]) {
+    assert.equal(on(before), null, before);
+    assert.deepEqual(on(from), { season: 'easter', phase: null }, from);
+    assert.deepEqual(on(to), { season: 'easter', phase: null }, to);
+    assert.equal(on(after), null, after);
+  }
+});
+
+test('no two seasons claim the same day', () => {
+  for (let year = 2025; year <= 2035; year++) {
+    for (let d = new Date(year, 0, 1); d.getFullYear() === year; d.setDate(d.getDate() + 1)) {
+      const claims = SEASONS.filter((season) => seasonOnly(season, d));
+      assert.ok(claims.length <= 1, `${d.toDateString()}: ${claims.join(', ')}`);
+    }
+  }
 });
 
 test('Easter Sunday matches the published dates', () => {

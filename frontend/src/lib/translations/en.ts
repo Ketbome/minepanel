@@ -2453,6 +2453,12 @@ export const en = {
   newYearEnd: "End the show",
   newYearFireworksStill: "Fireworks over the panel. Esc ends the show.",
   newYearLaunch: "Launch a rocket",
+  easterTheme: "Easter theme",
+  easterBunny: "Easter bunny",
+  easterEgg: "Easter egg",
+  easterHuntStart: "{total} eggs are hidden across the panel. Find them all!",
+  easterFound: "Found {n} of {total}",
+  easterAllFound: "You found them all. Happy Easter!",
 };
 
 export type TranslationKey = keyof typeof en;
