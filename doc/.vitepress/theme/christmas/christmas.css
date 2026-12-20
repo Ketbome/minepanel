@@ -124,6 +124,25 @@
   animation: xm-flurry 7s ease-in-out both;
 }
 
+.xm-flurry--fireworks {
+  background: linear-gradient(rgb(3 7 18 / 0.55), transparent 70%);
+}
+
+.xm-burst {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--c);
+  opacity: 0;
+  animation: xm-burst 1.6s steps(10) both;
+}
+
+@keyframes xm-burst {
+  0% { opacity: 1; scale: 0.05; }
+  60% { opacity: 1; }
+  100% { opacity: 0; scale: 1; translate: 0 24px; }
+}
+
 .xm-snow.xm-snow--storm i {
   opacity: 0.8;
   background-size: calc(var(--tile) / 2);
@@ -299,6 +318,11 @@
   .xm-hero-snowman,
   .xm-snowman-eyes [data-part='eyes'] {
     transition: none !important;
+  }
+
+  .xm-burst {
+    animation: none !important;
+    opacity: 1;
   }
 
   .xm-lit [data-part],

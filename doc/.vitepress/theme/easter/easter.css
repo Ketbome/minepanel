@@ -1,0 +1,147 @@
+/* Easter season for the docs: only applies while <html data-season="easter">.
+   Acid green stays the accent; the pastels live only in the art.
+   The panel has the same theme in frontend/src/components/organisms/easter/. */
+
+:root[data-season='easter'] {
+  --mp-bg: #120c1f;
+  --mp-bg-panel: #160f26;
+  --mp-bg-elev: #1d1530;
+  --mp-border: #2a1f42;
+  --mp-border-strong: #4a3a6b;
+  --mp-text: #f3effa;
+  --mp-muted: #b3a7cc;
+  --mp-dim: #7f7299;
+  --mp-shadow-acid: 8px 8px 0 rgba(195, 166, 242, 0.16);
+  --mp-shadow-hard: 4px 4px 0 var(--mp-border-strong);
+}
+
+:root[data-season='easter'] body,
+:root[data-season='easter'] .mp-landing {
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% 110%, rgba(245, 154, 184, 0.07), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 80% -10%, rgba(143, 227, 192, 0.07), transparent 70%),
+    linear-gradient(rgba(195, 166, 242, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(195, 166, 242, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+}
+
+:root[data-season='easter'] .mp-term {
+  position: relative;
+  z-index: 1;
+  box-shadow: 10px 10px 0 rgba(195, 166, 242, 0.18);
+}
+
+.ea-voxel {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ea-voxel path {
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.ea-voxel [data-part='shadow'] {
+  opacity: 0.5;
+}
+
+.ea-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 8px;
+  padding: 7px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ea-toggle[aria-pressed='false'] {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.55;
+}
+
+.ea-toggle:hover {
+  opacity: 1;
+}
+
+.ea-toggle:focus-visible,
+.ea-hero-bunny:focus-visible {
+  outline: 2px solid var(--mp-acid);
+  outline-offset: 2px;
+}
+
+/* the hero copy's box reaches across the terminal's corner: let clicks through its empty parts
+   so the bunny can be poked */
+:root[data-season='easter'] .mp-hero-copy,
+:root[data-season='easter'] .mp-hero-actions {
+  pointer-events: none;
+}
+
+:root[data-season='easter'] .mp-hero-copy :is(a, button, p, h1, span) {
+  pointer-events: auto;
+}
+
+/* the grassy corner over the landing terminal, with the bunny sitting on it */
+.ea-hero {
+  position: absolute;
+  right: -70px;
+  top: -130px;
+  width: 170px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ea-hero-bunny {
+  position: absolute;
+  left: 22%;
+  top: -22%;
+  width: 30%;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.ea-hero-bunny.is-hopping .ea-voxel {
+  animation: ea-hop 0.6s steps(12);
+}
+
+@keyframes ea-hop {
+  0%, 100% { transform: none; }
+  12% { transform: scale(1.08, 0.9); }
+  45% { transform: translateY(-34%) scale(0.95, 1.06); }
+  80% { transform: none; }
+  88% { transform: scale(1.06, 0.94); }
+}
+
+.ea-rolled {
+  position: absolute;
+  width: 11%;
+  translate: -50% -100%;
+  animation: ea-roll 0.5s steps(8);
+}
+
+@keyframes ea-roll {
+  from { translate: -260% -100%; rotate: -200deg; opacity: 0; }
+}
+
+@media (max-width: 959px) {
+  .ea-hero {
+    right: -8px;
+    top: -84px;
+    width: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ea-hero-bunny.is-hopping .ea-voxel,
+  .ea-rolled {
+    animation: none !important;
+  }
+}

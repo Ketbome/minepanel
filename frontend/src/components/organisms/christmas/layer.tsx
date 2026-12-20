@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useSeasonStore } from '@/lib/store/season-store';
+import { Fireworks } from './fireworks';
 import { Storm } from './storm';
 import './christmas.css';
 
@@ -9,9 +11,11 @@ export const STORM_EVENT = 'minepanel:snowstorm';
 const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
 
 // Mounted once while the season is on: recolors the panel, lets the snow fall and listens for
-// the ways into the storm (the Konami code anywhere outside a text field, or the tree).
+// the ways into the storm (the Konami code anywhere outside a text field, or the tree). From
+// December 28 to January 5 the same ways launch fireworks instead.
 export function Layer() {
   const [storm, setStorm] = useState(false);
+  const newYear = useSeasonStore((s) => (s.phase === 'newYear' ? s.date.getFullYear() + (s.date.getMonth() === 11 ? 1 : 0) : null));
   const clear = useCallback(() => setStorm(false), []);
 
   useEffect(() => {
@@ -50,7 +54,7 @@ export function Layer() {
         <i />
         <i />
       </div>
-      {storm && <Storm onDone={clear} />}
+      {storm && (newYear ? <Fireworks year={newYear} onDone={clear} /> : <Storm onDone={clear} />)}
     </>
   );
 }
