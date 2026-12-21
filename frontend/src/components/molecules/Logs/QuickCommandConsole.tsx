@@ -25,6 +25,8 @@ export const QuickCommandConsole: FC<QuickCommandConsoleProps> = ({ serverId, rc
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      // An IME confirms its candidate with Enter; Safari reports it as keyCode 229.
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
       executeCommand();
     }
   };
