@@ -247,6 +247,12 @@ Path and filesystem patterns (critical):
   Inspect, stats, logs and exec go through the Engine API client (`src/common/docker/docker-api.ts`),
   never a spawned `docker` CLI: a process per poll was most of the panel's CPU. Only `docker compose`
   (client-side, no daemon API) and rare calls stay on the CLI; compose up/down never get a timeout.
+  Status for many servers (`getServerStatuses`, behind `all-status` and the resources view) comes
+  from one `docker.listContainers()`, matched like `lookupContainerId` (compose project `mc` service,
+  else the exact container name); it falls back to per-server lookups only if the listing fails.
+  Never spawn `docker compose ps` per server there: a stopped server has no cached id, so that
+  meant one process per stopped server on every load. Simultaneous `getAllServersStatus` calls
+  share one in-flight read.
 - `src/server-management/server-status-events.service.ts` - one Docker events subscription shared
   by every `GET /servers/status-events` stream, open only while a stream is. Events map to servers
   through `findServerForContainer` (compose project `mc` service, `COMPOSE_PROJECT` prefix, or the

@@ -31,7 +31,7 @@ import { MinecraftStatusProbe, parseMinecraftStatus } from './minecraft-status.u
 import { assertContained } from 'src/common/fs/contained-path';
 import { isVelocityBackend } from 'src/proxy/velocity-backend';
 import { containerMemoryLimit } from 'src/common/compose/container-memory';
-import { docker } from 'src/common/docker/docker-api';
+import { docker, type ContainerSummary } from 'src/common/docker/docker-api';
 
 const execAsync = promisify(exec);
 
@@ -206,6 +206,9 @@ export class ServerManagementService {
   // outside the panel.
   private readonly CONTAINER_ID_TTL_MS = 30_000;
   private readonly containerIdCache = new Map<string, { at: number; id: Promise<string> }>();
+  private allStatusPending: Promise<Record<string, ServerStatus>> | null = null;
+  // Bumped by every compose command that can recreate or remove a container.
+  private lifecycleGeneration = 0;
 
   // Modpack first boots can take well over ten minutes before the server accepts players.
   private readonly READY_POLL_INTERVAL_MS = 5_000;
@@ -514,10 +517,14 @@ export class ServerManagementService {
       return execRead(command, this.getComposeExecOptions(serverId));
     }
     this.containerIdCache.delete(serverId);
+    this.allStatusPending = null;
+    this.lifecycleGeneration += 1;
     try {
       return await execAsync(command, this.getComposeExecOptions(serverId));
     } finally {
       this.containerIdCache.delete(serverId);
+      this.allStatusPending = null;
+      this.lifecycleGeneration += 1;
     }
   }
 
@@ -1127,8 +1134,67 @@ export class ServerManagementService {
     return 'stopped';
   }
 
-  // getServerStatus for many servers, with the container lookups and inspects run in parallel.
+  // getServerStatus for many servers. One container listing answers them all, so a stopped server
+  // costs no `docker compose ps`; if the listing fails, each server is looked up on its own.
   private async getServerStatuses(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
+    const listed = await this.statusesFromListing(serverIds).catch((error) => {
+      this.logger.warn(`Could not list containers, looking servers up one by one: ${(error as Error).message}`);
+      return null;
+    });
+    return listed ?? this.lookupServerStatuses(serverIds);
+  }
+
+  // The same rules as lookupContainerId: the compose project's `mc` service first, else a
+  // container named after the server (created before compose labels). Without COMPOSE_PROJECT a
+  // root snippet may rename the project, so the compose working dir identifies it too.
+  private async statusesFromListing(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
+    const generation = this.lifecycleGeneration;
+    const containers = await docker.listContainers();
+    const byProject = new Map<string, ContainerSummary>();
+    const byDir = new Map<string, ContainerSummary>();
+    const byName = new Map<string, ContainerSummary>();
+    // `docker compose run mc` leaves containers with the same labels; the service's own wins.
+    const keep = (map: Map<string, ContainerSummary>, key: string, container: ContainerSummary) => {
+      const current = map.get(key);
+      if (!current || (current.Labels['com.docker.compose.oneoff'] === 'True' && container.Labels['com.docker.compose.oneoff'] !== 'True')) {
+        map.set(key, container);
+      }
+    };
+    for (const container of containers) {
+      container.Labels ??= {};
+      if (container.Labels['com.docker.compose.service'] === 'mc') {
+        const project = container.Labels['com.docker.compose.project'];
+        const dir = container.Labels['com.docker.compose.project.working_dir'];
+        if (project) keep(byProject, project, container);
+        if (dir) keep(byDir, dir, container);
+      }
+      for (const name of container.Names ?? []) if (!byName.has(name)) byName.set(name, container);
+    }
+
+    const result = new Map<string, { status: ServerStatus; containerId: string }>();
+    await Promise.all(
+      serverIds.map(async (serverId) => {
+        if (!this.validateServerId(serverId) || !(await this.serverExists(serverId))) {
+          result.set(serverId, { status: 'not_found', containerId: '' });
+          return;
+        }
+        const project = this.getComposeProjectName(serverId);
+        const container =
+          (project ? byProject.get(project) : (byDir.get(path.join(this.SERVERS_DIR, serverId)) ?? byProject.get(serverId.toLowerCase()))) ??
+          byName.get(`/${serverId}`);
+        if (container) {
+          // A listing that began before a start/stop/delete must not cache an id it replaced.
+          if (generation === this.lifecycleGeneration) this.containerIdCache.set(serverId, { at: Date.now(), id: Promise.resolve(container.Id) });
+          result.set(serverId, { status: this.toServerStatus(container.State), containerId: container.Id });
+        } else {
+          result.set(serverId, { status: (await fs.pathExists(this.getDockerComposePath(serverId))) ? 'stopped' : 'not_found', containerId: '' });
+        }
+      }),
+    );
+    return result;
+  }
+
+  private async lookupServerStatuses(serverIds: string[]): Promise<Map<string, { status: ServerStatus; containerId: string }>> {
     const lookups = await Promise.all(
       serverIds.map(async (serverId) => {
         if (!this.validateServerId(serverId) || !(await this.serverExists(serverId))) {
@@ -1169,7 +1235,18 @@ export class ServerManagementService {
     return result;
   }
 
-  async getAllServersStatus(): Promise<Record<string, ServerStatus>> {
+  // The page, the sidebar and the status stream ask at the same moment: they share one read.
+  getAllServersStatus(): Promise<Record<string, ServerStatus>> {
+    if (this.allStatusPending) return this.allStatusPending;
+    // A start/stop/delete drops it, so nobody joins a read that began before the change.
+    const read = this.readAllServersStatus().finally(() => {
+      if (this.allStatusPending === read) this.allStatusPending = null;
+    });
+    this.allStatusPending = read;
+    return read;
+  }
+
+  private async readAllServersStatus(): Promise<Record<string, ServerStatus>> {
     try {
       const directories = await fs.readdir(this.SERVERS_DIR);
       const serverDirectories = await Promise.all(

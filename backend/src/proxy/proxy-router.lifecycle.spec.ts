@@ -2,6 +2,7 @@ jest.mock('node:util', () => {
   const execMock = jest.fn();
   return { ...jest.requireActual('node:util'), promisify: () => execMock };
 });
+jest.mock('src/common/docker/docker-api', () => ({ docker: { listContainers: jest.fn() } }));
 jest.mock('fs-extra', () => ({
   ensureDir: jest.fn().mockResolvedValue(undefined),
   writeFile: jest.fn().mockResolvedValue(undefined),
@@ -9,6 +10,7 @@ jest.mock('fs-extra', () => ({
 }));
 
 import * as fs from 'fs-extra';
+import { docker } from 'src/common/docker/docker-api';
 import { ProxyRouterService } from './proxy-router.service';
 
 const mockExec = jest.requireMock('node:util').promisify();
@@ -39,13 +41,15 @@ describe('ProxyRouterService lifecycle', () => {
     service = build();
   });
 
-  it('detects whether the router container is running', async () => {
-    mockExec.mockResolvedValueOnce({ stdout: 'abc123\n' });
+  it('detects whether the router container is running, without the docker CLI', async () => {
+    const list = docker.listContainers as jest.Mock;
+    list.mockResolvedValueOnce([{ Id: 'abc123' }]);
     expect(await service.isRunning()).toBe(true);
-    mockExec.mockResolvedValueOnce({ stdout: '\n' });
+    list.mockResolvedValueOnce([]);
     expect(await service.isRunning()).toBe(false);
-    mockExec.mockRejectedValueOnce(new Error('no docker'));
+    list.mockRejectedValueOnce(new Error('no docker'));
     expect(await service.isRunning()).toBe(false);
+    expect(mockExec).not.toHaveBeenCalled();
   });
 
   it('recognises a router owned by another compose project', async () => {
@@ -115,8 +119,9 @@ describe('ProxyRouterService lifecycle', () => {
     await expect(service.onApplicationBootstrap()).resolves.toBeUndefined();
 
     instanceSettings.getProxy.mockResolvedValue({ enabled: false, baseDomain: null });
-    mockExec.mockResolvedValueOnce({ stdout: '' }); // not running
+    (docker.listContainers as jest.Mock).mockResolvedValueOnce([]); // not running
     await service.onApplicationBootstrap();
-    expect(mockExec).toHaveBeenCalledTimes(1);
+    expect(docker.listContainers).toHaveBeenCalledTimes(1);
+    expect(mockExec).not.toHaveBeenCalled();
   });
 });
