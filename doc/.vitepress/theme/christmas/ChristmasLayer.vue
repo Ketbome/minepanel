@@ -1,40 +1,54 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { phase } from '../season/season';
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { aurora } from '../season/fx/aurora';
+import { fireworks } from '../season/fx/fireworks';
+import { snow } from '../season/fx/snow';
+import { prefersStill } from '../season/fx/stage';
+import { date, phase } from '../season/season';
 import { jingle } from './sound';
 import './christmas.css';
 
 // Recolors the site, lets the snow fall, and listens for "snow" typed anywhere outside a text
 // field: the northern lights come out over a short flurry. From December 28 to January 5 it
-// is fireworks instead.
+// is fireworks instead, ending with the year in gold.
 const FLURRY_MS = 7000;
-const COLORS = ['#ffd34d', '#ff4a5c', '#5dff8a', '#4aa8ff', '#ff7ab6'];
-// two rings of square sparks drawn as box-shadows; the burst scales them out from the center
-const ring = (count, radius) =>
-  Array.from({ length: count }, (_, i) => {
-    const angle = (i / count) * Math.PI * 2;
-    return `${Math.round(Math.cos(angle) * radius)}px ${Math.round(Math.sin(angle) * radius)}px 0 0 var(--c)`;
-  });
-const SPARKS = [...ring(20, 70), ...ring(12, 38)].join(', ');
-const bursts = Array.from({ length: 7 }, (_, i) => ({
-  left: `${12 + ((i * 37) % 76)}%`,
-  top: `${14 + ((i * 23) % 34)}%`,
-  '--c': COLORS[i % COLORS.length],
-  boxShadow: SPARKS,
-  animationDelay: `${(i * 0.85).toFixed(2)}s`,
-}));
+const SHOW_MS = 4500;
 const flurry = ref(false);
+const lights = ref(null);
+const flakes = ref(null);
+const show = ref(null);
+let stops = [];
 let typed = '';
 let timer = 0;
+
+const end = () => (flurry.value = false);
+const stopAll = () => {
+  for (const stop of stops) stop();
+  stops = [];
+};
+
+const start = async () => {
+  stopAll();
+  jingle();
+  flurry.value = true;
+  await nextTick();
+  // the fireworks end by themselves, except the still frame of reduced motion
+  if (!show.value || prefersStill()) timer = setTimeout(end, FLURRY_MS);
+  if (show.value) {
+    const year = date.value.getFullYear() + (date.value.getMonth() === 11 ? 1 : 0);
+    stops = [fireworks(show.value, { year, showMs: SHOW_MS, onDone: end }).stop];
+  } else {
+    stops = [aurora(lights.value), snow(flakes.value).stop];
+  }
+};
 
 const onKey = (e) => {
   if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
   typed = (typed + e.key.toLowerCase()).slice(-4);
-  if (typed !== 'snow' || flurry.value) return;
+  if (typed !== 'snow' || flurry.value || stops.length) return;
   typed = '';
-  jingle();
-  flurry.value = true;
-  timer = setTimeout(() => (flurry.value = false), FLURRY_MS);
+  clearTimeout(timer);
+  start();
 };
 
 onMounted(() => {
@@ -46,16 +60,19 @@ onBeforeUnmount(() => {
   delete document.documentElement.dataset.season;
   window.removeEventListener('keydown', onKey);
   clearTimeout(timer);
+  stopAll();
 });
 </script>
 
 <template>
   <div class="xm-snow" aria-hidden="true"><i /><i /><i /></div>
-  <div v-if="flurry && phase === 'newYear'" class="xm-flurry xm-flurry--fireworks" aria-hidden="true">
-    <i v-for="(style, i) in bursts" :key="i" class="xm-burst" :style="style" />
-  </div>
-  <div v-else-if="flurry" class="xm-flurry" aria-hidden="true">
-    <div class="xm-aurora"><i /><i /><i /></div>
-    <div class="xm-snow xm-snow--storm"><i /><i /><i /></div>
-  </div>
+  <Transition name="xm-flurry" @after-leave="stopAll">
+    <div v-if="flurry" class="xm-flurry" aria-hidden="true">
+      <canvas v-if="phase === 'newYear'" ref="show" />
+      <template v-else>
+        <canvas ref="lights" class="xm-aurora" />
+        <canvas ref="flakes" />
+      </template>
+    </div>
+  </Transition>
 </template>

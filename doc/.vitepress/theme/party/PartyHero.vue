@@ -1,32 +1,43 @@
 <script setup>
-import { ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref } from 'vue';
 import Voxel from './Voxel.vue';
+import { confetti } from '../season/fx/confetti';
 import { date, phase } from '../season/season';
 import { horn } from './sound';
 import './party.css';
 
 // On the landing terminal: a table with the cake (Minecraft's week) or Minepanel's logo in a
-// party hat (Minepanel's week). A click blows out the candles or bounces the hat, and confetti falls.
-const PARTY_MS = 4200;
-const COLORS = ['#9dff3f', '#4aa8ff', '#ffd34d', '#ff6b6b', '#c3a6f2', '#f7a8c8'];
-const pieces = Array.from({ length: 60 }, (_, i) => ({
-  left: `${(i * 37) % 100}%`,
-  '--t': `${(i * 53) % 90}%`,
-  background: COLORS[i % COLORS.length],
-  animationDelay: `${((i * 13) % 20) / 10}s`,
-  animationDuration: `${2.2 + ((i * 7) % 10) / 10}s`,
-}));
+// party hat (Minepanel's week). A click blows out the candles or tosses the hat, and the
+// corners of the window shoot confetti.
 const party = ref(false);
 const year = date.value.getFullYear();
+const canvas = ref(null);
+const flying = ref(false);
+let paper = null;
 let timer = 0;
 
-const celebrate = () => {
+const swept = () => {
+  paper?.stop();
+  paper = null;
+  flying.value = false;
+};
+
+const celebrate = async () => {
   horn();
   party.value = false;
   requestAnimationFrame(() => (party.value = true));
   clearTimeout(timer);
-  timer = setTimeout(() => (party.value = false), PARTY_MS);
+  timer = setTimeout(() => (party.value = false), 4200);
+  flying.value = true;
+  await nextTick();
+  paper ??= confetti(canvas.value, { onDone: swept });
+  paper.fire();
 };
+
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  paper?.stop();
+});
 </script>
 
 <template>
@@ -40,7 +51,8 @@ const celebrate = () => {
       <Voxel name="cake" />
     </button>
   </div>
-  <div v-if="party" class="pa-rain" aria-hidden="true">
-    <i v-for="(style, i) in pieces" :key="i" :style="style" />
-  </div>
+  <!-- out of the tilted terminal, whose transform would trap a fixed canvas -->
+  <Teleport v-if="flying" to="body">
+    <canvas ref="canvas" class="pa-confetti" aria-hidden="true" />
+  </Teleport>
 </template>

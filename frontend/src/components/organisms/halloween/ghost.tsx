@@ -47,7 +47,7 @@ export function Ghost() {
 
   return (
     <div ref={ref} className="hw-ghost pointer-events-none" aria-hidden="true">
-      <Voxel name={pose} className="h-auto w-full" />
+      <Voxel key={pose} name={pose} className="h-auto w-full" />
     </div>
   );
 }
@@ -64,10 +64,12 @@ export function Bats() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       {BATS.map(({ delay, width, ...at }) => (
-        <div key={at.left} className="hw-bat opacity-80" style={{ ...at, width, animationDelay: delay }}>
-          <div className="hw-frames is-moving relative" style={{ ['--flap' as string]: delay }}>
-            <Voxel name="bat" />
-            <Voxel name="batFlap" />
+        <div key={at.left} className="hw-bat opacity-80" style={{ ...at, width, ['--flap' as string]: delay }}>
+          <div className="hw-bat__path">
+            <div className="hw-frames is-moving relative">
+              <Voxel name="bat" />
+              <Voxel name="batFlap" />
+            </div>
           </div>
         </div>
       ))}

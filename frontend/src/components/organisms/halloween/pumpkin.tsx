@@ -12,10 +12,10 @@ const RAGE_CLICKS = 5;
 const RAGE_WINDOW_MS = 1600;
 const RAGE_MS = 5000;
 const BLACKOUT_CLICKS = 13;
-const SPARKS = Array.from({ length: 10 }, (_, i) => {
-  const angle = (i / 10) * Math.PI - Math.PI;
-  const reach = 26 + (i % 3) * 12;
-  return { '--sx': `${Math.cos(angle) * reach}px`, '--sy': `${Math.sin(angle) * reach - 10}px`, animationDelay: `${(i % 4) * 40}ms` } as CSSProperties;
+const SPARKS = Array.from({ length: 16 }, (_, i) => {
+  const angle = ((i + 0.5) / 16) * Math.PI - Math.PI;
+  const reach = 34 + ((i * 7) % 5) * 11;
+  return { '--sx': `${Math.cos(angle) * reach}px`, '--sy': `${Math.sin(angle) * reach - 10}px`, '--at': `${(i % 4) * 45}ms` } as CSSProperties;
 });
 
 export function Pumpkin({ collapsed }: { readonly collapsed: boolean }) {
@@ -110,7 +110,9 @@ export function Pumpkin({ collapsed }: { readonly collapsed: boolean }) {
       </Voxel>
       {angry &&
         SPARKS.map((style, i) => (
-          <span key={`${burst}-${i}`} className="hw-spark" style={{ left: '50%', top: '30%', ...style }} />
+          <span key={`${burst}-${i}`} className="hw-spark" style={style}>
+            <i />
+          </span>
         ))}
     </button>
   );

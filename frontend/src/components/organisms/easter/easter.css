@@ -52,6 +52,17 @@
 
 /* ---------------------------------------------------------------- voxel art */
 
+/* a spring that overshoots once; browsers without linear() get a plain ease */
+:root[data-season='easter'] {
+  --ea-spring: ease;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root[data-season='easter'] {
+    --ea-spring: linear(0, 0.29, 0.598, 0.86, 1.045, 1.148, 1.184, 1.171, 1.131, 1.083, 1.038, 1.004, 0.982, 0.973, 0.972, 0.977, 0.984, 0.991, 0.997, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+  }
+}
+
 .ea-voxel {
   display: block;
   overflow: visible;
@@ -106,16 +117,31 @@
   outline-offset: 4px;
 }
 
-.ea-bunny.is-hopping .ea-voxel {
-  animation: ea-hop 0.6s steps(12);
+/* the shadow stays on the ground, so the parts move and not the whole drawing */
+.ea-bunny.is-hopping .ea-voxel path {
+  transform-box: view-box;
+  transform-origin: 50% 88%;
+  animation: ea-hop 0.64s both;
 }
 
+.ea-bunny.is-hopping .ea-voxel path[data-part='shadow'] {
+  animation-name: ea-hop-shadow;
+}
+
+/* crouch, leap slowing to the top, drop speeding up, land and settle */
 @keyframes ea-hop {
-  0%, 100% { transform: none; }
-  12% { transform: scale(1.08, 0.9); }
-  45% { transform: translateY(-34%) scale(0.95, 1.06); }
-  80% { transform: none; }
-  88% { transform: scale(1.06, 0.94); }
+  0% { transform: none; animation-timing-function: ease-out; }
+  16% { transform: scale(1.12, 0.82); animation-timing-function: cubic-bezier(0.15, 0.7, 0.45, 1); }
+  46% { transform: translateY(-36%) scale(0.95, 1.07); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  74% { transform: scale(0.97, 1.05); animation-timing-function: ease-out; }
+  82% { transform: scale(1.1, 0.86); animation-timing-function: ease-in-out; }
+  92% { transform: scale(0.98, 1.03); }
+  100% { transform: none; }
+}
+
+@keyframes ea-hop-shadow {
+  0%, 16%, 74%, 100% { transform: none; opacity: 0.5; }
+  46% { transform: scale(0.6); opacity: 0.22; }
 }
 
 .ea-count {
@@ -166,7 +192,24 @@
 
 .ea-peek [data-part='eyes'] {
   transform: translate(var(--lx, 0), var(--ly, 0));
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
   transition: transform 0.15s;
+  animation: ea-blink 5.2s infinite;
+}
+
+@keyframes ea-blink {
+  0%, 46%, 49%, 100% { scale: 1; }
+  47.5% { scale: 1 0.1; }
+}
+
+/* the paws come up from below when it covers its eyes */
+.ea-peek [data-part='paws'] {
+  animation: ea-paws 0.45s var(--ea-spring) backwards;
+}
+
+@keyframes ea-paws {
+  from { transform: translateY(12px); opacity: 0; }
 }
 
 /* ---------------------------------------------------------------- the hunt */
@@ -181,7 +224,8 @@
   border: 0;
   cursor: pointer;
   filter: drop-shadow(0 0 6px rgba(255, 243, 196, 0.25));
-  transition: translate 0.2s steps(4);
+  transition: translate 0.4s var(--ea-spring);
+  animation: ea-hide 0.7s var(--ea-spring) 0.35s backwards;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -192,12 +236,48 @@
 
 .ea-egg.is-popping {
   pointer-events: none;
-  animation: ea-pop 0.45s steps(9) forwards;
 }
 
-@keyframes ea-pop {
-  40% { scale: 1.5; opacity: 1; }
-  100% { scale: 0.2; opacity: 0; translate: 0 -40px; }
+.ea-egg.is-popping .ea-voxel {
+  animation: ea-crack 0.2s ease-in forwards;
+}
+
+@keyframes ea-hide {
+  from { transform: translateX(44px); }
+}
+
+@keyframes ea-crack {
+  45% { transform: scale(1.18, 0.9); opacity: 1; }
+  99% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+
+/* sideways at a steady pace while it rises and falls: two elements, one arc */
+.ea-shell {
+  position: absolute;
+  left: 40%;
+  top: 45%;
+  pointer-events: none;
+  animation: ea-shell-x 0.55s 0.13s cubic-bezier(0.2, 0.6, 0.6, 1) both;
+}
+
+.ea-shell i {
+  display: block;
+  width: 6px;
+  height: 5px;
+  animation: ea-shell-y 0.55s 0.13s both;
+}
+
+@keyframes ea-shell-x {
+  from { transform: none; }
+  to { transform: translateX(var(--sx)); }
+}
+
+@keyframes ea-shell-y {
+  0% { transform: none; opacity: 0; animation-timing-function: step-start; }
+  1% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); }
+  45% { transform: translateY(var(--sy)) rotate(calc(var(--turn) * 0.5)); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  100% { transform: translateY(24px) rotate(var(--turn)); opacity: 0; }
 }
 
 .ea-news {
@@ -218,7 +298,7 @@
   border: 2px solid #3a2b57;
   box-shadow: 4px 4px 0 rgba(195, 166, 242, 0.18);
   cursor: pointer;
-  animation: ea-rise 0.3s steps(5);
+  animation: ea-rise 0.55s var(--ea-spring) backwards;
 }
 
 .ea-news .ea-voxel {
@@ -227,18 +307,28 @@
 }
 
 @keyframes ea-rise {
-  from { opacity: 0; translate: -50% 12px; }
+  from { opacity: 0; translate: -50% 28px; }
+}
+
+.ea-news .ea-voxel {
+  animation: ea-drop-in 0.7s 0.12s var(--ea-spring) backwards;
+}
+
+@keyframes ea-drop-in {
+  from { transform: translateY(-16px) rotate(-18deg) scale(0.6); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ea-bunny.is-hopping .ea-voxel,
+  .ea-bunny.is-hopping .ea-voxel path,
   .ea-hanging,
-  .ea-news {
+  .ea-peek [data-part],
+  .ea-egg,
+  .ea-news,
+  .ea-news .ea-voxel {
     animation: none !important;
   }
 
   .ea-egg.is-popping {
-    animation: none;
     opacity: 0;
   }
 

@@ -33,6 +33,17 @@
 
 /* ---------------------------------------------------------------- voxel art */
 
+/* a spring that overshoots once; browsers without linear() get a plain ease */
+:root[data-season='christmas'] {
+  --xm-spring: ease;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root[data-season='christmas'] {
+    --xm-spring: linear(0, 0.29, 0.598, 0.86, 1.045, 1.148, 1.184, 1.171, 1.131, 1.083, 1.038, 1.004, 0.982, 0.973, 0.972, 0.977, 0.984, 0.991, 0.997, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+  }
+}
+
 .xm-voxel {
   display: block;
   width: 100%;
@@ -71,7 +82,8 @@
 
 /* ---------------------------------------------------------------- snow */
 
-/* three tiles of square flakes, each fall on a slight slant and loop exactly one tile */
+/* three tiles of square flakes: each falls on a slight slant, looping exactly one tile, and sways
+   at its own pace so the layers never move as one. All of it stays on the compositor */
 .xm-snow {
   position: fixed;
   inset: 0;
@@ -86,12 +98,14 @@
   background-image: var(--flakes);
   opacity: 0.28;
   will-change: transform;
-  animation: xm-fall var(--fall) linear infinite;
+  animation: xm-fall var(--fall) linear infinite, xm-waft var(--waft) ease-in-out infinite alternate;
 }
 
 .xm-snow i:nth-child(1) {
   --tile: 260px;
   --fall: 34s;
+  --waft: 7s;
+  --drift: 14px;
   --tilt: 4deg;
   --flakes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23fff'%3E%3Crect x='236' y='74' width='3' height='3' opacity='0.64'/%3E%3Crect x='137' y='84' width='2' height='2' opacity='0.89'/%3E%3Crect x='140' y='176' width='2' height='2' opacity='0.84'/%3E%3Crect x='62' y='96' width='2' height='2' opacity='0.87'/%3E%3Crect x='13' y='176' width='2' height='2' opacity='0.76'/%3E%3Crect x='208' y='31' width='2' height='2' opacity='0.78'/%3E%3Crect x='177' y='166' width='2' height='2' opacity='0.81'/%3E%3Crect x='234' y='96' width='2' height='2' opacity='0.70'/%3E%3Crect x='85' y='39' width='2' height='2' opacity='0.68'/%3E%3Crect x='76' y='241' width='2' height='2' opacity='0.80'/%3E%3Crect x='226' y='15' width='2' height='2' opacity='0.67'/%3E%3Crect x='131' y='108' width='2' height='2' opacity='0.64'/%3E%3Crect x='14' y='94' width='2' height='2' opacity='0.70'/%3E%3Crect x='238' y='132' width='2' height='2' opacity='0.62'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -99,6 +113,8 @@
 .xm-snow i:nth-child(2) {
   --tile: 360px;
   --fall: 26s;
+  --waft: 5.3s;
+  --drift: 26px;
   --tilt: 7deg;
   --flakes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg fill='%23fff'%3E%3Crect x='101' y='130' width='3' height='3' opacity='0.74'/%3E%3Crect x='189' y='219' width='3' height='3' opacity='0.65'/%3E%3Crect x='163' y='308' width='3' height='3' opacity='0.84'/%3E%3Crect x='184' y='180' width='3' height='3' opacity='0.86'/%3E%3Crect x='141' y='252' width='3' height='3' opacity='0.66'/%3E%3Crect x='125' y='118' width='3' height='3' opacity='0.73'/%3E%3Crect x='313' y='39' width='3' height='3' opacity='0.92'/%3E%3Crect x='144' y='54' width='4' height='4' opacity='0.59'/%3E%3Crect x='78' y='225' width='3' height='3' opacity='0.61'/%3E%3Crect x='211' y='49' width='3' height='3' opacity='0.96'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -106,6 +122,8 @@
 .xm-snow i:nth-child(3) {
   --tile: 480px;
   --fall: 19s;
+  --waft: 4.1s;
+  --drift: 42px;
   --tilt: 10deg;
   --flakes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cg fill='%23fff'%3E%3Crect x='423' y='421' width='4' height='4' opacity='0.96'/%3E%3Crect x='131' y='4' width='4' height='4' opacity='0.66'/%3E%3Crect x='0' y='292' width='5' height='5' opacity='0.65'/%3E%3Crect x='232' y='327' width='4' height='4' opacity='0.66'/%3E%3Crect x='111' y='177' width='4' height='4' opacity='0.95'/%3E%3Crect x='232' y='1' width='5' height='5' opacity='0.96'/%3E%3Crect x='438' y='9' width='4' height='4' opacity='0.96'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -115,86 +133,40 @@
   to { transform: rotate(var(--tilt)) translateY(var(--tile)); }
 }
 
-/* "snow" typed anywhere: the northern lights over a short, thick flurry */
+@keyframes xm-waft {
+  from { translate: calc(var(--drift) * -1) 0; }
+  to { translate: var(--drift) 0; }
+}
+
+/* "snow" typed anywhere: the northern lights over a short, thick flurry, or fireworks */
 .xm-flurry {
   position: fixed;
   inset: 0;
   z-index: 200;
   pointer-events: none;
-  animation: xm-flurry 7s ease-in-out both;
+  background: linear-gradient(rgba(3, 7, 18, 0.7), transparent 75%);
 }
 
-.xm-flurry--fireworks {
-  background: linear-gradient(rgb(3 7 18 / 0.55), transparent 70%);
-}
-
-.xm-burst {
+.xm-flurry canvas {
   position: absolute;
-  width: 4px;
-  height: 4px;
-  background: var(--c);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.xm-flurry .xm-aurora {
+  height: 60%;
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.xm-flurry-enter-active,
+.xm-flurry-leave-active {
+  transition: opacity 0.9s ease;
+}
+
+.xm-flurry-enter-from,
+.xm-flurry-leave-to {
   opacity: 0;
-  animation: xm-burst 1.6s steps(10) both;
-}
-
-@keyframes xm-burst {
-  0% { opacity: 1; scale: 0.05; }
-  60% { opacity: 1; }
-  100% { opacity: 0; scale: 1; translate: 0 24px; }
-}
-
-.xm-snow.xm-snow--storm i {
-  opacity: 0.8;
-  background-size: calc(var(--tile) / 2);
-  animation-duration: calc(var(--fall) / 6);
-  --tilt: 24deg;
-}
-
-@keyframes xm-flurry {
-  0%, 100% { opacity: 0; }
-  12%, 82% { opacity: 1; }
-}
-
-.xm-aurora {
-  position: absolute;
-  inset: 0 0 50% 0;
-  background: linear-gradient(rgba(3, 7, 18, 0.65), transparent);
-}
-
-.xm-aurora i {
-  position: absolute;
-  left: -30%;
-  width: 160%;
-  height: 34%;
-  top: 8%;
-  border-radius: 50%;
-  background: linear-gradient(90deg, transparent 5%, rgba(93, 255, 138, 0.38) 30%, rgba(74, 200, 255, 0.3) 55%, rgba(180, 108, 255, 0.24) 75%, transparent 95%);
-  filter: blur(30px);
-  mix-blend-mode: screen;
-  transform: skewY(-7deg);
-  animation: xm-aurora 13s ease-in-out infinite alternate;
-}
-
-.xm-aurora i:nth-child(2) {
-  top: 22%;
-  height: 26%;
-  opacity: 0.7;
-  animation-duration: 17s;
-  animation-delay: -6s;
-}
-
-.xm-aurora i:nth-child(3) {
-  top: 0;
-  height: 20%;
-  opacity: 0.5;
-  animation-duration: 21s;
-  animation-delay: -11s;
-}
-
-@keyframes xm-aurora {
-  from { transform: translateX(-8%) skewY(-7deg) scaleY(1); }
-  50% { transform: translateX(4%) skewY(-3deg) scaleY(1.3); }
-  to { transform: translateX(10%) skewY(-9deg) scaleY(0.9); }
 }
 
 /* ---------------------------------------------------------------- pieces */
@@ -260,7 +232,7 @@
   border: 0;
   cursor: pointer;
   translate: 0 0;
-  transition: translate 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition: translate 0.7s var(--xm-spring);
 }
 
 .mp-hero-terminal:hover .xm-hero-snowman,
@@ -269,24 +241,44 @@
 }
 
 .xm-hero-snowman.is-cheer .xm-voxel {
-  animation: xm-shiver 0.08s steps(2) 10;
+  animation: xm-shiver 0.11s ease-in-out 8;
 }
 
 .xm-hero-snowman.is-cheer [data-part='hat'] {
-  animation: xm-hop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2;
+  animation: xm-hop 0.45s 2;
 }
 
 @keyframes xm-shiver {
-  50% { transform: translateX(1.5px); }
+  25% { transform: translateX(-1.6px) rotate(-0.6deg); }
+  75% { transform: translateX(1.6px) rotate(0.6deg); }
 }
 
 @keyframes xm-hop {
-  50% { transform: translateY(-6px); }
+  0% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); }
+  45% { transform: translateY(-9px) rotate(-3deg); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  100% { transform: none; }
 }
 
 .xm-snowman-eyes [data-part='eyes'] {
   transform: translate(var(--lx, 0), var(--ly, 0));
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
   transition: transform 0.15s;
+  animation: xm-blink 5.6s infinite;
+}
+
+@keyframes xm-blink {
+  0%, 46%, 49%, 100% { scale: 1; }
+  47.5% { scale: 1 0.1; }
+}
+
+.xm-brrr {
+  animation: xm-shout 0.4s var(--xm-spring);
+  transform-origin: 0 100%;
+}
+
+@keyframes xm-shout {
+  from { transform: scale(0.3) rotate(-12deg); }
 }
 
 .xm-brrr {
@@ -320,13 +312,9 @@
     transition: none !important;
   }
 
-  .xm-burst {
-    animation: none !important;
-    opacity: 1;
-  }
-
   .xm-lit [data-part],
-  .xm-aurora i,
+  .xm-snowman-eyes [data-part='eyes'],
+  .xm-brrr,
   .xm-hero-snowman.is-cheer .xm-voxel,
   .xm-hero-snowman.is-cheer [data-part='hat'] {
     animation: none !important;

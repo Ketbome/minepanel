@@ -11,6 +11,13 @@ export type ModelName = keyof typeof art;
 
 const model = (name: ModelName) => art[name] as Model;
 
+// where an anchor of the model sits inside the drawing, as percentages for absolute children
+export function anchorAt(name: ModelName, anchor: string) {
+  const { viewBox, anchors } = model(name);
+  const [x, y] = anchors[anchor];
+  return { left: `${((x - viewBox[0]) / viewBox[2]) * 100}%`, top: `${((y - viewBox[1]) / viewBox[3]) * 100}%` };
+}
+
 interface VoxelProps {
   readonly name: ModelName;
   readonly className?: string;

@@ -47,7 +47,7 @@ export function Snowman() {
 
   return (
     <div ref={ref} className="xm-snowman pointer-events-none" aria-hidden="true">
-      <Voxel name={pose} className="h-auto w-full" />
+      <Voxel key={pose} name={pose} className="h-auto w-full" />
     </div>
   );
 }

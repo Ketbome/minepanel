@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CALENDAR, easterSunday, SEASONS, seasonOn } from './calendar.mjs';
-import { CALENDAR_COPIES, calendarCopy } from './copies.mjs';
+import { COPIES } from './copies.mjs';
 
 const seasonOnly = (season, date) => {
   const { range } = CALENDAR.find((entry) => entry.season === season);
@@ -79,7 +79,7 @@ test('Easter Sunday matches the published dates', () => {
 
 test('the generated copies in the panel and the docs match the source', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  for (const copy of CALENDAR_COPIES) {
-    assert.equal(readFileSync(join(root, copy), 'utf8'), calendarCopy(), `${copy} is out of date: run node scripts/season-art.mjs`);
+  for (const { path, text } of COPIES) {
+    assert.equal(readFileSync(join(root, path), 'utf8'), text, `${path} is out of date: run node scripts/season-art.mjs`);
   }
 });

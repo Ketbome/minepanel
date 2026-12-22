@@ -33,6 +33,17 @@
 
 /* ---------------------------------------------------------------- voxel art */
 
+/* a spring that overshoots once; browsers without linear() get a plain ease */
+:root[data-season='halloween'] {
+  --hw-spring: ease;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root[data-season='halloween'] {
+    --hw-spring: linear(0, 0.29, 0.598, 0.86, 1.045, 1.148, 1.184, 1.171, 1.131, 1.083, 1.038, 1.004, 0.982, 0.973, 0.972, 0.977, 0.984, 0.991, 0.997, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+  }
+}
+
 .hw-voxel {
   display: block;
   width: 100%;
@@ -217,7 +228,7 @@
   border: 0;
   cursor: pointer;
   translate: 0 0;
-  transition: translate 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition: translate 0.7s var(--hw-spring);
 }
 
 .mp-hero-terminal:hover .hw-hero-ghost,
@@ -232,7 +243,24 @@
 
 .hw-ghost-eyes [data-part='eyes'] {
   transform: translate(var(--lx, 0), var(--ly, 0));
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
   transition: transform 0.15s;
+  animation: hw-wink 5.4s infinite;
+}
+
+@keyframes hw-wink {
+  0%, 46%, 49%, 100% { scale: 1; }
+  47.5% { scale: 1 0.1; }
+}
+
+.hw-boo {
+  animation: hw-shout 0.4s var(--hw-spring);
+  transform-origin: 0 100%;
+}
+
+@keyframes hw-shout {
+  from { transform: scale(0.3) rotate(-12deg); }
 }
 
 .hw-boo {
@@ -253,13 +281,24 @@
   z-index: 200;
   pointer-events: none;
   translate: -50% -50%;
-  animation: hw-scatter 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+  animation: hw-scatter-x 1.8s cubic-bezier(0.25, 0.5, 0.6, 1) var(--wait) both;
 }
 
-@keyframes hw-scatter {
-  from { transform: translate(0, 0) scale(0.4); opacity: 1; }
-  80% { opacity: 1; }
-  to { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+.hw-burst .hw-frames {
+  animation: hw-scatter-y 1.8s var(--wait) both;
+}
+
+/* across on one element and up on the other, so each bat swoops out along a curve */
+@keyframes hw-scatter-x {
+  0% { transform: none; opacity: 0; }
+  8%, 72% { opacity: 1; }
+  100% { transform: translateX(var(--dx)); opacity: 0; }
+}
+
+@keyframes hw-scatter-y {
+  0% { transform: scale(0.25); animation-timing-function: ease-out; }
+  22% { transform: translateY(26px) scale(0.6); animation-timing-function: cubic-bezier(0.45, 0, 0.6, 1); }
+  100% { transform: translateY(var(--dy)) scale(1.15); }
 }
 
 @media (max-width: 959px) {
@@ -280,6 +319,8 @@
   .hw-lit [data-part],
   .hw-fog i,
   .hw-frames > *,
+  .hw-ghost-eyes [data-part='eyes'],
+  .hw-boo,
   .hw-burst {
     animation: none !important;
   }
