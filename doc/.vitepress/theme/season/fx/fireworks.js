@@ -138,6 +138,7 @@ export function fireworks(canvas, { year, showMs = 8000, onPop = () => {}, onDon
   const stop = stage(canvas, (ctx, size, dt, elapsed) => {
     bounds = size;
     if (still) {
+      sparks.length = 0;
       ['peony', 'ring', 'creeper', 'willow', 'chrysanthemum'].forEach((kind, i) => burst(size.width * (0.12 + i * 0.19), size.height * (i % 2 ? 0.24 : 0.4), SHELLS[kind](scale() * 0.8, COLORS[i]), COLORS[i]));
       for (let i = 0; i < 34; i++) sparks.forEach((p) => move(p, 1));
       paint(ctx);
