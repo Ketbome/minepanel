@@ -77,7 +77,7 @@ export class AuthService {
     };
   }
 
-  async loginWithOidc(profile: { sub: string; email?: string | null; username?: string | null }) {
+  async loginWithOidc(profile: { sub: string; email?: string | null; emailVerified?: boolean; username?: string | null }) {
     const user = await this.usersService.findOrProvisionOidcUser(profile);
 
     const tokens = await this.generateJwt({

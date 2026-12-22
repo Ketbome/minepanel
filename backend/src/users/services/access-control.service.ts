@@ -2,6 +2,9 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Users } from '../entities/users.entity';
 import { FULL_ACCESS_PERMISSIONS, normalizePermissions, normalizeServerAccess, UserAccessState, UserPermissions } from '../access-control.types';
 
+// ids arrive as decoded route params ("..%2F" is "../"): access to every server must not cover a path
+const SERVER_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
+
 @Injectable()
 export class AccessControlService {
   isAdmin(user: Pick<Users, 'role'> | null | undefined): boolean {
@@ -46,7 +49,7 @@ export class AccessControlService {
     }
 
     const { permissions, serverAccess } = this.getAccessState(user);
-    return permissions.accessAllServers || serverAccess.includes(serverId);
+    return permissions.accessAllServers ? SERVER_ID_PATTERN.test(serverId) : serverAccess.includes(serverId);
   }
 
   canUsePermission(user: Users, permission: keyof UserPermissions): boolean {
