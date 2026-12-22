@@ -6,7 +6,7 @@ import { useSeasonStore } from '@/lib/store/season-store';
 import { cn } from '@/lib/utils';
 import { celebrate } from './layer';
 import { puff, song } from './sound';
-import { Voxel } from './voxel';
+import { anchorAt, Voxel } from './voxel';
 import { minecraftYears } from './years';
 
 const CANDLES = 5;
@@ -46,6 +46,13 @@ export function Cake({ collapsed }: { readonly collapsed: boolean }) {
       style={{ width: collapsed ? 40 : 76, ...Object.fromEntries(Array.from({ length: out }, (_, i) => [`--f${i}`, 0])) }}
     >
       <Voxel name="cake" />
+      {Array.from({ length: out }, (_, i) => (
+        <span key={i} className="pa-smoke" style={anchorAt('cake', `f${i}`)}>
+          <i />
+          <i />
+          <i />
+        </span>
+      ))}
     </button>
   );
 }

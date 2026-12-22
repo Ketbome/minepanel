@@ -47,7 +47,7 @@ export function Peek() {
 
   return (
     <div ref={ref} className="ea-peek pointer-events-none" aria-hidden="true">
-      <Voxel name={pose} className="h-auto w-full" />
+      <Voxel key={pose} name={pose} className="h-auto w-full" />
     </div>
   );
 }

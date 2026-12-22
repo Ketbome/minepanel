@@ -31,6 +31,11 @@
   box-shadow: 10px 10px 0 rgba(195, 166, 242, 0.18);
 }
 
+/* a spring that overshoots once; browsers without linear() get a plain ease */
+:root[data-season='easter'] {
+  --ea-spring: linear(0, 0.29, 0.598, 0.86, 1.045, 1.148, 1.184, 1.171, 1.131, 1.083, 1.038, 1.004, 0.982, 0.973, 0.972, 0.977, 0.984, 0.991, 0.997, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+}
+
 .ea-voxel {
   display: block;
   width: 100%;
@@ -108,27 +113,49 @@
   pointer-events: auto;
 }
 
-.ea-hero-bunny.is-hopping .ea-voxel {
-  animation: ea-hop 0.6s steps(12);
+/* the shadow stays on the ground, so the parts move and not the whole drawing */
+.ea-hero-bunny.is-hopping .ea-voxel path {
+  transform-box: view-box;
+  transform-origin: 50% 88%;
+  animation: ea-hop 0.64s both;
 }
 
+.ea-hero-bunny.is-hopping .ea-voxel path[data-part='shadow'] {
+  animation-name: ea-hop-shadow;
+}
+
+/* crouch, leap slowing to the top, drop speeding up, land and settle */
 @keyframes ea-hop {
-  0%, 100% { transform: none; }
-  12% { transform: scale(1.08, 0.9); }
-  45% { transform: translateY(-34%) scale(0.95, 1.06); }
-  80% { transform: none; }
-  88% { transform: scale(1.06, 0.94); }
+  0% { transform: none; animation-timing-function: ease-out; }
+  16% { transform: scale(1.12, 0.82); animation-timing-function: cubic-bezier(0.15, 0.7, 0.45, 1); }
+  46% { transform: translateY(-36%) scale(0.95, 1.07); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  74% { transform: scale(0.97, 1.05); animation-timing-function: ease-out; }
+  82% { transform: scale(1.1, 0.86); animation-timing-function: ease-in-out; }
+  92% { transform: scale(0.98, 1.03); }
+  100% { transform: none; }
 }
 
+@keyframes ea-hop-shadow {
+  0%, 16%, 74%, 100% { transform: none; opacity: 0.5; }
+  46% { transform: scale(0.6); opacity: 0.22; }
+}
+
+/* rolls in slowing down, then rocks upright */
 .ea-rolled {
   position: absolute;
   width: 11%;
   translate: -50% -100%;
-  animation: ea-roll 0.5s steps(8);
+  transform-origin: 50% 70%;
+  animation: ea-roll 0.95s both;
 }
 
 @keyframes ea-roll {
-  from { translate: -260% -100%; rotate: -200deg; opacity: 0; }
+  0% { transform: translateX(-230%) rotate(-400deg); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  12% { opacity: 1; }
+  62% { transform: rotate(16deg); animation-timing-function: ease-in-out; }
+  78% { transform: rotate(-9deg); animation-timing-function: ease-in-out; }
+  90% { transform: rotate(4deg); }
+  100% { transform: none; }
 }
 
 @media (max-width: 959px) {
@@ -140,7 +167,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ea-hero-bunny.is-hopping .ea-voxel,
+  .ea-hero-bunny.is-hopping .ea-voxel path,
   .ea-rolled {
     animation: none !important;
   }

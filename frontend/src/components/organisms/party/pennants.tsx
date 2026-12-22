@@ -9,7 +9,7 @@ export function Pennants() {
   return (
     <div className="pa-pennants" aria-hidden="true">
       {FLAGS.map((i) => (
-        <i key={i} style={{ left: i * GAP + 4 }} />
+        <i key={i} style={{ left: i * GAP + 4, animationDelay: `${i * 14}ms` }} />
       ))}
     </div>
   );

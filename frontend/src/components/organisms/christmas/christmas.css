@@ -52,6 +52,13 @@
 
 /* ---------------------------------------------------------------- voxel art */
 
+/* a spring that overshoots once, and a fall with three bounces; browsers without linear() get a
+   plain ease */
+:root[data-season='christmas'] {
+  --xm-spring: linear(0, 0.29, 0.598, 0.86, 1.045, 1.148, 1.184, 1.171, 1.131, 1.083, 1.038, 1.004, 0.982, 0.973, 0.972, 0.977, 0.984, 0.991, 0.997, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+  --xm-bounce: linear(0, 0.004, 0.018, 0.04, 0.071, 0.111, 0.16, 0.218, 0.284, 0.36, 0.444, 0.538, 0.64, 0.751, 0.871, 1 60%, 0.958, 0.935, 0.931, 0.944, 0.977, 1 82%, 0.984, 0.984, 1 94%, 0.996, 1);
+}
+
 .xm-voxel {
   display: block;
   overflow: visible;
@@ -89,7 +96,8 @@
 
 /* ---------------------------------------------------------------- snow */
 
-/* three tiles of square flakes, each fall on a slight slant and loop exactly one tile */
+/* three tiles of square flakes: each falls on a slight slant, looping exactly one tile, and sways
+   at its own pace so the layers never move as one. All of it stays on the compositor */
 .xm-snow {
   position: fixed;
   inset: 0;
@@ -104,12 +112,14 @@
   background-image: var(--flakes);
   opacity: 0.35;
   will-change: transform;
-  animation: xm-fall var(--fall) linear infinite;
+  animation: xm-fall var(--fall) linear infinite, xm-waft var(--waft) ease-in-out infinite alternate;
 }
 
 .xm-snow i:nth-child(1) {
   --tile: 260px;
   --fall: 34s;
+  --waft: 7s;
+  --drift: 14px;
   --tilt: 4deg;
   --flakes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23fff'%3E%3Crect x='236' y='74' width='3' height='3' opacity='0.64'/%3E%3Crect x='137' y='84' width='2' height='2' opacity='0.89'/%3E%3Crect x='140' y='176' width='2' height='2' opacity='0.84'/%3E%3Crect x='62' y='96' width='2' height='2' opacity='0.87'/%3E%3Crect x='13' y='176' width='2' height='2' opacity='0.76'/%3E%3Crect x='208' y='31' width='2' height='2' opacity='0.78'/%3E%3Crect x='177' y='166' width='2' height='2' opacity='0.81'/%3E%3Crect x='234' y='96' width='2' height='2' opacity='0.70'/%3E%3Crect x='85' y='39' width='2' height='2' opacity='0.68'/%3E%3Crect x='76' y='241' width='2' height='2' opacity='0.80'/%3E%3Crect x='226' y='15' width='2' height='2' opacity='0.67'/%3E%3Crect x='131' y='108' width='2' height='2' opacity='0.64'/%3E%3Crect x='14' y='94' width='2' height='2' opacity='0.70'/%3E%3Crect x='238' y='132' width='2' height='2' opacity='0.62'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -117,6 +127,8 @@
 .xm-snow i:nth-child(2) {
   --tile: 360px;
   --fall: 26s;
+  --waft: 5.3s;
+  --drift: 26px;
   --tilt: 7deg;
   --flakes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg fill='%23fff'%3E%3Crect x='101' y='130' width='3' height='3' opacity='0.74'/%3E%3Crect x='189' y='219' width='3' height='3' opacity='0.65'/%3E%3Crect x='163' y='308' width='3' height='3' opacity='0.84'/%3E%3Crect x='184' y='180' width='3' height='3' opacity='0.86'/%3E%3Crect x='141' y='252' width='3' height='3' opacity='0.66'/%3E%3Crect x='125' y='118' width='3' height='3' opacity='0.73'/%3E%3Crect x='313' y='39' width='3' height='3' opacity='0.92'/%3E%3Crect x='144' y='54' width='4' height='4' opacity='0.59'/%3E%3Crect x='78' y='225' width='3' height='3' opacity='0.61'/%3E%3Crect x='211' y='49' width='3' height='3' opacity='0.96'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -124,6 +136,8 @@
 .xm-snow i:nth-child(3) {
   --tile: 480px;
   --fall: 19s;
+  --waft: 4.1s;
+  --drift: 42px;
   --tilt: 10deg;
   --flakes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cg fill='%23fff'%3E%3Crect x='423' y='421' width='4' height='4' opacity='0.96'/%3E%3Crect x='131' y='4' width='4' height='4' opacity='0.66'/%3E%3Crect x='0' y='292' width='5' height='5' opacity='0.65'/%3E%3Crect x='232' y='327' width='4' height='4' opacity='0.66'/%3E%3Crect x='111' y='177' width='4' height='4' opacity='0.95'/%3E%3Crect x='232' y='1' width='5' height='5' opacity='0.96'/%3E%3Crect x='438' y='9' width='4' height='4' opacity='0.96'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -133,17 +147,9 @@
   to { transform: rotate(var(--tilt)) translateY(var(--tile)); }
 }
 
-/* in the storm the same tiles fall fast, thick and sideways */
-.xm-snow--storm {
-  position: absolute;
-  z-index: 2;
-}
-
-.xm-snow.xm-snow--storm i {
-  opacity: 0.8;
-  background-size: calc(var(--tile) / 2);
-  animation-duration: calc(var(--fall) / 6);
-  --tilt: 24deg;
+@keyframes xm-waft {
+  from { translate: calc(var(--drift) * -1) 0; }
+  to { translate: var(--drift) 0; }
 }
 
 /* ---------------------------------------------------------------- pieces */
@@ -165,11 +171,13 @@
 
 .xm-tree .xm-voxel {
   position: relative;
-  transition: transform 0.12s steps(2);
+  transform-origin: 50% 92%;
+  transition: transform 0.6s var(--xm-spring);
 }
 
 .xm-tree.is-poked .xm-voxel {
-  transform: scale(1.06, 0.94) translateY(3%);
+  transform: scale(1.08, 0.88);
+  transition: transform 0.07s ease-out;
 }
 
 .xm-door {
@@ -189,6 +197,27 @@
 
 .xm-tree.is-full .xm-glow {
   scale: 2.4;
+}
+
+.xm-tree [data-part^='o'] {
+  transition: opacity 0.3s ease-out;
+}
+
+/* all lit: a run of light climbs the tree before the storm */
+.xm-tree.is-full [data-part^='o'] {
+  animation: xm-run 0.45s ease-in-out 2;
+}
+
+.xm-tree.is-full [data-part='o1'] { animation-delay: 0.04s; }
+.xm-tree.is-full [data-part='o2'] { animation-delay: 0.08s; }
+.xm-tree.is-full [data-part='o3'] { animation-delay: 0.12s; }
+.xm-tree.is-full [data-part='o4'] { animation-delay: 0.16s; }
+.xm-tree.is-full [data-part='o5'] { animation-delay: 0.2s; }
+.xm-tree.is-full [data-part='o6'] { animation-delay: 0.24s; }
+.xm-tree.is-full [data-part='o7'] { animation-delay: 0.28s; }
+
+@keyframes xm-run {
+  50% { opacity: 0.35; }
 }
 
 .xm-tree [data-part='o0'] { opacity: var(--o0, 0.3); }
@@ -255,7 +284,24 @@
 
 .xm-snowman [data-part='eyes'] {
   transform: translate(var(--lx, 0), var(--ly, 0));
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
   transition: transform 0.15s;
+  animation: xm-blink 5.6s infinite;
+}
+
+@keyframes xm-blink {
+  0%, 46%, 49%, 100% { scale: 1; }
+  47.5% { scale: 1 0.1; }
+}
+
+/* the hat drops into place each time it changes how much it sees */
+.xm-snowman [data-part='hat'] {
+  animation: xm-hat 0.5s var(--xm-spring) backwards;
+}
+
+@keyframes xm-hat {
+  from { transform: translateY(-7px); }
 }
 
 @keyframes xm-sway {
@@ -298,56 +344,33 @@
   overflow: hidden;
   touch-action: none;
   background: linear-gradient(#030712, #0a1630 65%, #13254a);
-  animation: xm-fade-in 0.6s steps(6);
+  animation: xm-fade-in 0.7s ease-out;
+  transition: opacity 0.7s ease-in;
 }
 
-.xm-aurora {
+.xm-aurora,
+.xm-blizzard {
   position: absolute;
-  inset: 0 0 40% 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-.xm-aurora i {
-  position: absolute;
-  left: -30%;
-  width: 160%;
-  height: 34%;
-  top: 8%;
-  border-radius: 50%;
-  background: linear-gradient(90deg, transparent 5%, rgba(93, 255, 138, 0.38) 30%, rgba(74, 200, 255, 0.3) 55%, rgba(180, 108, 255, 0.24) 75%, transparent 95%);
-  filter: blur(30px);
-  mix-blend-mode: screen;
-  transform: skewY(-7deg);
-  animation: xm-aurora 13s ease-in-out infinite alternate;
+.xm-aurora {
+  height: 72%;
+  mask-image: linear-gradient(#000 70%, transparent);
 }
 
-.xm-aurora i:nth-child(2) {
-  top: 22%;
-  height: 26%;
-  opacity: 0.7;
-  animation-duration: 17s;
-  animation-delay: -6s;
-}
-
-.xm-aurora i:nth-child(3) {
-  top: 0;
-  height: 20%;
-  opacity: 0.5;
-  animation-duration: 21s;
-  animation-delay: -11s;
-}
-
-@keyframes xm-aurora {
-  from { transform: translateX(-8%) skewY(-7deg) scaleY(1); }
-  50% { transform: translateX(4%) skewY(-3deg) scaleY(1.3); }
-  to { transform: translateX(10%) skewY(-9deg) scaleY(0.9); }
+.xm-blizzard {
+  z-index: 2;
 }
 
 /* a stepped snowbank for the gifts to land in */
 .xm-drift {
   position: absolute;
   inset: auto 0 0 0;
-  height: 180px;
+  height: 215px;
   z-index: 1;
   background: linear-gradient(#e6edf7, #b9c8dd);
   clip-path: polygon(0 30%, 6% 30%, 6% 18%, 14% 18%, 14% 26%, 22% 26%, 22% 12%, 31% 12%, 31% 22%, 40% 22%, 40% 8%, 49% 8%, 49% 20%, 58% 20%, 58% 14%, 67% 14%, 67% 28%, 75% 28%, 75% 10%, 84% 10%, 84% 22%, 92% 22%, 92% 16%, 100% 16%, 100% 100%, 0 100%);
@@ -361,7 +384,12 @@
   border: 0;
   padding: 0;
   cursor: pointer;
-  animation: xm-gift-fall 2.6s cubic-bezier(0.3, 0.1, 0.5, 1) both;
+  translate: 0 var(--land);
+  transform-origin: 50% 85%;
+  animation:
+    xm-gift-fall 1.7s var(--xm-bounce) var(--wait) backwards,
+    xm-gift-tip 1.7s ease-in-out var(--wait) backwards,
+    xm-gift-land 0.5s ease-out calc(var(--wait) + 1.02s);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -375,52 +403,107 @@
 }
 
 .xm-gift:not(:disabled):hover .xm-voxel {
-  animation: xm-wiggle 0.3s steps(3) infinite;
+  transform-origin: 50% 85%;
+  animation: xm-wiggle 0.5s ease-in-out infinite;
 }
 
 .xm-gift__lid {
   position: absolute;
   inset: 0;
-  animation: xm-lid 0.9s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+  animation: xm-lid 0.95s forwards;
 }
 
 @keyframes xm-gift-fall {
-  0% { transform: translateY(-180px) rotate(-8deg); }
-  35% { transform: translateY(calc(var(--land) * 0.35)) rotate(6deg); }
-  70% { transform: translateY(calc(var(--land) * 0.8)) rotate(-4deg); }
-  88% { transform: translateY(var(--land)) rotate(0); }
-  94% { transform: translateY(calc(var(--land) - 8px)); }
-  100% { transform: translateY(var(--land)); }
+  from { translate: 0 -180px; }
+}
+
+@keyframes xm-gift-tip {
+  0% { rotate: -14deg; }
+  35% { rotate: 9deg; }
+  60% { rotate: -5deg; }
+  72% { rotate: 4deg; }
+  100% { rotate: 0deg; }
+}
+
+@keyframes xm-gift-land {
+  0%, 100% { scale: 1; }
+  22% { scale: 1.12 0.84; }
+  60% { scale: 0.97 1.04; }
+}
+
+/* what was inside lights up as the lid flies off */
+.xm-gift__light {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 260%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 236, 170, 0.75), rgba(255, 211, 77, 0.2) 35%, transparent 68%);
+  mix-blend-mode: screen;
+  animation: xm-gift-light 1.4s ease-out both;
+}
+
+@keyframes xm-gift-light {
+  0% { transform: scale(0.2); opacity: 0; }
+  18% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.75); opacity: 0.25; }
 }
 
 @keyframes xm-lid {
-  to { transform: translate(18%, -90%) rotate(24deg); opacity: 0; }
+  0% { transform: none; animation-timing-function: cubic-bezier(0.15, 0.7, 0.5, 1); }
+  48% { transform: translate(24%, -120%) rotate(70deg); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  100% { transform: translate(58%, -10%) rotate(190deg); opacity: 0; }
 }
 
 @keyframes xm-wiggle {
-  33% { transform: rotate(-3deg); }
-  66% { transform: rotate(3deg); }
+  25% { transform: rotate(-3.5deg); }
+  75% { transform: rotate(3.5deg); }
 }
 
+/* sideways at a steady pace while it rises and falls: two elements, one arc */
 .xm-spark {
   position: absolute;
-  width: 5px;
-  height: 5px;
+  left: 50%;
+  top: 40%;
   pointer-events: none;
-  animation: xm-spark 0.9s steps(9) forwards;
+  animation: xm-spark-x 0.9s cubic-bezier(0.2, 0.6, 0.6, 1) both;
 }
 
-@keyframes xm-spark {
-  from { transform: translate(0, 0); opacity: 1; }
-  to { transform: translate(var(--sx), var(--sy)); opacity: 0; }
+.xm-spark i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  background: var(--c);
+  box-shadow: 0 0 6px var(--c);
+  animation: xm-spark-y 0.9s both;
+}
+
+@keyframes xm-spark-x {
+  to { transform: translateX(var(--sx)); }
+}
+
+@keyframes xm-spark-y {
+  0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); }
+  42% { transform: translateY(var(--sy)); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  100% { transform: translateY(18px) scale(0.4); opacity: 0; }
 }
 
 .xm-fireworks {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: linear-gradient(rgb(3 7 18 / 0.9), rgb(10 22 48 / 0.75));
-  animation: xm-fade-in 0.6s steps(6);
+  background: linear-gradient(rgb(3 7 18 / 0.97), rgb(10 22 48 / 0.9));
+  animation: xm-fade-in 0.7s ease-out;
+  transition: opacity 0.5s ease-in;
+}
+
+.xm-storm.is-leaving,
+.xm-fireworks.is-leaving {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .xm-fireworks canvas {
@@ -454,14 +537,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .xm-snow,
-  .xm-spark {
+  .xm-spark,
+  .xm-gift__light {
     display: none;
   }
 
   .xm-lit [data-part],
   .xm-bulb,
   .xm-snowman,
-  .xm-aurora i,
+  .xm-snowman [data-part],
+  .xm-tree.is-full [data-part],
   .xm-storm,
   .xm-fireworks,
   .xm-gift:not(:disabled):hover .xm-voxel {
@@ -470,7 +555,6 @@
 
   .xm-gift {
     animation: none;
-    transform: translateY(var(--land));
   }
 
   .xm-gift__lid {

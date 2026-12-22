@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
     :key="bat.id"
     class="hw-burst"
     aria-hidden="true"
-    :style="{ left: `${bat.x}px`, top: `${bat.y}px`, width: `${bat.size}px`, '--dx': bat.dx, '--dy': bat.dy, animationDelay: bat.delay }"
+    :style="{ left: `${bat.x}px`, top: `${bat.y}px`, width: `${bat.size}px`, '--dx': bat.dx, '--dy': bat.dy, '--wait': bat.delay }"
   >
     <div class="hw-frames is-moving">
       <Voxel name="bat" />

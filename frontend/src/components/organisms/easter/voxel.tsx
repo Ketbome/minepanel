@@ -11,6 +11,9 @@ export type ModelName = keyof typeof art;
 
 const model = (name: ModelName) => art[name] as Model;
 
+// the paints of a model, for the shell pieces it breaks into
+export const colorsOf = (name: ModelName) => [...new Set(model(name).runs.filter(([part]) => part === 'body').map(([, fill]) => fill))];
+
 export const EGG_NAMES = ['eggMint', 'eggLilac', 'eggButter', 'eggSky', 'eggRose', 'eggPeach'] as const;
 
 interface VoxelProps {

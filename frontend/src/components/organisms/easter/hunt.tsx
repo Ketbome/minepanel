@@ -6,7 +6,7 @@ import { useLanguage } from '@/lib/hooks/useLanguage';
 import { cn } from '@/lib/utils';
 import { EGG_PAGES, type EggPage, useHuntStore } from './hunt-store';
 import { fanfare, found as foundSound } from './sound';
-import { EGG_NAMES, Voxel } from './voxel';
+import { colorsOf, EGG_NAMES, Voxel } from './voxel';
 
 function pageOf(path: string): EggPage | null {
   if (path === '/dashboard' || path.startsWith('/dashboard/home')) return 'home';
@@ -25,6 +25,14 @@ const SPOTS: CSSProperties[] = ['24%', '36%', '48%', '60%', '72%', '84%'].map((t
 
 const NEWS_MS = { start: 5000, found: 2500, done: 6500 };
 
+const POP_MS = 700;
+// shells fly up and away from the window's edge, then fall
+const SHELLS = Array.from({ length: 14 }, (_, i) => {
+  const angle = Math.PI * (0.55 + (i / 13) * 0.75);
+  const reach = 34 + ((i * 7) % 5) * 11;
+  return { '--sx': `${Math.cos(angle) * reach}px`, '--sy': `${-Math.sin(angle) * reach - 14}px`, '--turn': `${(i % 2 ? 1 : -1) * (140 + i * 20)}deg` } as CSSProperties;
+});
+
 function Egg({ page, year }: { readonly page: EggPage; readonly year: number }) {
   const { t } = useLanguage();
   const find = useHuntStore((s) => s.find);
@@ -36,7 +44,7 @@ function Egg({ page, year }: { readonly page: EggPage; readonly year: number }) 
     if (popping) return;
     setPopping(true);
     foundSound();
-    window.setTimeout(() => find(page), 450);
+    window.setTimeout(() => find(page), POP_MS);
   };
 
   return (
@@ -48,6 +56,15 @@ function Egg({ page, year }: { readonly page: EggPage; readonly year: number }) 
       aria-label={t('easterEgg')}
     >
       <Voxel name={EGG_NAMES[index]} />
+      {popping &&
+        SHELLS.map((shell, i) => {
+          const paints = colorsOf(EGG_NAMES[index]);
+          return (
+            <span key={i} className="ea-shell" style={shell}>
+              <i style={{ background: paints[(i * 5) % paints.length] }} />
+            </span>
+          );
+        })}
     </button>
   );
 }
