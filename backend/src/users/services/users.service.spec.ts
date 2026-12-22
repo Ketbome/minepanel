@@ -194,8 +194,31 @@ describe('UsersService', () => {
     it('links an existing user by email', async () => {
       const u = user();
       usersRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(u);
-      await service.findOrProvisionOidcUser({ sub: 'sub-2', email: 'Alice@Example.com' });
+      await service.findOrProvisionOidcUser({ sub: 'sub-2', email: 'Alice@Example.com', emailVerified: true });
       expect(usersRepo.save).toHaveBeenCalledWith(expect.objectContaining({ id: 1, oidcSubject: 'sub-2' }));
+    });
+
+    it('does not link an existing account on an unverified email', async () => {
+      usersRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(user({ role: 'ADMIN' }));
+      await expect(service.findOrProvisionOidcUser({ sub: 'sub-2', email: 'alice@example.com', emailVerified: false })).rejects.toThrow('did not verify');
+      expect(usersRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('never replaces an existing single sign-on link', async () => {
+      const admin = user({ role: 'ADMIN', oidcSubject: 'sub-1' });
+      usersRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(admin);
+      await expect(service.findOrProvisionOidcUser({ sub: 'sub-2', email: 'alice@example.com', emailVerified: true })).rejects.toThrow('already linked');
+      expect(admin.oidcSubject).toBe('sub-1');
+      expect(usersRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('stores the email of a new account only when it is verified', async () => {
+      usersRepo.count.mockResolvedValue(3);
+      await service.findOrProvisionOidcUser({ sub: 'sub-4', email: 'x@example.com' });
+      expect(usersRepo.create).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'x', email: null }));
+
+      await service.findOrProvisionOidcUser({ sub: 'sub-5', email: 'y@example.com', emailVerified: true });
+      expect(usersRepo.create).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'y', email: 'y@example.com' }));
     });
 
     it('rejects a disabled user matched by email', async () => {

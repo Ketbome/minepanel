@@ -15,6 +15,7 @@ interface OidcTransaction {
 interface OidcProfile {
   sub: string;
   email?: string | null;
+  emailVerified: boolean;
   username?: string | null;
 }
 
@@ -94,6 +95,7 @@ export class OidcService {
     return {
       sub: String(claims.sub),
       email: typeof claims.email === 'string' ? claims.email : null,
+      emailVerified: claims.email_verified === true,
       username: this.pickUsername(claims),
     };
   }

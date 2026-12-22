@@ -1,4 +1,4 @@
-import { Controller, Get, NotFoundException, Req, Res } from '@nestjs/common';
+import { Controller, Get, Logger, NotFoundException, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import { Public } from '../decorators/public.decorator';
@@ -11,6 +11,8 @@ import { SessionOnly } from '../decorators/session-only.decorator';
 @Controller('auth/oidc')
 @SessionOnly()
 export class OidcController {
+  private readonly logger = new Logger(OidcController.name);
+
   constructor(
     private readonly oidcService: OidcService,
     private readonly authService: AuthService,
@@ -56,7 +58,8 @@ export class OidcController {
       });
 
       res.redirect(`${frontendUrl}/dashboard/home`);
-    } catch {
+    } catch (error) {
+      this.logger.warn(`Single sign-on failed: ${(error as Error).message}`);
       res.clearCookie(OIDC_TX_COOKIE);
       res.redirect(`${frontendUrl}/?ssoError=1`);
     }

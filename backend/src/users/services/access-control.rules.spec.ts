@@ -46,6 +46,7 @@ describe('AccessControlService rules', () => {
     expect(service.canAccessServer(scoped, 'a')).toBe(true);
     expect(service.canAccessServer(scoped, 'b')).toBe(false);
     expect(service.canAccessServer(withPerms({ accessAllServers: true }), 'z')).toBe(true);
+    expect(service.canAccessServer(withPerms({ accessAllServers: true }), '../data')).toBe(false);
     expect(service.getVisibleServerIds(scoped, ['a', 'b'])).toEqual(['a']);
     expect(service.getVisibleServerIds(withPerms({ accessAllServers: true }), ['a', 'b'])).toEqual(['a', 'b']);
 

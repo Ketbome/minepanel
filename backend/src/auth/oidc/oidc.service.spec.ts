@@ -81,9 +81,9 @@ describe('OidcService', () => {
   it('exchanges the code and maps the claims to a profile', async () => {
     jwtService.verify.mockReturnValue({ state: 'state', nonce: 'nonce', codeVerifier: 'verifier' });
     const url = new URL('https://api.example.com/auth/oidc/callback?code=abc&state=state');
-    client.authorizationCodeGrant.mockResolvedValue({ claims: () => ({ sub: 42, email: 'a@x.com', preferred_username: 'alice' }) });
+    client.authorizationCodeGrant.mockResolvedValue({ claims: () => ({ sub: 42, email: 'a@x.com', email_verified: true, preferred_username: 'alice' }) });
 
-    expect(await service.handleCallback(url, 'tx')).toEqual({ sub: '42', email: 'a@x.com', username: 'alice' });
+    expect(await service.handleCallback(url, 'tx')).toEqual({ sub: '42', email: 'a@x.com', emailVerified: true, username: 'alice' });
     expect(client.authorizationCodeGrant).toHaveBeenCalledWith('configuration', url, {
       pkceCodeVerifier: 'verifier',
       expectedState: 'state',
@@ -91,8 +91,8 @@ describe('OidcService', () => {
       idTokenExpected: true,
     });
 
-    client.authorizationCodeGrant.mockResolvedValue({ claims: () => ({ sub: 'x', nickname: 'nick', email: 7 }) });
-    expect(await service.handleCallback(url, 'tx')).toEqual({ sub: 'x', email: null, username: 'nick' });
+    client.authorizationCodeGrant.mockResolvedValue({ claims: () => ({ sub: 'x', nickname: 'nick', email: 7, email_verified: 'true' }) });
+    expect(await service.handleCallback(url, 'tx')).toEqual({ sub: 'x', email: null, emailVerified: false, username: 'nick' });
 
     client.authorizationCodeGrant.mockResolvedValue({ claims: () => ({ sub: 'x', name: 'Full Name' }) });
     expect((await service.handleCallback(url, 'tx')).username).toBe('Full Name');

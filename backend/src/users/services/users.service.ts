@@ -142,7 +142,7 @@ export class UsersService {
     return savedAdmin;
   }
 
-  async findOrProvisionOidcUser(profile: { sub: string; email?: string | null; username?: string | null }): Promise<Users> {
+  async findOrProvisionOidcUser(profile: { sub: string; email?: string | null; emailVerified?: boolean; username?: string | null }): Promise<Users> {
     const existingBySubject = await this.usersRepo.findOne({ where: { oidcSubject: profile.sub } });
     if (existingBySubject) {
       if (!existingBySubject.isActive) {
@@ -158,6 +158,14 @@ export class UsersService {
         if (!existingByEmail.isActive) {
           throw new UnauthorizedException('User account is disabled');
         }
+        // The email only proves who is signing in when the provider verified it, and an account
+        // already linked belongs to that identity: replacing it would hand the account over.
+        if (!profile.emailVerified) {
+          throw new UnauthorizedException('The identity provider did not verify the email of an existing account');
+        }
+        if (existingByEmail.oidcSubject) {
+          throw new UnauthorizedException('The account is already linked to another single sign-on identity');
+        }
         existingByEmail.oidcSubject = profile.sub;
         return this.usersRepo.save(existingByEmail);
       }
@@ -168,7 +176,7 @@ export class UsersService {
 
     const user = this.usersRepo.create({
       username,
-      email: normalizedEmail,
+      email: profile.emailVerified ? normalizedEmail : null,
       password: null,
       oidcSubject: profile.sub,
       role: isFirstUser ? 'ADMIN' : 'USER',

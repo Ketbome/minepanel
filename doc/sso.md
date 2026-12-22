@@ -42,13 +42,19 @@ Minepanel**.
 flowchart TD
     S{"sub known?"} -->|yes| U["Sign in as that user"]
     S -->|no| E{"Email matches?"}
-    E -->|yes| K["Link and sign in"]
+    E -->|yes| V{"Verified and not linked?"}
+    V -->|yes| K["Link and sign in"]
+    V -->|no| R["Rejected"]
     E -->|no| F{"First user?"}
     F -->|yes| A["New ADMIN"]
     F -->|no| N["New USER, no access"]
 ```
 
 - A matched account that is disabled is rejected.
+- An existing account is linked by email only when the provider sends `email_verified: true` in
+  the ID token, and only if it has no SSO identity yet. Accounts already linked keep working
+  whatever the provider sends.
+- A new account keeps the provider's email only when it is verified; otherwise an admin can set it.
 - The bootstrap admin gets full access. Every later SSO user is a regular `USER` with **no
   permissions** until an admin grants access under **Settings → Roles & Access**.
 - To give an SSO account full rights, an admin flips its **Administrator** switch under
@@ -150,4 +156,6 @@ The setting is stored in the database when saved from the panel, so it **overrid
 | --- | --- | --- |
 | No SSO button | One of the four required values is missing | Set issuer, client ID, secret and redirect URI; if they come from `.env`, recreate the backend (`docker compose up -d`). `GET /auth/setup-status` must return `sso.enabled: true` |
 | Back on login with `?ssoError=1` | Callback failed: state/nonce mismatch, expired transaction, clock skew or wrong redirect URI | `OIDC_REDIRECT_URI` must match the provider exactly; sync backend and provider clocks |
+| `?ssoError=1` and the backend log says the email was not verified | The provider sends `email_verified: false` or omits it | Mark the address as verified in the provider. In Authentik, use an `email` scope mapping that returns `email_verified: True`, only if users cannot edit their own email |
+| `?ssoError=1` and the log says the account is already linked | The provider sent a new `sub`: another provider, or a recreated user | [Reset the link](/administration#reset-an-sso-link) |
 | `disabled` account | The matched Minepanel user is inactive | Re-enable it under **Settings → Roles & Access** |

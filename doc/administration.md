@@ -118,6 +118,19 @@ Setting `OIDC_DISABLE_PASSWORD_LOGIN=false` in `.env` does not help here: values
 **Settings -> Integrations** are stored in the database and take precedence over the
 environment.
 
+### Reset an SSO Link
+
+An account stays tied to the first SSO identity that signed in to it. After moving to another
+provider, clear the link so the next sign-in with the same verified email links again:
+
+```bash
+docker compose stop backend
+sqlite3 data/minepanel.db "UPDATE users SET oidc_subject = NULL WHERE username = 'alice';"
+docker compose start backend
+```
+
+With a named volume, run it in a throwaway container as shown above.
+
 ## Roles and User Access
 
 ![Roles & Access: invitations, permission switches and server access](/img/administration.webp)
