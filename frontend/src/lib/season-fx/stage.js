@@ -22,26 +22,35 @@ export function stage(canvas, draw, { cell = 0 } = {}) {
     canvas.width = Math.max(1, Math.round(width * size.ratio));
     canvas.height = Math.max(1, Math.round(height * size.ratio));
   };
-  fit();
-  window.addEventListener('resize', fit);
-
   let last = 0;
   let elapsed = 0;
   let frame = 0;
-  const tick = (now) => {
-    const ms = last ? Math.min(50, now - last) : 0;
-    last = now;
-    elapsed += ms;
+  let running = true;
+  const paint = (ms) => {
     ctx.setTransform(size.ratio, 0, 0, size.ratio, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, size.width, size.height);
-    if (draw(ctx, size, ms / 16.67, elapsed) !== false) frame = requestAnimationFrame(tick);
+    running = draw(ctx, size, ms / 16.67, elapsed) !== false;
   };
+  const tick = (now) => {
+    const ms = last ? Math.min(50, now - last) : 0;
+    last = now;
+    elapsed += ms;
+    paint(ms);
+    if (running) frame = requestAnimationFrame(tick);
+  };
+  // resizing clears the canvas, and the still frame of reduced motion has no next one
+  const onResize = () => {
+    fit();
+    if (!running && prefersStill()) paint(0);
+  };
+  fit();
+  window.addEventListener('resize', onResize);
   frame = requestAnimationFrame(tick);
 
   return () => {
     cancelAnimationFrame(frame);
-    window.removeEventListener('resize', fit);
+    window.removeEventListener('resize', onResize);
   };
 }

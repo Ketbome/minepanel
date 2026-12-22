@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { aurora } from '../season/fx/aurora';
 import { fireworks } from '../season/fx/fireworks';
 import { snow } from '../season/fx/snow';
+import { prefersStill } from '../season/fx/stage';
 import { date, phase } from '../season/season';
 import { jingle } from './sound';
 import './christmas.css';
@@ -31,8 +32,8 @@ const start = async () => {
   jingle();
   flurry.value = true;
   await nextTick();
-  // the still frame of reduced motion never ends by itself, so the timer always runs
-  timer = setTimeout(end, show.value ? SHOW_MS + 9000 : FLURRY_MS);
+  // the fireworks end by themselves, except the still frame of reduced motion
+  if (!show.value || prefersStill()) timer = setTimeout(end, FLURRY_MS);
   if (show.value) {
     const year = date.value.getFullYear() + (date.value.getMonth() === 11 ? 1 : 0);
     stops = [fireworks(show.value, { year, showMs: SHOW_MS, onDone: end }).stop];

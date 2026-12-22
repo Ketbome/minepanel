@@ -14,7 +14,13 @@
 
 /* a spring that overshoots once; browsers without linear() get a plain ease */
 :root[data-season='party'] {
-  --pa-spring: linear(0, 0.29, 0.598, 0.86, 1.045, 1.148, 1.184, 1.171, 1.131, 1.083, 1.038, 1.004, 0.982, 0.973, 0.972, 0.977, 0.984, 0.991, 0.997, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+  --pa-spring: ease;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root[data-season='party'] {
+    --pa-spring: linear(0, 0.29, 0.598, 0.86, 1.045, 1.148, 1.184, 1.171, 1.131, 1.083, 1.038, 1.004, 0.982, 0.973, 0.972, 0.977, 0.984, 0.991, 0.997, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+  }
 }
 
 .pa-voxel {
