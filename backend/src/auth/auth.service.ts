@@ -263,6 +263,8 @@ export class AuthService {
     }
 
     passwordResetToken.user.password = await bcrypt.hash(password, 12);
+    // The link was sent to that address
+    passwordResetToken.user.emailVerified = true;
     await this.passwordResetTokenRepo.manager.save(passwordResetToken.user);
 
     const usedAt = new Date();

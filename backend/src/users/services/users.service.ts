@@ -100,6 +100,7 @@ export class UsersService {
       ...dto,
       username: dto.username.trim(),
       email: dto.email ? this.normalizeEmail(dto.email) : null,
+      emailVerified: true,
       password: hashedPassword,
       role: 'USER',
       isActive: true,
@@ -125,6 +126,7 @@ export class UsersService {
     const admin = this.usersRepo.create({
       username: dto.username.trim(),
       email: this.normalizeEmail(dto.email),
+      emailVerified: true,
       password: hashedPassword,
       role: 'ADMIN',
       isActive: true,
@@ -166,6 +168,10 @@ export class UsersService {
         if (existingByEmail.oidcSubject) {
           throw new UnauthorizedException('The account is already linked to another single sign-on identity');
         }
+        // Someone else may have signed up with this address and would keep their password.
+        if (!this.isEmailVerified(existingByEmail)) {
+          throw new UnauthorizedException('The email of the existing account was never confirmed in Minepanel');
+        }
         existingByEmail.oidcSubject = profile.sub;
         return this.usersRepo.save(existingByEmail);
       }
@@ -177,6 +183,7 @@ export class UsersService {
     const user = this.usersRepo.create({
       username,
       email: profile.emailVerified ? normalizedEmail : null,
+      emailVerified: true,
       password: null,
       oidcSubject: profile.sub,
       role: isFirstUser ? 'ADMIN' : 'USER',
@@ -216,6 +223,7 @@ export class UsersService {
     Object.assign(user, {
       ...dto,
       email: dto.email === undefined ? user.email : this.normalizeEmail(dto.email),
+      emailVerified: dto.email === undefined ? user.emailVerified : true,
     });
     return this.usersRepo.save(user);
   }
@@ -231,6 +239,7 @@ export class UsersService {
     Object.assign(user, {
       ...dto,
       email: dto.email === undefined ? user.email : this.normalizeEmail(dto.email),
+      emailVerified: dto.email === undefined ? user.emailVerified : true,
     });
     return this.usersRepo.save(user);
   }
@@ -339,7 +348,7 @@ export class UsersService {
 
     await this.ensureUniqueEmail(nextEmail, user.id);
 
-    if (user.email === nextEmail) {
+    if (user.email === nextEmail && this.isEmailVerified(user)) {
       return { requiresConfirmation: false, user };
     }
 
@@ -350,6 +359,7 @@ export class UsersService {
         throw new BadRequestException('Email changes need SMTP to confirm the new address; ask an admin to change it');
       }
       user.email = nextEmail;
+      user.emailVerified = true;
       return {
         requiresConfirmation: false,
         user: await this.usersRepo.save(user),
@@ -398,6 +408,7 @@ export class UsersService {
     const user = await this.getRequiredUserById(userId);
     await this.ensureUniqueEmail(pendingChange.newEmail, user.id);
     user.email = pendingChange.newEmail;
+    user.emailVerified = true;
 
     const updatedUser = await this.usersRepo.save(user);
     pendingChange.usedAt = new Date();
@@ -490,6 +501,7 @@ export class UsersService {
     const user = this.usersRepo.create({
       username: dto.username.trim(),
       email: invitation.email ?? this.normalizeEmail(dto.email),
+      emailVerified: !!invitation.email,
       password: hashedPassword,
       role: invitation.role,
       isActive: true,
@@ -581,6 +593,11 @@ export class UsersService {
     await this.usersRepo.manager.update(RefreshToken, { userId, revoked: false, ...keep }, { revoked: true });
 
     return { message: 'Password changed successfully' };
+  }
+
+  // Admins from before the column are trusted, so the update cannot lock anyone out of the panel.
+  private isEmailVerified(user: Users): boolean {
+    return user.emailVerified ?? user.role === 'ADMIN';
   }
 
   private normalizeEmail(email?: string | null): string | null {

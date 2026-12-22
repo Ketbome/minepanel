@@ -31,6 +31,7 @@ const user = (overrides: Partial<Users> = {}): Users =>
     id: 1,
     username: 'alice',
     email: 'alice@example.com',
+    emailVerified: true,
     password: 'hashed:secret',
     oidcSubject: null,
     role: 'USER',
@@ -202,6 +203,22 @@ describe('UsersService', () => {
       usersRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(user({ role: 'ADMIN' }));
       await expect(service.findOrProvisionOidcUser({ sub: 'sub-2', email: 'alice@example.com', emailVerified: false })).rejects.toThrow('did not verify');
       expect(usersRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an unconfirmed email', { emailVerified: false }],
+      ['an unconfirmed email of an admin', { emailVerified: false, role: 'ADMIN' as const }],
+      ['an account from before the column', { emailVerified: null }],
+    ])('does not link %s', async (_, overrides) => {
+      usersRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(user(overrides));
+      await expect(service.findOrProvisionOidcUser({ sub: 'sub-2', email: 'alice@example.com', emailVerified: true })).rejects.toThrow('never confirmed');
+      expect(usersRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('links an admin from before the column', async () => {
+      usersRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(user({ emailVerified: null, role: 'ADMIN' }));
+      await service.findOrProvisionOidcUser({ sub: 'sub-2', email: 'alice@example.com', emailVerified: true });
+      expect(usersRepo.save).toHaveBeenCalledWith(expect.objectContaining({ oidcSubject: 'sub-2' }));
     });
 
     it('never replaces an existing single sign-on link', async () => {
@@ -409,6 +426,12 @@ describe('UsersService', () => {
       expect(pendingEmailRepo.delete).toHaveBeenCalledWith(1);
     });
 
+    it('sends a code for the current email while it is unconfirmed', async () => {
+      usersRepo.findOne.mockResolvedValue(user({ emailVerified: false }));
+      const result = await service.requestEmailChange(1, { email: 'alice@example.com' });
+      expect(result).toEqual({ requiresConfirmation: true, pendingEmail: 'alice@example.com' });
+    });
+
     it('confirmEmailChange rejects missing, expired and wrong codes', async () => {
       await expect(service.confirmEmailChange(1, '123456')).rejects.toThrow(BadRequestException);
 
@@ -546,7 +569,7 @@ describe('UsersService', () => {
 
       const created = await service.acceptInvitation('t', { username: ' newbie ', password: 'secret12', email: 'ignored@example.com' });
 
-      expect(usersRepo.create).toHaveBeenCalledWith(expect.objectContaining({ username: 'newbie', email: 'inv@example.com', permissions: DEFAULT_USER_PERMISSIONS, serverAccess: ['s1'] }));
+      expect(usersRepo.create).toHaveBeenCalledWith(expect.objectContaining({ username: 'newbie', email: 'inv@example.com', emailVerified: true, permissions: DEFAULT_USER_PERMISSIONS, serverAccess: ['s1'] }));
       expect(settingsRepo.save).toHaveBeenCalledWith({ userId: 1 });
       expect(invitationsRepo.save).toHaveBeenCalledWith(expect.objectContaining({ usedAt: expect.any(Date) }));
       expect(created.id).toBe(1);
@@ -555,7 +578,7 @@ describe('UsersService', () => {
     it('acceptInvitation falls back to the submitted email', async () => {
       invitationsRepo.findOne.mockResolvedValue({ usedAt: null, expiresAt: new Date(Date.now() + 1000), email: null, role: 'USER' });
       await service.acceptInvitation('t', { username: 'n', password: 'secret12', email: 'Mine@Example.com' });
-      expect(usersRepo.create).toHaveBeenCalledWith(expect.objectContaining({ email: 'mine@example.com' }));
+      expect(usersRepo.create).toHaveBeenCalledWith(expect.objectContaining({ email: 'mine@example.com', emailVerified: false }));
     });
 
     it('getInvitationLink rotates the token', async () => {

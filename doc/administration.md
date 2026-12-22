@@ -321,6 +321,25 @@ SMTP_FROM=Minepanel <no-reply@example.com>
 | Configured | Everyone | **Settings → Account**: enter the new address, then the code sent to it (valid 15 minutes) |
 | Not configured | Admins only, applied immediately | Other accounts ask an admin or a `manageUsers` operator |
 
+### Confirmed Emails
+
+SSO links an existing account only when its email is confirmed. It counts as confirmed when an
+admin or a `manageUsers` operator set it, the invitation was created for that address, or the
+user proved it with a code or a password reset link. An email typed by the user in an open
+invitation does not count.
+
+Accounts created before this check: `ADMIN` accounts count as confirmed, and the others confirm
+their email once before their first SSO sign-in. Accounts already linked are not affected.
+
+- **With SMTP:** the user opens **Settings → Account**, saves the same email and enters the code.
+- **Without SMTP:** check that the address belongs to that person, then:
+
+```bash
+docker compose stop backend
+sqlite3 data/minepanel.db "UPDATE users SET email_verified = 1 WHERE username = 'alice';"
+docker compose start backend
+```
+
 ## Audit Log
 
 **Settings → Audit** records important account and server actions, filterable by user, action,
