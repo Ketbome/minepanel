@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, PowerIcon, RefreshCw, FolderOpen, Trash2, Zap } from "lucide-react";
@@ -7,7 +6,8 @@ import { useLanguage } from "@/lib/hooks/useLanguage";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useState } from "react";
 import { ServerConnectionInfo } from "@/components/molecules/ServerConnectionInfo";
-import { getStatusIcon, getStatusBadgeClass } from "@/lib/utils/server-status";
+import { StatusSlot } from "@/components/molecules/StatusSlot";
+import { getStatusBadgeClass } from "@/lib/utils/server-status";
 import { ServerEdition } from "@/lib/types/types";
 import { ServerRuntimeChips } from "@/components/molecules/ServerRuntimeChips";
 
@@ -62,9 +62,7 @@ export function ServerPageHeader({ serverId, serverName, serverStatus, serverPor
         <Link href="/dashboard/servers" className="mc-iconbtn shrink-0" aria-label={t("dashboard")} title={t("dashboard")}>
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <div className="mc-slot size-9 shrink-0 flex items-center justify-center">
-          <Image src={getStatusIcon(serverStatus)} alt="" width={26} height={26} className="pixelated object-contain" />
-        </div>
+        <StatusSlot status={serverStatus} alt="" className="size-9" />
         <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-100 font-minecraft truncate">{serverId}</h1>
         <Badge variant="outline" className={`px-2.5 py-0.5 ${getStatusBadgeClass(serverStatus)}`}>
           {serverStatus === "starting" ? (

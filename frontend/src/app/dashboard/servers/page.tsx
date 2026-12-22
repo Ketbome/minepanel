@@ -64,7 +64,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import Link from 'next/link';
 import { useLanguage } from '@/lib/hooks/useLanguage';
-import { getStatusBadgeClass, getStatusColor, getStatusIcon } from '@/lib/utils/server-status';
+import { getStatusBadgeClass, getStatusColor } from '@/lib/utils/server-status';
 import { usePolling } from '@/lib/hooks/usePolling';
 import { useStatusStream } from '@/lib/hooks/useStatusStream';
 import { favoritesFirst, useFavoritesStore } from '@/lib/store/favorites-store';
@@ -74,6 +74,7 @@ import { TranslationKey } from '@/lib/translations';
 import { getCurrentUser } from '@/services/users/users.service';
 import { getProxyMappings, getProxyStatus } from '@/services/network.service';
 import { PageTitle } from '@/components/molecules/PageTitle';
+import { StatusSlot } from '@/components/molecules/StatusSlot';
 
 // Square like the inventory slots; pulse only without reduced motion; visible in forced colors.
 const placeholder = 'rounded-none motion-reduce:animate-none forced-colors:bg-[GrayText] forced-color-adjust-none';
@@ -699,7 +700,7 @@ function Dashboard() {
                   {/* Single direct child: `.mc-panel > *` forces position/z-index,
                       which would break the stretched link if applied to it. */}
                   <div className="flex items-stretch">
-                    <div className={`w-1.5 shrink-0 ${getStatusColor(server.status)}`}></div>
+                    <div className={`w-1.5 shrink-0 transition-colors duration-500 ${getStatusColor(server.status)}`}></div>
 
                     <Link
                       href={`/dashboard/servers/${server.id}`}
@@ -709,15 +710,7 @@ function Dashboard() {
 
                     <div className="flex flex-1 min-w-0 flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4">
                       <div className="flex items-center gap-3 min-w-0 flex-1 basis-56">
-                        <div className="mc-slot relative w-10 h-10 flex items-center justify-center shrink-0">
-                          <Image
-                            src={getStatusIcon(server.status)}
-                            alt="Server Status"
-                            width={26}
-                            height={26}
-                            className="pixelated object-contain"
-                          />
-                        </div>
+                        <StatusSlot status={server.status} alt="Server Status" />
                         <div className="min-w-0">
                           <p
                             className="text-gray-100 font-minecraft text-sm leading-tight group-hover:text-emerald-400 transition-colors truncate"

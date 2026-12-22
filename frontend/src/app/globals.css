@@ -536,6 +536,12 @@
   animation: toast-slide-in 0.3s ease-out;
 }
 
+/* One voice for UI motion: things arrive fast and settle, and leave faster */
+:root {
+  --mc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --mc-ease-in: cubic-bezier(0.5, 0, 0.9, 0.5);
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -548,7 +554,7 @@
 @keyframes fade-in-up {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -567,11 +573,71 @@
 }
 
 .animate-fade-in {
-  animation: fade-in 0.25s ease-out;
+  animation: fade-in 0.2s ease-out;
 }
 
 .animate-fade-in-up {
-  animation: fade-in-up 0.3s ease-out both;
+  animation: fade-in-up 0.42s var(--mc-ease-out) both;
+}
+
+/* A tab's content follows the click; the tab itself has already changed */
+[data-slot="tabs-content"][data-state="active"] {
+  animation: tab-in 0.26s var(--mc-ease-out);
+}
+
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-state="open"] {
+  animation-duration: 0.3s;
+  animation-timing-function: var(--mc-ease-out);
+}
+
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-state="closed"] {
+  animation-duration: 0.14s;
+  animation-timing-function: var(--mc-ease-in);
+}
+
+/* A server that starts or stops: its icon pops and a ring leaves the slot, once */
+.mc-status-pop {
+  animation: status-pop 0.5s var(--mc-ease-out);
+}
+
+@keyframes status-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.mc-status-ring {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: status-ring 0.8s var(--mc-ease-out);
+}
+
+@keyframes status-ring {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
 }
 
 .stagger-1 {
@@ -619,14 +685,11 @@
 }
 
 @keyframes loading-bar {
-  0% {
-    width: 0%;
+  from {
+    transform: translateX(-100%);
   }
-  50% {
-    width: 100%;
-  }
-  100% {
-    width: 0%;
+  to {
+    transform: translateX(250%);
   }
 }
 
@@ -635,7 +698,8 @@
 }
 
 .animate-loading-bar {
-  animation: loading-bar 2.5s ease-in-out infinite;
+  width: 40%;
+  animation: loading-bar 1.6s ease-in-out infinite;
 }
 
 /* End portal easter egg animations */
@@ -756,7 +820,7 @@
   border-radius: 0;
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.22), inset -2px -2px 0 rgba(0, 0, 0, 0.45), 0 4px 0 rgba(0, 0, 0, 0.45);
   cursor: pointer;
-  transition: filter 0.12s ease, transform 0.05s ease, box-shadow 0.05s ease;
+  transition: filter 0.15s ease, transform 0.22s var(--mc-ease-out), box-shadow 0.22s var(--mc-ease-out);
 }
 
 .mc-btn:hover {
@@ -764,6 +828,7 @@
 }
 
 .mc-btn:active {
+  transition-duration: 0.04s;
   transform: translateY(3px);
   box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.4), inset -2px -2px 0 rgba(255, 255, 255, 0.12);
 }
@@ -832,7 +897,7 @@
   position: relative;
   height: 100%;
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
-  transition: width 0.6s ease;
+  transition: width 0.6s var(--mc-ease-out), background-color 0.4s ease;
 }
 
 .mc-bar__fill::after {
@@ -893,7 +958,7 @@
   border-radius: 0 !important;
   box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.2), inset -2px -2px 0 rgba(0, 0, 0, 0.42), 0 3px 0 rgba(0, 0, 0, 0.4);
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
-  transition: filter 0.12s ease, transform 0.05s ease, box-shadow 0.05s ease;
+  transition: filter 0.15s ease, transform 0.22s var(--mc-ease-out), box-shadow 0.22s var(--mc-ease-out);
 }
 /* Dark label on the acid primary: the bevel's drop shadow only smears it. */
 .mc-bevel.text-gray-950,
@@ -904,6 +969,7 @@
   filter: brightness(1.12);
 }
 .mc-bevel:active {
+  transition-duration: 0.04s;
   transform: translateY(2px);
   box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.38), inset -2px -2px 0 rgba(255, 255, 255, 0.1);
 }
@@ -1064,6 +1130,37 @@
   .mc-glint::after {
     animation: none;
     background-position: 40% 0;
+  }
+
+  /* what arrives still fades in, it just does not travel */
+  .animate-fade-in-up,
+  [data-slot="tabs-content"][data-state="active"] {
+    animation-name: fade-in;
+  }
+
+  .animate-float,
+  .animate-float-delay-1,
+  .animate-float-delay-2,
+  .animate-slot-glint,
+  .animate-spin-slow,
+  .mc-status-pop,
+  .mc-status-ring {
+    animation: none;
+  }
+
+  .animate-loading-bar {
+    width: 100%;
+    animation: fade-in 1.6s ease-in-out infinite alternate;
+  }
+
+  /* menus, dialogs and tooltips: the fade stays, the zoom and the slide go */
+  [data-state] {
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
   }
 }
 
