@@ -365,16 +365,16 @@ function HomeContent() {
 
         <main className="relative z-10 flex flex-1 flex-col items-center justify-center p-6">
           <m.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="mx-auto w-full max-w-md"
           >
             <div className="mb-8 space-y-4 text-center">
               <m.h1
-                initial={{ opacity: 0, y: -20 }}
+                initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.2 }}
+                transition={{ duration: 0.45, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
                 className="font-minecraft text-5xl font-bold text-gray-100"
               >
                 {t('welcome')}
@@ -382,7 +382,7 @@ function HomeContent() {
               <m.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.4 }}
+                transition={{ duration: 0.3, delay: 0.14 }}
                 className="text-lg text-gray-200"
               >
                 {view === 'setup' ? t('setupWelcomeDescription') : view === 'invite' ? t('acceptInvitationDesc') : t('welcomeDescription')}
@@ -390,9 +390,9 @@ function HomeContent() {
             </div>
 
             <m.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.3, duration: 0.4 }}
+              transition={{ delay: 0.1, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="relative"
             >
               <div className="absolute bottom-0 right-full mr-8 hidden w-28 lg:block">

@@ -131,6 +131,8 @@ Design system (Minecraft GUI, converged with the docs brand):
   bobbing icons, glows or pulsing halos); motion is for state changes, and `animate-pulse` only
   marks something live or pending. `lib/providers/motion-provider.tsx` sets framer's
   `MotionConfig reducedMotion="user"`, so entrances drop their movement for reduced-motion users.
+  UI motion shares `--mc-ease-out` / `--mc-ease-in` (`globals.css`): entrances 0.2-0.45s, exits
+  shorter; `StatusSlot.tsx` pops once when a server's status changes.
   The one exception is the season themes (`components/organisms/halloween/`,
   `components/organisms/christmas/`, `components/organisms/easter/` and `components/organisms/party/`, gated by `useSeasonStore` in `lib/store/season-store.ts`,
   dates in the generated `lib/season-calendar.js`): app code imports only the wrappers in
