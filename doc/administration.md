@@ -324,9 +324,10 @@ SMTP_FROM=Minepanel <no-reply@example.com>
 ### Confirmed Emails
 
 SSO links an existing account only when its email is confirmed. It counts as confirmed when an
-admin or a `manageUsers` operator set it, the invitation was created for that address, or the
-user proved it with a code or a password reset link. An email typed by the user in an open
-invitation does not count.
+`ADMIN` set it or created the invitation for that address, or the user proved it with a code or a
+password reset link. An email typed by the user in an open invitation does not count, nor one set
+by a `manageUsers` operator, who could claim someone else's. The same goes for an invitation whose
+link an operator copied.
 
 Accounts created before this check: `ADMIN` accounts count as confirmed, and the others confirm
 their email once before their first SSO sign-in. Accounts already linked are not affected.

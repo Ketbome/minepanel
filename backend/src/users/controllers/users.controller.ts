@@ -113,7 +113,7 @@ export class UsersController {
   async createUser(@Request() req, @Body(new ValidationPipe()) dto: CreateUsersDto) {
     const currentUser = await this.getCurrentUser(req);
     this.accessControlService.assertManageUsers(currentUser);
-    const user = await this.usersService.createUser(dto);
+    const user = await this.usersService.createUser(dto, this.accessControlService.isAdmin(currentUser));
 
     await this.auditLogService.record({
       actorUserId: currentUser.id,

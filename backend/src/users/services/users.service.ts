@@ -92,7 +92,7 @@ export class UsersService {
     return (await this.usersRepo.count()) > 0;
   }
 
-  async createUser(dto: CreateUsersDto): Promise<Users> {
+  async createUser(dto: CreateUsersDto, actorIsAdmin: boolean = false): Promise<Users> {
     await this.ensureUniqueEmail(dto.email);
 
     const hashedPassword = await bcrypt.hash(dto.password, 12);
@@ -100,7 +100,7 @@ export class UsersService {
       ...dto,
       username: dto.username.trim(),
       email: dto.email ? this.normalizeEmail(dto.email) : null,
-      emailVerified: true,
+      emailVerified: actorIsAdmin,
       password: hashedPassword,
       role: 'USER',
       isActive: true,
@@ -223,7 +223,7 @@ export class UsersService {
     Object.assign(user, {
       ...dto,
       email: dto.email === undefined ? user.email : this.normalizeEmail(dto.email),
-      emailVerified: dto.email === undefined ? user.emailVerified : true,
+      emailVerified: this.emailVerifiedAfterEdit(user, dto.email, actorIsAdmin),
     });
     return this.usersRepo.save(user);
   }
@@ -239,9 +239,16 @@ export class UsersService {
     Object.assign(user, {
       ...dto,
       email: dto.email === undefined ? user.email : this.normalizeEmail(dto.email),
-      emailVerified: dto.email === undefined ? user.emailVerified : true,
+      emailVerified: this.emailVerifiedAfterEdit(user, dto.email, actorIsAdmin),
     });
     return this.usersRepo.save(user);
+  }
+
+  // Only an admin vouches for an address: a delegate could claim someone else's for themselves.
+  private emailVerifiedAfterEdit(user: Users, email: string | null | undefined, actorIsAdmin: boolean): boolean | null {
+    if (email === undefined) return user.emailVerified;
+    if (actorIsAdmin) return true;
+    return this.normalizeEmail(email) === user.email ? user.emailVerified : false;
   }
 
   // A delegate that could rewrite an admin's email would take the account over
@@ -468,6 +475,7 @@ export class UsersService {
     const invitation = this.invitationsRepo.create({
       tokenHash: this.hashToken(token),
       email: normalizedEmail,
+      emailVerified: actorIsAdmin && !!normalizedEmail,
       role: 'USER',
       permissions,
       serverAccess: permissions.accessAllServers ? [] : normalizeServerAccess(dto.serverAccess),
@@ -501,7 +509,7 @@ export class UsersService {
     const user = this.usersRepo.create({
       username: dto.username.trim(),
       email: invitation.email ?? this.normalizeEmail(dto.email),
-      emailVerified: !!invitation.email,
+      emailVerified: invitation.emailVerified,
       password: hashedPassword,
       role: invitation.role,
       isActive: true,
@@ -543,6 +551,7 @@ export class UsersService {
 
     const token = randomBytes(32).toString('hex');
     invitation.tokenHash = this.hashToken(token);
+    if (!actorIsAdmin) invitation.emailVerified = false;
     await this.invitationsRepo.save(invitation);
 
     return this.buildInvitationUrl(token);

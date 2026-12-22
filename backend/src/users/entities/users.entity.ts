@@ -13,8 +13,8 @@ export class Users {
   @Column({ type: 'text', name: 'email', unique: true, nullable: true })
   email: string | null;
 
-  // Whether someone other than the account holder vouched for the email, or the holder proved
-  // it. Null on accounts from before this column.
+  // Whether an admin vouched for the email or the holder proved it. Null on accounts from before
+  // this column.
   @Exclude()
   @Column({ type: 'boolean', name: 'email_verified', nullable: true })
   emailVerified: boolean | null;

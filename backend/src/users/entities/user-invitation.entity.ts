@@ -12,6 +12,10 @@ export class UserInvitation {
   @Column({ type: 'text', nullable: true })
   email: string | null;
 
+  // Only while no one but an admin has held the link: a delegate could accept it themselves
+  @Column({ type: 'boolean', name: 'email_verified', default: false })
+  emailVerified: boolean;
+
   @Column({ type: 'varchar', length: 10, default: 'USER' })
   role: UserRole;
 

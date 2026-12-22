@@ -311,6 +311,17 @@ describe('UsersService', () => {
     });
   });
 
+  it.each([
+    ['an admin sets it', 'new@example.com', true, false, true],
+    ['a delegate changes it', 'new@example.com', false, true, false],
+    ['a delegate sends the same one', 'Alice@Example.com', false, null, null],
+    ['it is not edited', undefined, true, false, false],
+  ])('email confirmation when %s', async (_, email, actorIsAdmin, before, after) => {
+    usersRepo.findOne.mockResolvedValueOnce(user({ emailVerified: before }));
+    await service.updateUser(1, { email }, actorIsAdmin);
+    expect(usersRepo.save).toHaveBeenCalledWith(expect.objectContaining({ emailVerified: after }));
+  });
+
   describe('updateUserRole', () => {
     it('returns the user unchanged when the role matches', async () => {
       const u = user();
@@ -564,7 +575,7 @@ describe('UsersService', () => {
     });
 
     it('acceptInvitation creates the user from the invitation and consumes it', async () => {
-      const invitation = { usedAt: null, expiresAt: new Date(Date.now() + 1000), email: 'inv@example.com', role: 'USER', permissions: null, serverAccess: ['s1'] };
+      const invitation = { usedAt: null, expiresAt: new Date(Date.now() + 1000), email: 'inv@example.com', emailVerified: true, role: 'USER', permissions: null, serverAccess: ['s1'] };
       invitationsRepo.findOne.mockResolvedValue(invitation);
 
       const created = await service.acceptInvitation('t', { username: ' newbie ', password: 'secret12', email: 'ignored@example.com' });
@@ -576,9 +587,21 @@ describe('UsersService', () => {
     });
 
     it('acceptInvitation falls back to the submitted email', async () => {
-      invitationsRepo.findOne.mockResolvedValue({ usedAt: null, expiresAt: new Date(Date.now() + 1000), email: null, role: 'USER' });
+      invitationsRepo.findOne.mockResolvedValue({ usedAt: null, expiresAt: new Date(Date.now() + 1000), email: null, emailVerified: false, role: 'USER' });
       await service.acceptInvitation('t', { username: 'n', password: 'secret12', email: 'Mine@Example.com' });
       expect(usersRepo.create).toHaveBeenCalledWith(expect.objectContaining({ email: 'mine@example.com', emailVerified: false }));
+    });
+
+    it('only trusts the email of an invitation while an admin holds the link', async () => {
+      const qb = { update: jest.fn().mockReturnThis(), set: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(), andWhere: jest.fn().mockReturnThis(), execute: jest.fn() };
+      invitationsRepo.createQueryBuilder.mockReturnValue(qb);
+      await service.createInvitation({ email: 'a@example.com' }, true);
+      await service.createInvitation({ email: 'b@example.com' }, false);
+      expect(invitationsRepo.create.mock.calls.map(([data]) => data.emailVerified)).toEqual([true, false]);
+
+      invitationsRepo.findOne.mockResolvedValue({ id: 4, email: 'a@example.com', emailVerified: true, usedAt: null, expiresAt: new Date(Date.now() + 1000), tokenHash: 'old' });
+      await service.getInvitationLink(4, false);
+      expect(invitationsRepo.save).toHaveBeenLastCalledWith(expect.objectContaining({ emailVerified: false }));
     });
 
     it('getInvitationLink rotates the token', async () => {
