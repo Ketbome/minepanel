@@ -528,6 +528,8 @@
   bottom: 28px;
   z-index: 4;
   translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -536,6 +538,14 @@
   color: var(--color-gray-200);
   text-align: center;
   background: rgba(7, 13, 24, 0.82);
+}
+
+/* on a phone the bottom is full of gifts */
+@media (max-width: 767px) {
+  .xm-storm__hud {
+    top: 16px;
+    bottom: auto;
+  }
 }
 
 @keyframes xm-fade-in {
