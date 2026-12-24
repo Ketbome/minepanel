@@ -542,10 +542,19 @@
 
 /* on a phone the bottom is full of gifts */
 @media (max-width: 767px) {
-  .xm-storm__hud {
+  .xm-storm .xm-storm__hud {
     top: 16px;
     bottom: auto;
   }
+}
+
+/* taps on the sky launch fireworks, also through the card */
+.xm-fireworks .xm-storm__hud {
+  pointer-events: none;
+}
+
+.xm-fireworks .xm-storm__hud button {
+  pointer-events: auto;
 }
 
 @keyframes xm-fade-in {
