@@ -371,7 +371,7 @@ Server ID and directory safety:
 
 - Keep server ID regex constraints (`^[a-zA-Z0-9_-]+$`) for server lifecycle endpoints.
 - Do not treat `.world` as a regular server.
-- Do not assume every folder in `servers/` is a server; valid server requires expected structure (especially compose file).
+- Do not assume every folder in `servers/` is a server; `ServerStoreService.listServerDirs` accepts a non-reserved folder holding `server.json` or `docker-compose.yml`.
 
 Path model and volume mapping:
 

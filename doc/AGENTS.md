@@ -8,17 +8,6 @@ Public documentation site built with VitePress. Hosted at https://minepanel.ketb
 
 ---
 
-├── faq.md # Frequently asked
-├── roadmap.md # Planned features
-
-```bash
-cd doc
-pnpm docs:dev         # Dev server at localhost:5173 (from doc/; or `pnpm docs:dev` at the repo root)
-pnpm docs:build       # Build static site
-pnpm docs:preview     # Preview build
-```
-
----
 
 ## Theme & Design
 
@@ -53,7 +42,7 @@ Then add your content under the frontmatter, for example:
 Content here...
 ```
 
-Add the page to the sidebar in `.vitepress/config.mts` if you want it ordered explicitly.
+Add the page to `sidebar` in `.vitepress/config.mts`; the list is explicit, so a page left out of it has no sidebar entry.
 
 ---
 
@@ -65,7 +54,7 @@ When making significant code changes, check:
 - [ ] `configuration.md` — All env vars documented?
 - [ ] `features.md` — New features mentioned?
 - [ ] `troubleshooting.md` — Known issues updated?
-- [ ] `index.md` — "Coming soon" section current?
+- [ ] `features.md` — "Coming Soon" section current?
 - [ ] Screenshots — Still match current UI?
 
 ---
@@ -92,17 +81,6 @@ Always specify the language in code fences and keep examples minimal and executa
 docker compose up -d
 ```
 
-````
-
-```yaml
-version: "3.8"
-services:
-  minepanel:
-    image: ketbom/minepanel
-```
-
-````
-
 ---
 
 ## Docker Guides (`guides/`)
@@ -126,14 +104,14 @@ and end with a short Minepanel CTA plus related-guide links.
 | New feature added          | `features.md` + relevant page           |
 | New env variable           | `configuration.md`                      |
 | New server type supported  | `server-types.md`                       |
-| API endpoint changed       | `architecture.md`                       |
+| API endpoint changed       | `api.md`                                |
 | New UI functionality       | Add screenshot to `public/img/`         |
 | Bug fix for common issue   | `troubleshooting.md`                    |
 | Installation steps changed | `installation.md`, `getting-started.md` |
 
 ### Screenshots
 
-- Format: WebP for screenshots. Keep PNG only for assets that do not have a WebP replacement, such as `minepanel.webp` and `modes.webp`.
+- Format: WebP for screenshots. Keep PNG only for assets that do not have a WebP replacement.
 - Location: `public/img/`
 - Naming: `{feature}-{description}.webp` (e.g., `server-creation.webp`)
 - Keep file size reasonable (<500KB)
@@ -165,62 +143,3 @@ pnpm docs:preview     # Preview build
 Production builds run on Cloudflare Workers Builds from a shallow clone, so per-file git
 timestamps are meaningless there. `config.mts` detects that and drops the sitemap `lastmod`
 and the "Last updated" footer; a local build with full history keeps both.
-
----
-
-## Adding New Page
-
-1. Create `{page-name}.md` in `doc/`
-2. Add frontmatter:
-
-```markdown
----
-title: Page Title
-description: Brief description for SEO
----
-
-# Page Title
-
-Content here...
-```
-
-3. Add to sidebar in `.vitepress/config.js` (if exists) or it auto-generates
-
----
-
-## Sync Checklist
-
-When making significant code changes, check:
-
-- [ ] `getting-started.md` — Still accurate?
-- [ ] `configuration.md` — All env vars documented?
-- [ ] `features.md` — New features mentioned?
-- [ ] `troubleshooting.md` — Known issues updated?
-- [ ] `index.md` — "Coming soon" section current?
-- [ ] Screenshots — Still match current UI?
-
----
-
-## Anti-patterns
-
-```markdown
-<!-- ❌ Outdated screenshots -->
-
-![Old UI](old-screenshot.png)
-
-<!-- ❌ Vague instructions -->
-
-Configure the settings as needed.
-
-<!-- ❌ Missing code language -->
-```
-
-docker compose up
-
-```
-
-<!-- ❌ Wall of text without structure -->
-First you need to install Docker and then you can...
-
-<!-- ✅ Use headings, lists, code blocks -->
-```

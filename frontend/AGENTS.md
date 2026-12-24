@@ -261,7 +261,7 @@ Tooling / build (Next.js 16):
   `serverType` from the Mods tab.
 - `src/components/molecules/Tabs/MetricsTab.tsx` - live tick/resource overview and history.
   Uses `molecules/monitoring/monitoring-chart.tsx` for charts and `monitoring-alerts.tsx`
-  for existing Discord settings. Native NeoForge TPS is explicitly estimated; mean
+  for the per-server alert rules (thresholds, sustained time, cooldown). Native NeoForge TPS is explicitly estimated; mean
   MSPT and spark median/P95 stay distinct. Null samples and downtime break chart lines.
   Charts show the latest sample, labelled scales and min/max of available samples;
   memory uses GiB in cards and charts. Chart probes support hover, touch and keyboard
