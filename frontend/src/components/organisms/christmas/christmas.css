@@ -553,7 +553,7 @@
   pointer-events: none;
 }
 
-.xm-fireworks .xm-storm__hud button {
+.xm-fireworks:not(.is-leaving) .xm-storm__hud button {
   pointer-events: auto;
 }
 
