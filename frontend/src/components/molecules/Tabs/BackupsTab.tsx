@@ -22,6 +22,7 @@ import { useLanguage } from '@/lib/hooks/useLanguage';
 import Image from 'next/image';
 import { Switch } from '@/components/ui/switch';
 import { LINK_BACKUPS_SETTINGS } from '@/lib/providers/constants';
+import { BackupSchedule } from './BackupSchedule';
 
 interface BackupsTabProps {
   backupRestore: ReturnType<typeof useBackupRestore>;
@@ -389,79 +390,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor="backupInterval"
-                      className="text-gray-200 font-minecraft text-sm flex items-center gap-2"
-                    >
-                      <Image src="/images/clock.webp" alt="Intervalo" width={16} height={16} />
-                      {t('backupInterval')}
-                    </Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
-                          >
-                            <HelpCircle className="h-4 w-4 text-gray-400" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                          <p>{t('backupIntervalDesc')}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <Input
-                    id="backupInterval"
-                    value={config.backupInterval || '24h'}
-                    onChange={(e) => updateConfig('backupInterval', e.target.value)}
-                    placeholder="24h"
-                    className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor="backupInitialDelay"
-                      className="text-gray-200 font-minecraft text-sm flex items-center gap-2"
-                    >
-                      <Image src="/images/compass.webp" alt="Retardo" width={16} height={16} />
-                      {t('backupInitialDelay')}
-                    </Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
-                          >
-                            <HelpCircle className="h-4 w-4 text-gray-400" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                          <p>{t('backupInitialDelayDesc')}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <Input
-                    id="backupInitialDelay"
-                    value={config.backupInitialDelay || '2m'}
-                    onChange={(e) => updateConfig('backupInitialDelay', e.target.value)}
-                    placeholder="2m"
-                    className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
-                  />
-                </div>
-              </div>
+              <BackupSchedule key={config.id} config={config} updateConfig={updateConfig} />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
@@ -614,75 +543,18 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
               </div>
 
               <div className="flex flex-col space-y-4">
-                <div className="flex items-center gap-3">
-                  <Switch
-                    id="backupOnStartup"
-                    checked={config.backupOnStartup !== false}
-                    onCheckedChange={(checked) => updateConfig('backupOnStartup', checked)}
-                    className="data-[state=checked]:bg-emerald-500"
-                  />
-                  <Label htmlFor="backupOnStartup" className="text-gray-200 font-minecraft text-sm">
-                    {t('backupOnStartup')}
-                  </Label>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
-                        >
-                          <HelpCircle className="h-4 w-4 text-gray-400" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                        <p>{t('backupOnStartupDesc')}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <Switch
-                    id="pauseIfNoPlayers"
-                    checked={config.pauseIfNoPlayers || false}
-                    onCheckedChange={(checked) => updateConfig('pauseIfNoPlayers', checked)}
-                    className="data-[state=checked]:bg-emerald-500"
-                  />
-                  <Label
-                    htmlFor="pauseIfNoPlayers"
-                    className="text-gray-200 font-minecraft text-sm"
-                  >
-                    {t('pauseIfNoPlayers')}
-                  </Label>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
-                        >
-                          <HelpCircle className="h-4 w-4 text-gray-400" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                        <p>{t('pauseIfNoPlayersDesc')}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-
-                {config.pauseIfNoPlayers && (
-                  <div className="ml-6 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label
-                        htmlFor="playersOnlineCheckInterval"
-                        className="text-gray-200 font-minecraft text-sm"
-                      >
-                        {t('playersOnlineCheckInterval')}
+                {/* mc-backup ignores these two in cron mode */}
+                {!config.backupCron && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <Switch
+                        id="backupOnStartup"
+                        checked={config.backupOnStartup !== false}
+                        onCheckedChange={(checked) => updateConfig('backupOnStartup', checked)}
+                        className="data-[state=checked]:bg-emerald-500"
+                      />
+                      <Label htmlFor="backupOnStartup" className="text-gray-200 font-minecraft text-sm">
+                        {t('backupOnStartup')}
                       </Label>
                       <TooltipProvider>
                         <Tooltip>
@@ -697,19 +569,81 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
-                            <p>{t('playersOnlineCheckIntervalDesc')}</p>
+                            <p>{t('backupOnStartupDesc')}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
                     </div>
-                    <Input
-                      id="playersOnlineCheckInterval"
-                      value={config.playersOnlineCheckInterval || '5m'}
-                      onChange={(e) => updateConfig('playersOnlineCheckInterval', e.target.value)}
-                      placeholder="5m"
-                      className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
-                    />
-                  </div>
+
+                    <div className="flex items-center gap-3">
+                      <Switch
+                        id="pauseIfNoPlayers"
+                        checked={config.pauseIfNoPlayers || false}
+                        onCheckedChange={(checked) => updateConfig('pauseIfNoPlayers', checked)}
+                        className="data-[state=checked]:bg-emerald-500"
+                      />
+                      <Label
+                        htmlFor="pauseIfNoPlayers"
+                        className="text-gray-200 font-minecraft text-sm"
+                      >
+                        {t('pauseIfNoPlayers')}
+                      </Label>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
+                            >
+                              <HelpCircle className="h-4 w-4 text-gray-400" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
+                            <p>{t('pauseIfNoPlayersDesc')}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
+
+                    {config.pauseIfNoPlayers && (
+                      <div className="ml-6 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label
+                            htmlFor="playersOnlineCheckInterval"
+                            className="text-gray-200 font-minecraft text-sm"
+                          >
+                            {t('playersOnlineCheckInterval')}
+                          </Label>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 p-0 bg-transparent hover:bg-gray-700/50"
+                                >
+                                  <HelpCircle className="h-4 w-4 text-gray-400" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent className="bg-gray-800 border-gray-700 text-gray-200">
+                                <p>{t('playersOnlineCheckIntervalDesc')}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
+                        <Input
+                          id="playersOnlineCheckInterval"
+                          value={config.playersOnlineCheckInterval || '5m'}
+                          onChange={(e) => updateConfig('playersOnlineCheckInterval', e.target.value)}
+                          placeholder="5m"
+                          className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
+                        />
+                      </div>
+                    )}
+                  </>
                 )}
 
                 <div className="flex items-center gap-3">

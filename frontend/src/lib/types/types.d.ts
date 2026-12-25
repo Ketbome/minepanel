@@ -128,6 +128,7 @@ export interface ServerConfig {
   // Backup configuration
   enableBackup: boolean;
   backupInterval: string;
+  backupCron?: string;
   backupMethod: 'tar' | 'rsync' | 'restic' | 'rclone';
   backupInitialDelay: string;
   backupPruneDays: string;

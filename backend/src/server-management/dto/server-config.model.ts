@@ -1,5 +1,6 @@
 import { IsString, IsOptional, IsBoolean, IsEnum, IsNotEmpty, IsObject, Matches, IsInt, IsNumber, Min, Max, IsArray, ValidateNested, MaxLength, ValidateBy, buildMessage, IsIn, ArrayMaxSize } from 'class-validator';
 import { Type } from 'class-transformer';
+import { isValidBackupCron } from 'src/common/compose/backup-cron';
 import { isValidPortMapping } from 'src/common/compose/port-mapping';
 import { PartialType } from '@nestjs/mapped-types';
 import { COMPOSE_SNIPPET_TARGETS, type ComposeSnippetTarget } from 'src/common/compose/compose-snippets';
@@ -287,6 +288,11 @@ export class ServerConfigDto {
   @IsString()
   @IsOptional()
   backupInterval?: string;
+
+  // Empty means interval mode. Runs in the server timezone (`tz`).
+  @ValidateBy({ name: 'isBackupCron', validator: { validate: isValidBackupCron, defaultMessage: () => 'backupCron must be a numeric five-field cron expression (Sunday is 0)' } })
+  @IsOptional()
+  backupCron?: string;
 
   @IsString()
   @IsOptional()

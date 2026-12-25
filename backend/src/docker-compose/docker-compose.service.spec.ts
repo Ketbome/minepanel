@@ -858,6 +858,25 @@ describe('DockerComposeService', () => {
       expect(backupEnv.AWS_SECRET_ACCESS_KEY).toBe('s3cr3t');
     });
 
+    it('should emit the backup cron with the server timezone only in cron mode', async () => {
+      const config = (service as any).createDefaultConfig('cron-server');
+      config.enableBackup = true;
+      config.tz = 'America/Santiago';
+      const writeFileMock = fs.writeFile as unknown as jest.Mock;
+
+      await service.generateDockerComposeFile(config, false);
+      const intervalEnv = (yaml.load(writeFileMock.mock.calls[0][1] as string) as any).services.backup.environment;
+      expect(intervalEnv.CRON_SCHEDULE).toBeUndefined();
+      expect(intervalEnv.TZ).toBeUndefined();
+
+      writeFileMock.mockClear();
+      config.backupCron = '0 4 * * 1-5';
+      await service.generateDockerComposeFile(config, false);
+      const cronEnv = (yaml.load(writeFileMock.mock.calls[0][1] as string) as any).services.backup.environment;
+      expect(cronEnv.CRON_SCHEDULE).toBe('0 4 * * 1-5');
+      expect(cronEnv.TZ).toBe('America/Santiago');
+    });
+
     it('should not emit restic or aws env vars for the default tar method', async () => {
       const config = (service as any).createDefaultConfig('tar-server');
       config.enableBackup = true;

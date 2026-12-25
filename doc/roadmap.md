@@ -197,7 +197,8 @@ Smaller, high-value items that fit the current single-node architecture.
 
 ### Backups
 
-- More flexible backup scheduling (beyond the current `backupInterval`)
+- ~~More flexible backup scheduling (beyond the current `backupInterval`)~~ ✅ Shipped (every day,
+  days of the week or a cron expression, in the server's timezone)
 
 ---
 

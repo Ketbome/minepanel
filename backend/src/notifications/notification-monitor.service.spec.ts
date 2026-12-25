@@ -151,6 +151,7 @@ describe('NotificationMonitorService', () => {
     store.readConfig.mockResolvedValue({ enableBackup: true, edition: 'JAVA', backupMethod: 'restic', backupInterval: '1h', backupInitialDelay: '2m' });
     (execFile as unknown as jest.Mock).mockImplementation((_cmd, args, _opts, callback) => {
       if (args[0] === 'compose') callback(null, args.at(-1) === 'mc' ? 'mc-id' : 'backup-id', '');
+      else if (args.includes('{{json .Config.Env}}')) callback(null, JSON.stringify(['BACKUP_INTERVAL=1h', 'INITIAL_DELAY=2m']), '');
       else if (args[0] === 'inspect') callback(null, JSON.stringify({ Running: true, StartedAt: new Date(now - 10 * 60_000).toISOString() }) + '\n' + JSON.stringify({ Running: true, StartedAt: new Date(now - 3 * 3_600_000).toISOString() }), '');
       else callback(null, JSON.stringify([{ time: new Date(now - 30 * 60_000).toISOString() }]), '');
     });
@@ -165,6 +166,7 @@ describe('NotificationMonitorService', () => {
     let snapshots: unknown = [];
     (execFile as unknown as jest.Mock).mockImplementation((_cmd, args, _opts, callback) => {
       if (args[0] === 'compose') callback(null, args.at(-1) === 'mc' ? 'mc-id' : 'backup-id', '');
+      else if (args.includes('{{json .Config.Env}}')) callback(null, JSON.stringify(['BACKUP_INTERVAL=1h', 'INITIAL_DELAY=0']), '');
       else if (args[0] === 'inspect') callback(null, JSON.stringify({ Running: true, StartedAt: new Date(now - 3 * 3_600_000).toISOString() }) + '\n' + JSON.stringify({ Running: true, StartedAt: new Date(now - 3 * 3_600_000).toISOString() }), '');
       else callback(null, JSON.stringify(snapshots), '');
     });
@@ -175,9 +177,68 @@ describe('NotificationMonitorService', () => {
     expect(execFile).toHaveBeenCalledWith('docker', expect.arrayContaining(['--host', 'srv', '--path', '/data']), expect.any(Object), expect.any(Function));
   });
 
-  it('does not infer overdue backups for Bedrock, intentional pauses or custom compose schedules', async () => {
+  it('expects cron backups at their next run in the server timezone, even with the no-player pause on', async () => {
+    policy.staleBackupEnabled = true; policy.backupFailureEnabled = false; policy.staleBackupToleranceMinutes = 5;
+    // The sidecar still runs at 13:00 UTC, one hour after `now`; the schedule saved since then waits for a restart.
+    store.readConfig.mockResolvedValue({ enableBackup: true, edition: 'JAVA', backupMethod: 'restic', backupCron: '0 20 * * *', tz: 'Asia/Tokyo' });
+    const env = ['CRON_SCHEDULE=0 22 * * *', 'TZ=Asia/Tokyo', 'BACKUP_INTERVAL=custom', 'PAUSE_IF_NO_PLAYERS=true'];
+    const state = JSON.stringify({ Running: true, StartedAt: new Date(now - 2 * 3_600_000).toISOString() });
+    (execFile as unknown as jest.Mock).mockImplementation((_cmd, args, _opts, callback) => {
+      if (args[0] === 'compose') callback(null, args.at(-1) === 'mc' ? 'mc-id' : 'backup-id', '');
+      else if (args.includes('{{json .Config.Env}}')) callback(null, JSON.stringify(env), '');
+      else if (args[0] === 'inspect') callback(null, `${state}\n${state}`, '');
+      else callback(null, '[]', '');
+    });
+    await service.collect();
+    expect(notifications.sendOperationalAlert).not.toHaveBeenCalled();
+    jest.setSystemTime(now + 66 * 60_000);
+    await service.collect();
+    expect(notifications.sendOperationalAlert).toHaveBeenCalledWith('stale', 'srv', expect.any(String));
+  });
+
+  it('does not report recovery when only the sidecar restarted', async () => {
+    policy.staleBackupEnabled = true; policy.backupFailureEnabled = false; policy.staleBackupToleranceMinutes = 5;
+    store.readConfig.mockResolvedValue({ enableBackup: true, edition: 'JAVA', backupMethod: 'restic' });
+    let startedAt = now - 48 * 3_600_000;
+    let snapshot = now - 30 * 3_600_000;
+    (execFile as unknown as jest.Mock).mockImplementation((_cmd, args, _opts, callback) => {
+      const state = JSON.stringify({ Running: true, StartedAt: new Date(startedAt).toISOString() });
+      if (args[0] === 'compose') callback(null, args.at(-1) === 'mc' ? 'mc-id' : 'backup-id', '');
+      else if (args.includes('{{json .Config.Env}}')) callback(null, JSON.stringify(['CRON_SCHEDULE=0 6 * * *', 'TZ=UTC']), '');
+      else if (args[0] === 'inspect') callback(null, `${state}\n${state}`, '');
+      else callback(null, JSON.stringify([{ time: new Date(snapshot).toISOString() }]), '');
+    });
+    await service.collect();
+    expect(notifications.sendOperationalAlert).toHaveBeenCalledWith('stale', 'srv', expect.any(String));
+
+    startedAt = now + 60_000;
+    jest.setSystemTime(now + 6 * 60_000);
+    await service.collect();
+    expect(notifications.sendOperationalAlert).toHaveBeenCalledTimes(1);
+
+    snapshot = now + 10 * 60_000;
+    jest.setSystemTime(now + 12 * 60_000);
+    await service.collect();
+    expect(notifications.sendOperationalAlert).toHaveBeenLastCalledWith('recovery', 'srv', expect.any(String));
+  });
+
+  it('does not infer overdue interval backups that pause without players', async () => {
+    policy.staleBackupEnabled = true; policy.backupFailureEnabled = false;
+    store.readConfig.mockResolvedValue({ enableBackup: true, edition: 'JAVA', backupMethod: 'restic' });
+    const state = JSON.stringify({ Running: true, StartedAt: new Date(now - 72 * 3_600_000).toISOString() });
+    (execFile as unknown as jest.Mock).mockImplementation((_cmd, args, _opts, callback) => {
+      if (args[0] === 'compose') callback(null, args.at(-1) === 'mc' ? 'mc-id' : 'backup-id', '');
+      else if (args.includes('{{json .Config.Env}}')) callback(null, JSON.stringify(['PAUSE_IF_NO_PLAYERS=true']), '');
+      else callback(null, `${state}\n${state}`, '');
+    });
+    await service.collect();
+    expect(notifications.sendOperationalAlert).not.toHaveBeenCalled();
+    expect((execFile as unknown as jest.Mock).mock.calls.some((call) => call[1][0] === 'exec')).toBe(false);
+  });
+
+  it('does not infer overdue backups for Bedrock or custom compose schedules', async () => {
     policy.staleBackupEnabled = true;policy.backupFailureEnabled = false;
-    for (const config of [{ edition: 'BEDROCK' }, { edition: 'JAVA', pauseIfNoPlayers: true }, { edition: 'JAVA', composeSnippets: [{ yaml: 'custom' }] }]) {
+    for (const config of [{ edition: 'BEDROCK' }, { edition: 'JAVA', composeSnippets: [{ yaml: 'custom' }] }]) {
       store.readConfig.mockResolvedValue({ enableBackup: true, backupMethod: 'restic', ...config });await service.collect();
     }
     expect(notifications.sendOperationalAlert).not.toHaveBeenCalled();
@@ -189,6 +250,7 @@ describe('NotificationMonitorService', () => {
     output = '2026-10-01T11:59:50Z 2026-10-01T11:59:50+0000 ERROR Backup failed with exit code 1';
     (execFile as unknown as jest.Mock).mockImplementation((_cmd, args, _opts, callback) => {
       if (args[0] === 'compose') callback(null, args.at(-1) === 'mc' ? 'mc-id' : 'backup-id', '');
+      else if (args.includes('{{json .Config.Env}}')) callback(null, JSON.stringify(['BACKUP_INTERVAL=1h', 'INITIAL_DELAY=2m']), '');
       else if (args[0] === 'inspect') callback(null, JSON.stringify({ Running: true, StartedAt: new Date(now - 3 * 3_600_000).toISOString() }) + '\n' + JSON.stringify({ Running: true, StartedAt: new Date(now - 3 * 3_600_000).toISOString() }), '');
       else if (args[0] === 'exec') callback(new Error('private repository credentials'));
       else callback(null, '', output);

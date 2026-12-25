@@ -199,7 +199,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     ...(showBackupsTab
       ? [
           { value: "set-backups", label: t("backups"), icon: Archive, target: "backups", group: t("backups"), field: "enableBackup", keywords: "backup copia respaldo snapshot" },
-          { value: "set-backup-interval", label: t("backupInterval"), icon: Archive, target: "backups", group: t("backups"), field: "backupInterval", keywords: "intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
+          { value: "set-backup-interval", label: t("backupScheduleTitle"), icon: Archive, target: "backups", group: t("backups"), field: "backupSchedule", keywords: "cron intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
           { value: "set-backup-method", label: t("backupMethod"), icon: Archive, target: "backups", group: t("backups"), field: "backupMethod", keywords: "metodo method restic rclone rsync tar s3 repositorio repository" },
         ]
       : []),
@@ -309,6 +309,9 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const rcon = isServerRunning && savedConfig ? savedConfig : config;
 
   const handleSaveConfig = async () => {
+    // A half-typed backup cron never reaches the config, so saving would silently keep the previous one.
+    const cronInput = document.getElementById("backupCron");
+    if (cronInput instanceof HTMLInputElement && !cronInput.reportValidity()) return false;
     const toSave = isServerRunning && savedConfig ? { ...config, ...Object.fromEntries(LOCKED_WHILE_RUNNING.map((field) => [field, savedConfig[field]])) } : config;
     const success = await saveConfig(toSave);
     if (success) {

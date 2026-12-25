@@ -91,6 +91,7 @@ than 7 days are deleted.
 | --- | --- | --- |
 | `BACKUP_INTERVAL` | `24h` | Time between backups (`30m`, `6h`, `1d`…) |
 | `INITIAL_DELAY` | `2m` | Wait before the first backup |
+| `CRON_SCHEDULE` | unset | Run at set times instead, e.g. `0 4 * * *`. Uses `TZ` (UTC by default) and ignores the interval, the initial delay and `PAUSE_IF_NO_PLAYERS` |
 | `PRUNE_BACKUPS_DAYS` | `7` | Delete archives older than this |
 | `PAUSE_IF_NO_PLAYERS` | `false` | Skip backups while the server is empty |
 | `EXCLUDES` | `*.jar,cache,logs,*.tmp` | Patterns left out of the archive |
