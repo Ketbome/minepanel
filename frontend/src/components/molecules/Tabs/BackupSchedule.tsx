@@ -1,4 +1,4 @@
-import { FC, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -57,6 +57,11 @@ export const BackupSchedule: FC<BackupScheduleProps> = ({ config, updateConfig }
   const custom = draft ?? cron;
   const customValid = custom.trim() !== '' && isValidBackupCron(custom.trim());
   const tz = config.tz || 'UTC';
+  const cronInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    cronInput.current?.setCustomValidity(customValid ? '' : t('backupInvalidCron'));
+  }, [mode, customValid, t]);
 
   const chooseMode = (value: Mode) => {
     setTouched(false);
@@ -147,6 +152,7 @@ export const BackupSchedule: FC<BackupScheduleProps> = ({ config, updateConfig }
             </Label>
             <Input
               id="backupCron"
+              ref={cronInput}
               value={custom}
               onChange={(e) => editCustom(e.target.value)}
               onBlur={() => setTouched(true)}

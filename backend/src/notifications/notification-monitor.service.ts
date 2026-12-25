@@ -162,23 +162,29 @@ export class NotificationMonitorService implements OnModuleInit, OnModuleDestroy
   }
 
   private async checkFreshness(serverId: string, config: ServerConfig, policy: Policy, backup: string, startedAt?: string): Promise<void> {
-    if (config.edition === 'BEDROCK' || config.backupMethod !== 'restic' || (config.pauseIfNoPlayers && !config.backupCron) || config.composeSnippets?.length) return;
-    const interval = backupDuration(config.backupInterval || '24h');
-    const initial = backupDuration(config.backupInitialDelay || '2m', true);
+    if (config.edition === 'BEDROCK' || config.backupMethod !== 'restic' || config.composeSnippets?.length) return;
     const started = Date.parse(startedAt || '');
     const now = Date.now();
-    if ((!config.backupCron && (interval === null || initial === null)) || !Number.isFinite(started) || started > now) return;
+    if (!Number.isFinite(started) || started > now) return;
     const lastCheck = this.freshnessChecks.get(serverId);
     if (lastCheck !== undefined && now - lastCheck < 5 * MINUTE_MS) return;
     this.freshnessChecks.set(serverId, now);
+    // A schedule saved while the server runs waits for a restart, so read the one the sidecar runs with.
+    // The environment also holds credentials: never log it.
+    const inspection = await runDocker(['inspect', '--format', '{{json .Config.Env}}', backup]);
+    const env = Object.fromEntries((JSON.parse(inspection.stdout) as string[]).map((entry) => [entry.slice(0, entry.indexOf('=')), entry.slice(entry.indexOf('=') + 1)]));
+    const cron = env.CRON_SCHEDULE;
+    const interval = backupDuration(env.BACKUP_INTERVAL || '24h');
+    const initial = backupDuration(env.INITIAL_DELAY || '2m', true);
+    if (!cron && (env.PAUSE_IF_NO_PLAYERS === 'true' || interval === null || initial === null)) return;
     const result = await runDocker(['exec', backup, 'restic', 'snapshots', '--no-lock', '--json', '--host', serverId, '--path', '/data', '--latest', '1']);
     const snapshots = JSON.parse(result.stdout) as Array<{ time?: string }>;
     if (!Array.isArray(snapshots)) return;
     const times = snapshots.map((snapshot) => Date.parse(snapshot.time || ''));
     if (times.some((time) => !Number.isFinite(time) || time > now)) return;
     const latest = times.length ? Math.max(...times) : 0;
-    const byInterval = latest >= started ? latest + interval : started + initial + (config.backupOnStartup === false ? interval : 0);
-    const expected = config.backupCron ? nextBackupRun(config.backupCron, Math.max(latest, started), config.tz) : byInterval;
+    const byInterval = latest >= started ? latest + interval : started + initial + (env.BACKUP_ON_STARTUP === 'false' ? interval : 0);
+    const expected = cron ? nextBackupRun(cron, Math.max(latest, started), env.TZ) : byInterval;
     if (now > expected + policy.staleBackupToleranceMinutes * MINUTE_MS) {
       this.staleIncidents.add(serverId);
       const previous = this.staleAlerts.get(serverId);

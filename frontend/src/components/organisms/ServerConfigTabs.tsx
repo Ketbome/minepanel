@@ -309,6 +309,9 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const rcon = isServerRunning && savedConfig ? savedConfig : config;
 
   const handleSaveConfig = async () => {
+    // A half-typed backup cron never reaches the config, so saving would silently keep the previous one.
+    const cronInput = document.getElementById("backupCron");
+    if (cronInput instanceof HTMLInputElement && !cronInput.reportValidity()) return false;
     const toSave = isServerRunning && savedConfig ? { ...config, ...Object.fromEntries(LOCKED_WHILE_RUNNING.map((field) => [field, savedConfig[field]])) } : config;
     const success = await saveConfig(toSave);
     if (success) {

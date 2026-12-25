@@ -9,7 +9,7 @@ import { CronExpressionParser } from 'cron-parser';
 export function isValidBackupCron(value: unknown): boolean {
   if (value === '') return true;
   if (typeof value !== 'string' || value.length > 100 || !/^[\d*,/-]+(?: [\d*,/-]+){4}$/.test(value)) return false;
-  if (/(?:^|[ ,])\d+\//.test(value) || /(?:^|[,-])7/.test(value.split(' ')[4])) return false;
+  if (/(?:^|[ ,])\d+\//.test(value) || /(?:^|[,-])0*7(?!\d)/.test(value.split(' ')[4])) return false;
   try {
     CronExpressionParser.parse(value);
     return true;
