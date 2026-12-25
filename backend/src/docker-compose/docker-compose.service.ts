@@ -8,6 +8,7 @@ import * as path from 'node:path';
 import { isIP } from 'node:net';
 import { knownExperimentalPacks, ServerConfig, ServerEdition, SHUTDOWN_BUFFER_SECONDS, UpdateServerConfig } from 'src/server-management/dto/server-config.model';
 import { ServerStrategyFactory } from 'src/server-management/strategies';
+import { isValidBackupCron } from 'src/common/compose/backup-cron';
 import { getComposeLabel, getComposeLabelFlag } from 'src/common/compose/compose-labels';
 import { applyComposeSnippets } from 'src/common/compose/compose-snippets';
 import { escapeComposeValues, unescapeComposeValues } from 'src/common/compose/compose-escape';
@@ -252,6 +253,7 @@ export class DockerComposeService implements OnApplicationBootstrap {
 
         enableBackup: !!backupService,
         backupInterval: backupEnv.BACKUP_INTERVAL ?? '24h',
+        backupCron: isValidBackupCron(backupEnv.CRON_SCHEDULE) ? backupEnv.CRON_SCHEDULE : '',
         backupMethod: backupEnv.BACKUP_METHOD ?? 'tar',
         backupInitialDelay: backupEnv.INITIAL_DELAY ?? '2m',
         backupPruneDays: backupEnv.PRUNE_BACKUPS_DAYS ?? '7',
@@ -1443,6 +1445,12 @@ export class DockerComposeService implements OnApplicationBootstrap {
       PRUNE_BACKUPS_DAYS: config.backupPruneDays || '7',
       DEST_DIR: config.backupDestDir || '/backups',
     };
+
+    // Only set in cron mode, so interval servers keep the compose they already have.
+    if (config.backupCron) {
+      env.CRON_SCHEDULE = config.backupCron;
+      env.TZ = config.tz || 'UTC';
+    }
 
     if (strategy.supportsRcon()) {
       // On the shared proxy network every stack registers an "mc" alias, so target this server's own alias

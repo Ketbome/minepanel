@@ -1,4 +1,5 @@
 import { backupDuration } from './backup-freshness';
+import { nextBackupRun } from 'src/common/compose/backup-cron';
 import { ServerConfig } from 'src/server-management/dto/server-config.model';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -161,12 +162,12 @@ export class NotificationMonitorService implements OnModuleInit, OnModuleDestroy
   }
 
   private async checkFreshness(serverId: string, config: ServerConfig, policy: Policy, backup: string, startedAt?: string): Promise<void> {
-    if (config.edition === 'BEDROCK' || config.backupMethod !== 'restic' || config.pauseIfNoPlayers || config.composeSnippets?.length) return;
+    if (config.edition === 'BEDROCK' || config.backupMethod !== 'restic' || (config.pauseIfNoPlayers && !config.backupCron) || config.composeSnippets?.length) return;
     const interval = backupDuration(config.backupInterval || '24h');
     const initial = backupDuration(config.backupInitialDelay || '2m', true);
     const started = Date.parse(startedAt || '');
     const now = Date.now();
-    if (interval === null || initial === null || !Number.isFinite(started) || started > now) return;
+    if ((!config.backupCron && (interval === null || initial === null)) || !Number.isFinite(started) || started > now) return;
     const lastCheck = this.freshnessChecks.get(serverId);
     if (lastCheck !== undefined && now - lastCheck < 5 * MINUTE_MS) return;
     this.freshnessChecks.set(serverId, now);
@@ -176,7 +177,8 @@ export class NotificationMonitorService implements OnModuleInit, OnModuleDestroy
     const times = snapshots.map((snapshot) => Date.parse(snapshot.time || ''));
     if (times.some((time) => !Number.isFinite(time) || time > now)) return;
     const latest = times.length ? Math.max(...times) : 0;
-    const expected = latest >= started ? latest + interval : started + initial + (config.backupOnStartup === false ? interval : 0);
+    const byInterval = latest >= started ? latest + interval : started + initial + (config.backupOnStartup === false ? interval : 0);
+    const expected = config.backupCron ? nextBackupRun(config.backupCron, Math.max(latest, started), config.tz) : byInterval;
     if (now > expected + policy.staleBackupToleranceMinutes * MINUTE_MS) {
       this.staleIncidents.add(serverId);
       const previous = this.staleAlerts.get(serverId);

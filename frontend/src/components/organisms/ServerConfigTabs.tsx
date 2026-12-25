@@ -199,7 +199,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     ...(showBackupsTab
       ? [
           { value: "set-backups", label: t("backups"), icon: Archive, target: "backups", group: t("backups"), field: "enableBackup", keywords: "backup copia respaldo snapshot" },
-          { value: "set-backup-interval", label: t("backupInterval"), icon: Archive, target: "backups", group: t("backups"), field: "backupInterval", keywords: "intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
+          { value: "set-backup-interval", label: t("backupScheduleTitle"), icon: Archive, target: "backups", group: t("backups"), field: "backupSchedule", keywords: "cron intervalo interval frecuencia frequency horario schedule retencion retention prune dias days" },
           { value: "set-backup-method", label: t("backupMethod"), icon: Archive, target: "backups", group: t("backups"), field: "backupMethod", keywords: "metodo method restic rclone rsync tar s3 repositorio repository" },
         ]
       : []),

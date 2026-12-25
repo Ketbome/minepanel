@@ -451,7 +451,8 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | ----- | -------- | ------- |
 | Backup method | `BACKUP_METHOD`: `tar`, `rsync`, `restic`, `rclone` | `tar` |
 | Backup name | `BACKUP_NAME` | `world` |
-| Interval / initial delay | `BACKUP_INTERVAL`, `INITIAL_DELAY` | `24h`, `2m` |
+| Schedule | Fixed interval, every day, days of the week or custom cron (`CRON_SCHEDULE`) | fixed interval |
+| Interval / initial delay (interval mode) | `BACKUP_INTERVAL`, `INITIAL_DELAY` | `24h`, `2m` |
 | Prune days | `PRUNE_BACKUPS_DAYS` | `7` |
 | Destination (in the sidecar) | `DEST_DIR` | `/backups` |
 | Host backup directory | `backupHostDir`: where backups are physically stored | empty: `<BACKUP_BASE_DIR>/<id>` when that global is set, else `servers/<id>/backups` |
@@ -461,8 +462,15 @@ Configure it in the **Backups** tab (Java servers; the sidecar drives the world 
 | Pause backups when no players | `PAUSE_IF_NO_PLAYERS` | off |
 | Save all / filesystem sync | `ENABLE_SAVE_ALL`, `ENABLE_SYNC` | on |
 
-Backups run on the configured interval. **Back up now** at the top of the tab runs one extra pass
-with the same settings while the server is running, without waiting for the interval; it is also in
+Backups run on a fixed interval or at set times. Set times are stored as a cron expression
+(`backupCron` in `server.json`) and follow the server's **timezone**; the tab lists the next runs in
+your local time. Custom expressions take five numeric fields, with Sunday as `0`. A backup only runs
+while the server is running, and `mc-backup` ignores the initial delay, **Backup on startup** and
+**Pause backups when no players** at set times, so the tab hides them. Schedule changes apply on the
+next server restart.
+
+**Back up now** at the top of the tab runs one extra pass
+with the same settings while the server is running, without waiting for the schedule; it is also in
 the Ctrl/Cmd+K palette and the `run_backup` MCP tool. The tab shows when the last one finished or
 failed, and a failure is audited and sent as a backup notification. Archives land
 in the host backup directory, which the global **Files** page can browse and download from when
@@ -646,8 +654,8 @@ Three additional rules are available, disabled by default:
   the container-local game endpoint, not external port/DNS reachability.
 - **Overdue backups:** Java/restic only, checked at most every five minutes. Snapshot queries
   are filtered by server hostname and `/data`; grace follows `backupInitialDelay`,
-  `backupOnStartup`, `backupInterval` and a configurable tolerance (default 60 minutes).
-  Stopped servers, servers configured for no-player pauses, unknown durations and custom compose snippets
+  `backupOnStartup`, `backupInterval` (or the next `backupCron` run) and a configurable tolerance
+  (default 60 minutes). Stopped servers, interval backups that pause without players, unknown durations and custom compose snippets
   are excluded. Unknown repository reads never mean a missing backup or recovery. A valid
   fresh snapshot can close an existing incident; this does not verify its file contents.
 
