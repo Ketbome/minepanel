@@ -196,6 +196,32 @@ describe('NotificationMonitorService', () => {
     expect(notifications.sendOperationalAlert).toHaveBeenCalledWith('stale', 'srv', expect.any(String));
   });
 
+  it('does not report recovery when only the sidecar restarted', async () => {
+    policy.staleBackupEnabled = true; policy.backupFailureEnabled = false; policy.staleBackupToleranceMinutes = 5;
+    store.readConfig.mockResolvedValue({ enableBackup: true, edition: 'JAVA', backupMethod: 'restic' });
+    let startedAt = now - 48 * 3_600_000;
+    let snapshot = now - 30 * 3_600_000;
+    (execFile as unknown as jest.Mock).mockImplementation((_cmd, args, _opts, callback) => {
+      const state = JSON.stringify({ Running: true, StartedAt: new Date(startedAt).toISOString() });
+      if (args[0] === 'compose') callback(null, args.at(-1) === 'mc' ? 'mc-id' : 'backup-id', '');
+      else if (args.includes('{{json .Config.Env}}')) callback(null, JSON.stringify(['CRON_SCHEDULE=0 6 * * *', 'TZ=UTC']), '');
+      else if (args[0] === 'inspect') callback(null, `${state}\n${state}`, '');
+      else callback(null, JSON.stringify([{ time: new Date(snapshot).toISOString() }]), '');
+    });
+    await service.collect();
+    expect(notifications.sendOperationalAlert).toHaveBeenCalledWith('stale', 'srv', expect.any(String));
+
+    startedAt = now + 60_000;
+    jest.setSystemTime(now + 6 * 60_000);
+    await service.collect();
+    expect(notifications.sendOperationalAlert).toHaveBeenCalledTimes(1);
+
+    snapshot = now + 10 * 60_000;
+    jest.setSystemTime(now + 12 * 60_000);
+    await service.collect();
+    expect(notifications.sendOperationalAlert).toHaveBeenLastCalledWith('recovery', 'srv', expect.any(String));
+  });
+
   it('does not infer overdue interval backups that pause without players', async () => {
     policy.staleBackupEnabled = true; policy.backupFailureEnabled = false;
     store.readConfig.mockResolvedValue({ enableBackup: true, edition: 'JAVA', backupMethod: 'restic' });
