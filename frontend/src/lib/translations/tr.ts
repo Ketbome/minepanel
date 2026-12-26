@@ -1218,6 +1218,12 @@ export const tr: Record<TranslationKey, string> = {
     "Spiget API'si üzerinden SpigotMC'den otomatik eklenti indirme. ZIP dosyaları plugins klasörüne otomatik olarak açılır.",
   pluginsManualInfo:
     "Eklentileri elle eklemek için (JAR dosyaları) dosya yöneticisini kullanarak sunucunun /plugins klasörüne yükleyin.",
+  pluginsCatalogTitle: 'Eklenti kataloğu',
+  pluginsCatalogLabel: 'Modrinth eklentileri',
+  pluginsCatalogDesc: 'Modrinth kataloğundan eklentileri bulun ve yükleyin. Sunucu başladığında eklentiler otomatik olarak indirilir.',
+  pluginsCatalogHelp: 'Eklentileri ada göre arayın, uyumlu bir sürüm seçin ve sunucunuza ekleyin.',
+  browsePlugins: 'Eklentilere göz atın',
+  searchPlugins: 'Eklentileri ara',
   pluginsSpigetResources: 'Spiget kaynakları (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'SpigotMC kaynak kimlikleri (örn. LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: "Not: Değişken adı SPIGOT değil, SPIGET'tir.",

@@ -11,6 +11,6 @@ export class ProjectVersionsQueryDto {
   minecraftVersion?: string;
 
   @IsOptional()
-  @IsEnum(['forge', 'neoforge', 'fabric', 'quilt', 'datapack'])
-  loader?: 'forge' | 'neoforge' | 'fabric' | 'quilt' | 'datapack';
+  @IsEnum(['forge', 'neoforge', 'fabric', 'quilt', 'datapack', 'paper', 'bukkit', 'spigot', 'purpur', 'folia', 'leaf', 'pufferfish'])
+  loader?: 'forge' | 'neoforge' | 'fabric' | 'quilt' | 'datapack' | 'paper' | 'bukkit' | 'spigot' | 'purpur' | 'folia' | 'leaf' | 'pufferfish';
 }

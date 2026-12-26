@@ -1194,6 +1194,12 @@ export const ru: Record<TranslationKey, string> = {
     'Автоматическое скачивание плагинов из SpigotMC через API Spiget. ZIP-файлы будут автоматически распакованы в папку plugins.',
   pluginsManualInfo:
     'Чтобы добавить плагины вручную, используйте File Browser для загрузки JAR-файлов в папку /plugins сервера.',
+  pluginsCatalogTitle: 'Каталог плагинов',
+  pluginsCatalogLabel: 'Плагины Modrinth',
+  pluginsCatalogDesc: 'Просматривайте и устанавливайте плагины из каталога Modrinth. Плагины автоматически скачиваются при запуске сервера.',
+  pluginsCatalogHelp: 'Найдите плагины по названию, выберите совместимую версию и добавьте их на сервер.',
+  browsePlugins: 'Просмотреть плагины',
+  searchPlugins: 'Поиск плагинов',
   pluginsSpigetResources: 'Ресурсы Spiget (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'ID ресурсов SpigotMC, например LuckPerms=28140, Vault=34315',
   pluginsSpigetNote: 'Важно: переменная называется SPIGET с буквой E, а не SPIGOT.',

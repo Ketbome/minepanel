@@ -1218,6 +1218,12 @@ export const nl: Record<TranslationKey, string> = {
     'Automatische plugin downloads van SpigotMC met behulp van Spiget API. ZIP-bestanden worden automatisch uitgepakt in de plugins map.',
   pluginsManualInfo:
     'Om plugins handmatig toe te voegen (JAR-bestanden), gebruik de bestandsbeheerder om ze te uploaden naar de /plugins map van de server.',
+  pluginsCatalogTitle: 'Plugin catalogus',
+  pluginsCatalogLabel: 'Modrinth plugins',
+  pluginsCatalogDesc: 'Blader en installeer plugins uit de Modrinth catalogus. Plugins worden automatisch gedownload wanneer de server start.',
+  pluginsCatalogHelp: 'Zoek naar plugins op naam, selecteer een compatibele versie en voeg deze toe aan je server.',
+  browsePlugins: 'Plugins bladeren',
+  searchPlugins: 'Plugins zoeken',
   pluginsSpigetResources: 'Spiget bronnen (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: "SpigotMC bron-ID's (bijv: LuckPerms=28140, Vault=34315)",
   pluginsSpigetNote: 'Belangrijke opmerking: De variabele is SPIGET met E, niet SPIGOT.',
