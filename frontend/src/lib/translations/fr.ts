@@ -1194,6 +1194,12 @@ export const fr: Record<TranslationKey, string> = {
     'Téléchargement automatique des plugins depuis SpigotMC via l\'API Spiget. Les fichiers ZIP seront automatiquement extraits dans le dossier plugins.',
   pluginsManualInfo:
     'Pour ajouter des plugins manuellement (fichiers JAR), utilisez le gestionnaire de fichiers pour les téléverser dans le dossier /plugins du serveur.',
+  pluginsCatalogTitle: 'Catalogue de plugins',
+  pluginsCatalogLabel: 'Plugins Modrinth',
+  pluginsCatalogDesc: 'Parcourez et installez des plugins à partir du catalogue Modrinth. Les plugins sont automatiquement téléchargés au démarrage du serveur.',
+  pluginsCatalogHelp: 'Recherchez les plugins par nom, sélectionnez une version compatible et ajoutez-les à votre serveur.',
+  browsePlugins: 'Parcourir les plugins',
+  searchPlugins: 'Rechercher les plugins',
   pluginsSpigetResources: 'Ressources Spiget (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'IDs de ressources SpigotMC (ex : LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: 'Note importante : la variable est SPIGET avec un E, pas SPIGOT.',

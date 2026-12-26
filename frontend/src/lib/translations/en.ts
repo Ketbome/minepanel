@@ -1192,6 +1192,12 @@ export const en = {
     'Automatic plugin downloads from SpigotMC using Spiget API. ZIP files will be automatically expanded in the plugins folder.',
   pluginsManualInfo:
     'To add plugins manually (JAR files), use File Browser to upload them to the /plugins folder of the server.',
+  pluginsCatalogTitle: 'Plugin Catalog',
+  pluginsCatalogLabel: 'Modrinth Plugins',
+  pluginsCatalogDesc: 'Browse and install plugins from Modrinth catalog. Plugins are automatically downloaded when the server starts.',
+  pluginsCatalogHelp: 'Search for plugins by name, select a compatible version, and add them to your server.',
+  browsePlugins: 'Browse Plugins',
+  searchPlugins: 'Search Plugins',
   pluginsSpigetResources: 'Spiget Resources (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'SpigotMC resource IDs (e.g: LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: 'Important note: The variable is SPIGET with E, not SPIGOT.',

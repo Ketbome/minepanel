@@ -1189,6 +1189,12 @@ export const pl: Record<TranslationKey, string> = {
     'Automatyczne pobieranie wtyczek ze SpigotMC za pomocą interfejsu API Spiget. Pliki ZIP zostaną automatycznie rozpakowane w folderze wtyczek.',
   pluginsManualInfo:
     'Aby ręcznie dodać wtyczki (pliki JAR), użyj Przeglądarki plików, aby przesłać je do folderu /plugins na serwerze.',
+  pluginsCatalogTitle: 'Katalog wtyczek',
+  pluginsCatalogLabel: 'Wtyczki Modrinth',
+  pluginsCatalogDesc: 'Przeglądaj i instaluj wtyczki z katalogu Modrinth. Wtyczki są automatycznie pobierane po uruchomieniu serwera.',
+  pluginsCatalogHelp: 'Wyszukaj wtyczki po nazwie, wybierz kompatybilną wersję i dodaj je do serwera.',
+  browsePlugins: 'Przeglądaj wtyczki',
+  searchPlugins: 'Wyszukaj wtyczki',
   pluginsSpigetResources: 'Zasoby Spiget (SPIGET_RESOURCES)',
   pluginsSpigetResourcesDesc: 'Identyfikatory zasobów SpigotMC (np.: LuckPerms=28140, Vault=34315)',
   pluginsSpigetNote: 'Ważna uwaga: Zmienna to SPIGET z literą E, a nie SPIGOT.',
