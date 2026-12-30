@@ -386,6 +386,7 @@ export const LifecycleTab: FC<LifecycleTabProps> = ({ config, updateConfig }) =>
             <SelectContent className="bg-gray-800 border-gray-700">
               <SelectItem value="UTC">UTC</SelectItem>
               <SelectItem value="America/Los_Angeles">America/Los_Angeles</SelectItem>
+              <SelectItem value="America/Chicago">America/Chicago</SelectItem>
               <SelectItem value="America/New_York">America/New_York</SelectItem>
               <SelectItem value="Europe/London">Europe/London</SelectItem>
               <SelectItem value="Europe/Paris">Europe/Paris</SelectItem>
