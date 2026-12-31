@@ -149,7 +149,7 @@ importers:
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
       '@nestjs/cli':
         specifier: 12.1.0
-        version: 12.1.0(@types/node@24.19.5)(fork-ts-checker-webpack-plugin@9.1.0(typescript@6.0.3)(webpack@5.114.3))(prettier@3.10.3)(ts-loader@9.6.2(typescript@6.0.3)(webpack@5.114.3))(tsconfig-paths-webpack-plugin@4.2.0)(webpack-node-externals@3.0.0)(webpack@5.114.3)
+        version: 12.1.0(@types/node@24.19.5)(fork-ts-checker-webpack-plugin@9.1.0(typescript@6.0.3)(webpack@5.114.3))(prettier@3.10.3)(ts-loader@10.0.0(typescript@6.0.3)(webpack@5.114.3))(tsconfig-paths-webpack-plugin@4.2.0)(webpack-node-externals@3.0.0)(webpack@5.114.3)
       '@nestjs/schematics':
         specifier: 12.1.0
         version: 12.1.0(chokidar@5.0.0)(prettier@3.10.3)
@@ -211,8 +211,8 @@ importers:
         specifier: 29.4.15
         version: 29.4.15(@babel/core@7.29.17)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.17))(jest-util@30.5.1)(jest@30.5.2(@types/node@24.19.5)(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))(typescript@6.0.3)
       ts-loader:
-        specifier: 9.6.2
-        version: 9.6.2(typescript@6.0.3)(webpack@5.114.3)
+        specifier: 10.0.0
+        version: 10.0.0(typescript@6.0.3)(webpack@5.114.3)
       ts-node:
         specifier: 10.9.2
         version: 10.9.2(@types/node@24.19.5)(typescript@6.0.3)
@@ -3576,6 +3576,9 @@ packages:
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
 
+  ajv@6.15.1:
+    resolution: {integrity: sha512-mKs4JNcB+u0Oc33E0AWfBgLCy4SCWKhJHBgpwxem9SwAR4x7AOPWdz/3qhAOQdyNMDMgyE6TttQD7uacwzYj3w==}
+
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
@@ -4718,6 +4721,9 @@ packages:
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
+
+  fast-deep-equal@3.1.5:
+    resolution: {integrity: sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ==}
 
   fast-fifo@1.3.2:
     resolution: {integrity: sha512-/d9sfos4yxzpwkDkuN7k2SqFKtYNmCTzgfEpz82x34IM9/zc8KGxQoXg1liNC/izpRM/MBdt44Nmx41ZWqk+FQ==}
@@ -6756,10 +6762,6 @@ packages:
     resolution: {integrity: sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g==}
     engines: {node: '>=0.10.0'}
 
-  source-map@0.7.6:
-    resolution: {integrity: sha512-i5uvt8C3ikiWeNZSVZNWcfZPItFQOsYTUAOkcUPGd8DqDy1uOUikjt5dG+uRlwyvR108Fb9DOd4GvXfT0N2/uQ==}
-    engines: {node: '>= 12'}
-
   source-map@0.8.0:
     resolution: {integrity: sha512-d8EqvL+k/SOXCreS/SUzg2ciyHqBBLcN/yuRjFsbvVhHTE2pgei7oAhmPM7kWFbkX6OSMQfUq4KbkF3au9lhYQ==}
     engines: {node: '>= 12'}
@@ -7063,12 +7065,12 @@ packages:
       jest-util:
         optional: true
 
-  ts-loader@9.6.2:
-    resolution: {integrity: sha512-R4iuczmtgxvtuI556s+hTZ6/7Ee03VCAk/l/M8LY1OAsUgB7YydsCxkgq9D9pKRaD7GJqUi2u8fp9zZP/ufjKA==}
-    engines: {node: '>=12.0.0'}
+  ts-loader@10.0.0:
+    resolution: {integrity: sha512-yXNA40inaJeU0SIq6/DtbLjNCCAPuPUXXMib0+BoUTKA/i7Nmv+TqNC2ZeJBqxa5Caz/QVhulbt2aHN4BF9hJQ==}
+    engines: {node: '>=22.12.0'}
     peerDependencies:
       loader-utils: '*'
-      typescript: '*'
+      typescript: '>=7.1.2 || >=7.2.0-0'
       webpack: ^4.0.0 || ^5.0.0
     peerDependenciesMeta:
       loader-utils:
@@ -9021,7 +9023,7 @@ snapshots:
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     optional: true
 
-  '@nestjs/cli@12.1.0(@types/node@24.19.5)(fork-ts-checker-webpack-plugin@9.1.0(typescript@6.0.3)(webpack@5.114.3))(prettier@3.10.3)(ts-loader@9.6.2(typescript@6.0.3)(webpack@5.114.3))(tsconfig-paths-webpack-plugin@4.2.0)(webpack-node-externals@3.0.0)(webpack@5.114.3)':
+  '@nestjs/cli@12.1.0(@types/node@24.19.5)(fork-ts-checker-webpack-plugin@9.1.0(typescript@6.0.3)(webpack@5.114.3))(prettier@3.10.3)(ts-loader@10.0.0(typescript@6.0.3)(webpack@5.114.3))(tsconfig-paths-webpack-plugin@4.2.0)(webpack-node-externals@3.0.0)(webpack@5.114.3)':
     dependencies:
       '@angular-devkit/core': 22.2.7(chokidar@5.0.0)
       '@angular-devkit/schematics': 22.2.7(chokidar@5.0.0)
@@ -9040,7 +9042,7 @@ snapshots:
       typescript: 6.0.3
     optionalDependencies:
       fork-ts-checker-webpack-plugin: 9.1.0(typescript@6.0.3)(webpack@5.114.3)
-      ts-loader: 9.6.2(typescript@6.0.3)(webpack@5.114.3)
+      ts-loader: 10.0.0(typescript@6.0.3)(webpack@5.114.3)
       tsconfig-paths-webpack-plugin: 4.2.0
       webpack: 5.114.3
       webpack-node-externals: 3.0.0
@@ -10803,9 +10805,9 @@ snapshots:
     optionalDependencies:
       ajv: 8.20.0
 
-  ajv-keywords@3.5.2(ajv@6.15.0):
+  ajv-keywords@3.5.2(ajv@6.15.1):
     dependencies:
-      ajv: 6.15.0
+      ajv: 6.15.1
     optional: true
 
   ajv-keywords@5.1.0(ajv@8.20.0):
@@ -10819,6 +10821,14 @@ snapshots:
       fast-json-stable-stringify: 2.1.0
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
+
+  ajv@6.15.1:
+    dependencies:
+      fast-deep-equal: 3.1.5
+      fast-json-stable-stringify: 2.1.0
+      json-schema-traverse: 0.4.1
+      uri-js: 4.4.1
+    optional: true
 
   ajv@8.20.0:
     dependencies:
@@ -12258,6 +12268,9 @@ snapshots:
   extend@3.0.2: {}
 
   fast-deep-equal@3.1.3: {}
+
+  fast-deep-equal@3.1.5:
+    optional: true
 
   fast-fifo@1.3.2: {}
 
@@ -14501,8 +14514,8 @@ snapshots:
   schema-utils@3.3.0:
     dependencies:
       '@types/json-schema': 7.0.15
-      ajv: 6.15.0
-      ajv-keywords: 3.5.2(ajv@6.15.0)
+      ajv: 6.15.1
+      ajv-keywords: 3.5.2(ajv@6.15.1)
     optional: true
 
   schema-utils@4.8.7(webpack@5.114.3(esbuild@0.25.12)(lightningcss@1.33.0)(postcss@8.5.26)):
@@ -14690,8 +14703,6 @@ snapshots:
       source-map: 0.6.1
 
   source-map@0.6.1: {}
-
-  source-map@0.7.6: {}
 
   source-map@0.8.0: {}
 
@@ -15021,11 +15032,11 @@ snapshots:
       babel-jest: 30.5.2(@babel/core@7.29.17)
       jest-util: 30.5.1
 
-  ts-loader@9.6.2(typescript@6.0.3)(webpack@5.114.3):
+  ts-loader@10.0.0(typescript@6.0.3)(webpack@5.114.3):
     dependencies:
-      chalk: 4.1.2
+      picocolors: 1.1.1
       picomatch: 4.0.7
-      source-map: 0.7.6
+      source-map: 0.8.0
       typescript: 6.0.3
       webpack: 5.114.3
 
