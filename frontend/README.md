@@ -43,7 +43,8 @@ pnpm lint
   - `src/components/molecules/Tabs/ModWatchTab.tsx` - Mod Watch tab: notes, target-version compatibility checks, and changelog history for every configured mod (pinned or not); never edits the mod list
 - `src/services/` - API calls
 - `src/lib/store/` - global state
-- `src/lib/translations/` - i18n
+- `src/lib/translations/` - panel dictionaries and locale metadata, including Simplified Chinese (`zh-CN`)
+- `src/components/organisms/settings/end/lore/` - separate lazy-loaded achievement and story dictionaries for the same locales
 
 The Files tab opens a guided editor for `server.properties`. It shows existing settings with type checks, explanations, version-aware keys (flags settings the server's Minecraft version ignores and lets you add the ones it reads), category and state filters, and links to Server Settings for panel-managed values. Guided and raw text views share unsaved edits. Before saving or restoring a backup, the editor shows changed lines for review; the backup history lets you preview and restore earlier versions. Comments and custom lines are preserved.
 

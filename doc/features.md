@@ -675,7 +675,7 @@ This integration sends notifications; it does not receive chat commands.
 
 | Feature          | Description                               |
 | ---------------- | ----------------------------------------- |
-| Multi-language   | EN, ES, NL, DE, FR, PL, RU, PT, TR        |
+| Multi-language   | EN, ES, NL, DE, FR, PL, RU, PT, TR and Simplified Chinese (`zh-CN`). Select **简体中文** on the login page or in **Settings → Preferences**. |
 | Light and dark   | Dark by default. The sun/moon button in the header, Settings > Preferences > Theme or the Ctrl/Cmd+K palette switch to Light, and Preferences also offers System, which follows your device. The choice is kept per browser. Logs, the command console and code output stay dark; season themes keep their art in Light |
 | Multi-arch       | x86_64, ARM64 (Pi, Apple Silicon)         |
 | Notifications | Discord webhooks, SMTP email, Telegram, ntfy and Slack for server events and alerts with address, version and modpack. "Started"/"restarted" is sent once the server answers a status ping (not when the container starts); after 20 minutes without an answer a warning is sent instead |

@@ -15,6 +15,7 @@ const locales = {
   ru: { load: () => import('./ru').then((mod) => mod.ru), flag: '🇷🇺', name: 'Русский' },
   pt: { load: () => import('./pt').then((mod) => mod.pt), flag: '🇧🇷', name: 'Português' },
   tr: { load: () => import('./tr').then((mod) => mod.tr), flag: '🇹🇷', name: 'Türkçe' },
+  'zh-CN': { load: () => import('./zh-CN').then((mod) => mod.zhCN), flag: '🇨🇳', name: '简体中文' },
 };
 
 export type Language = keyof typeof locales;
