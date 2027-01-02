@@ -52,7 +52,7 @@ Already available in the current stable line.
 
 ### ✅ Multi-language
 
-- 9 languages: English, Spanish, French, German, Dutch, Polish, Russian, Portuguese, Turkish
+- 10 languages: English, Spanish, French, German, Dutch, Polish, Russian, Portuguese, Turkish, Simplified Chinese
 
 ### ✅ Mods & plugins
 

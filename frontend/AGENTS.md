@@ -369,7 +369,7 @@ Tooling / build (Next.js 16):
   - Signs paint their text on the board (`acts/props.tsx`), like the game's; the click still opens
     them large. The text of every sign lives in `signs.ts`.
   - Story text is for players, not sysadmins: Minepanel is for people who want an easy server.
-    Every joke must land in all 9 languages without knowing a meme, a game tribute or server jargon. Skins are painted in code
+    Every joke must land in every supported language without knowing a meme, a game tribute or server jargon. Skins are painted in code
     (`mobs/skins.tsx`: a `SkinArt` of palettes and face rows per box, unfolded into one atlas per mob
     like the game's model textures; `useSkin` gives each mob its own material). `useDamage` is the
     shared red hurt flash and the topple-and-poof death. Boxes, pivots and rotations follow the
@@ -387,8 +387,8 @@ Tooling / build (Next.js 16):
     inventory. Escape closes a window or the pause menu; the pointer is relocked only after the
     Escape key comes back up (Chrome otherwise treats that key as leaving the fresh lock). When the
     browser refuses to relock, `resume` shows a click-to-play prompt instead of the pause menu.
-  - `lore/<lang>.ts`: every string of the run, typed `Record<LoreKey, string>`; add a key to all
-    9 files. Render it with `useLore()` (fills `{player}`, `{ghost}` = Ketbome, `{days}`), never with the
+  - `lore/<lang>.ts`: every string of the run, typed `Record<LoreKey, string>`; add each key to all
+    locales. Render it with `useLore()` (fills `{player}`, `{ghost}` = Ketbome, `{days}`), never with the
     global `t()`. The global dictionaries keep only the page's `dangerEgg*` keys.
   - The story is the three admins (`store/admins.ts`): Ketbome builds servers he never finishes,
     BlasterDaster is the pro who got everywhere first, Bfuuny is the good-natured troll who keeps
@@ -405,7 +405,7 @@ Tooling / build (Next.js 16):
     hand sway) and the poem without scrolling; only a browser without WebGL2 falls back to the
     poem, with a notice on enabling hardware acceleration.
 - `src/lib/store/servers-store.ts`
-- `src/lib/translations/index.ts` and language files (`en.ts`, `es.ts`, `nl.ts`, `de.ts`, `fr.ts`, `pl.ts`, `ru.ts`, `pt.ts`, `tr.ts`)
+- `src/lib/translations/index.ts` and language files (`en.ts`, `es.ts`, `nl.ts`, `de.ts`, `fr.ts`, `pl.ts`, `ru.ts`, `pt.ts`, `tr.ts`, `zh-CN.ts`)
 - `eslint.config.mjs` - flat ESLint config (eslint-config-next 16).
 - `next.config.ts` - Turbopack config, standalone output, image/compiler options.
 - `package.json`
@@ -444,8 +444,8 @@ Routing and data flow:
 
 i18n:
 
-- Any new user-facing key must be added to all active dictionaries (`en`, `es`, `nl`, `de`, `fr`, `pl`, `ru`, `pt`, `tr`); the build fails if a dictionary is missing a key.
-- Register a new locale only in `src/lib/translations/index.ts`; `languageOptions` updates both selectors and the settings service uses `Language` from that registry.
+- Any new user-facing key must be added to all active dictionaries, including `zh-CN`; the build fails if a dictionary is missing a key.
+- Register locale metadata in `src/lib/translations/index.ts`; `languageOptions` updates both selectors and the settings service uses `Language` from that registry. Add the matching story dictionary and loader in `src/components/organisms/settings/end/lore/`.
 - Only `en` is bundled (it is the prerendered first render); every other dictionary is its own chunk,
   loaded by `loadDictionary` when picked, and `useLanguage` switches only once it has arrived. Never
   import a dictionary file from UI code: it would ship in every page's initial JS again.

@@ -64,7 +64,7 @@ If you access Minepanel over plain HTTP by local IP and login gets stuck on "Ver
 - **Single Sign-On** — OIDC login (Authentik, Google, …), with an SSO-only mode · [SSO](https://minepanel.ketbome.com/sso)
 - **Notifications** — Discord webhooks, email, Telegram, ntfy and Slack for server events and alerts (down, crash loop, high CPU/RAM, low disk space, failed/overdue backups, scheduled task failures, game query failures and incident recovery), with admin-managed channel switches and test delivery · [Notifications](https://minepanel.ketbome.com/features#notifications)
 - **Updates** — Release notes in the panel for every version between yours and the newest, and a one-click update for admins
-- **Multi-language** — English, Spanish, Dutch, German, French, Polish, Russian, Portuguese and Turkish
+- **Multi-language** — English, Spanish, Dutch, German, French, Polish, Russian, Portuguese, Turkish and Simplified Chinese (`zh-CN`)
 - **Multi-arch** — x86_64 and ARM64 (Raspberry Pi, Apple Silicon)
 
 ---

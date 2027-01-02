@@ -109,7 +109,7 @@ The SQLite database path is fixed at `/app/data/minepanel.db` (`backend/src/conf
 ```bash
 # URL of the backend API, must start with http:// or https://
 NEXT_PUBLIC_BACKEND_URL='http://localhost:8091'
-# en, es, nl, de, pl, fr, ru, pt, tr
+# en, es, nl, de, pl, fr, ru, pt, tr, zh-CN
 NEXT_PUBLIC_DEFAULT_LANGUAGE=en
 ```
 
@@ -214,8 +214,9 @@ Runs on `http://localhost:5173`
 
 1. Create `frontend/src/lib/translations/[lang].ts`
 2. Copy from `en.ts` and translate every key; the build fails if any key is missing
-3. Register the dictionary, flag, and native name in `locales` in `index.ts`; both language selectors update automatically
-4. Test it
+3. Register the lazy loader, flag, and native name in `locales` in `index.ts`; both language selectors update automatically
+4. Translate `frontend/src/components/organisms/settings/end/lore/en.ts` into a separate `[lang].ts` dictionary and add its loader in `lore/index.ts`
+5. Switch languages on the login page and in **Settings → Preferences**, then reload to check the selection persists
 
 ### Debug
 

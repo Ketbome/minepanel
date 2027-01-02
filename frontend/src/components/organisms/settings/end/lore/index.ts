@@ -18,6 +18,7 @@ const LOADERS: Record<Language, () => Promise<{ default: Dictionary }>> = {
   ru: () => import('./ru'),
   pt: () => import('./pt'),
   tr: () => import('./tr'),
+  'zh-CN': () => import('./zh-CN'),
 };
 
 export const useLoreDictionary = create<{ language: Language | null; dict: Dictionary | null }>(() => ({ language: null, dict: null }));
